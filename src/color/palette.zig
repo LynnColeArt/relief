@@ -80,7 +80,7 @@ pub const Palette = struct {
 
     /// Sample a validated mapping for a legend or an individual pixel.
     pub fn sample(self: *const Palette, mapping: color.Mapping, depth: f64) color.Pixel {
-        if (!std.math.isFinite(depth)) return mapping.invalid;
+        if (!mapping.accepts(depth)) return mapping.invalid;
         const i: usize = @intFromFloat(mapping.position(depth) * last + 0.5);
         const rgb = self.table[i];
         return .{ rgb[0], rgb[1], rgb[2], 255 };

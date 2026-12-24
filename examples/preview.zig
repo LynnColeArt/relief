@@ -42,6 +42,7 @@ pub fn main(init: std.process.Init) !void {
         const palette = try color.Palette.custom(&ember, space);
         try render(init.io, "ember-" ++ @tagName(space), depth, target, mapping, &palette);
     }
+    try transferStudy(init.io, alloc, depth, target, &inlet);
     // Leave Inlet in the target for the partial redraw check below.
     try render(init.io, "inlet", depth, target, mapping, &inlet);
     if (!std.mem.eql(u8, std.mem.sliceAsBytes(original), std.mem.sliceAsBytes(z))) return error.DepthModified;
@@ -61,6 +62,28 @@ pub fn main(init: std.process.Init) !void {
         const p = inlet.sample(mapping, d);
         std.debug.print("{d:.2}                   {d} {d} {d}\n", .{ d, p[0], p[1], p[2] });
     }
+}
+
+// Positive illustrative distances allow every transfer to share the same field.
+fn transferStudy(io: std.Io, alloc: std.mem.Allocator, source: color.Depth, target: color.Target, palette: *const color.Palette) !void {
+    const scaled = try alloc.alloc(f32, source.data.len);
+    defer alloc.free(scaled);
+    for (scaled, source.data) |*d, z| d.* = 1 + 8 * z;
+    var depth = source;
+    depth.data = scaled;
+    const range = color.Range{ .fixed = .{ .near = 1, .far = 9 } };
+    const ridge_curve = [_]color.Point{
+        .{ .x = 0, .y = 0 },       .{ .x = 0.58, .y = 0.23 },
+        .{ .x = 0.87, .y = 0.40 }, .{ .x = 1, .y = 1 },
+    };
+    const curves = [_]color.Transfer{ .linear, .{ .gamma = 2 }, .log_depth, .inverse_depth, .{ .custom = &ridge_curve } };
+    inline for (curves) |curve| {
+        const fitted = try color.fitWithTransfer(depth, null, range, curve);
+        try render(io, "transfer-" ++ @tagName(curve), depth, target, fitted.mapping, palette);
+    }
+    var cdf: color.Cdf = undefined;
+    const fitted = try color.equalize(depth, null, range, &cdf);
+    try render(io, "transfer-equalized", depth, target, fitted.mapping, palette);
 }
 
 fn render(io: std.Io, comptime name: []const u8, depth: color.Depth, target: color.Target, mapping: color.Mapping, palette: *const color.Palette) !void {

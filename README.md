@@ -21,7 +21,7 @@ zig build preview
 ```
 
 Open the PPM files in `zig-out/`. The example writes the original scene,
-nine preset maps, three custom maps and a legend per map. Inlet retains
+nine preset maps, three custom maps, six transfer studies and their legends. Inlet retains
 `legend.ppm`. Other legends use `<name>-legend.ppm`. The example checks the
 depth buffer after rendering and verifies a partial redraw against a full
 render. See [the example](examples/preview.zig).
@@ -110,6 +110,62 @@ Percentiles use zero-based rank floor(p × (count − 1)). After the statistics
 pass, four radix passes select both ranks with two 256-entry counters
 (4 KiB total on 64-bit targets). The input stays in place. Reuse the mapping
 for dirty regions and fitting comparisons. Request clipping counts separately.
+
+## Depth transfers
+
+![Sailboat with six different transfers and the Inlet palette](docs/transfers.png)
+
+Every panel uses the same synthetic scene with depth rescaled to 1–9 by
+`d = 1 + 8*z`. These are illustrative units. The strips show the color
+assigned to uniformly spaced distances. The custom curve spends 60% of
+the palette on the last 13% of depth, separating distant mountain layers.
+Inverse depth spends half on the first 10%, emphasizing nearby water.
+Changing the transfer preserves all source samples.
+
+| Transfer | Result |
+|---|---|
+| `.linear` | Uniform progression between bounds. Default for `fit`. |
+| `.{ .gamma = 2 }` | Raise normalized depth to a finite positive exponent. |
+| `.log_depth` | Equal ratios of positive distances span equal intervals. |
+| `.inverse_depth` | Map reciprocal depth to near = 0 and far = 1. |
+| `.{ .custom = &points }` | Interpolate a piecewise linear curve with optional plateaus. |
+| `color.equalize` | Fit the cumulative distribution of the visible samples. |
+
+Use `fitWithTransfer` when fitting a range. For log and inverse modes, it
+excludes nonpositive depths in every pass, including clipping diagnostics.
+Rendering writes the invalid pixel for those samples. These two modes
+require positive linear distances. Avoid applying them to signed heights
+or fields already expressed as log depth. A fixed range can also set
+`Mapping.transfer` directly.
+
+```zig
+const logarithmic = try color.fitWithTransfer(depth, mask, .min_max, .log_depth);
+try color.renderInto(depth, mask, target, logarithmic.mapping, &palette);
+
+const points = [_]color.Point{
+    .{ .x = 0, .y = 0 }, .{ .x = 0.58, .y = 0.23 },
+    .{ .x = 0.87, .y = 0.40 }, .{ .x = 1, .y = 1 },
+};
+const curve = try color.fitWithTransfer(depth, mask, .min_max, .{ .custom = &points });
+try color.renderInto(depth, mask, target, curve.mapping, &palette);
+
+var storage: color.Cdf = undefined;
+const equalized = try color.equalize(depth, mask, .min_max, &storage);
+try color.renderInto(depth, mask, target, equalized.mapping, &palette);
+```
+
+Custom points must run from (0,0) to (1,1) with strictly increasing x and
+nondecreasing y. The mapping borrows the points or the caller's CDF.
+Keep that memory alive and unchanged across all renders. Refit only when
+the entire preview can be redrawn. Use separate storage for in-flight frames.
+
+Equalization clamps samples to the fitted bounds and accumulates 4,096 bins.
+The first occupied cumulative count is subtracted before normalization.
+A single occupied bin falls back to linear. An automatically fitted constant
+always uses the midpoint. Empty valid input cannot produce a CDF.
+Reversal follows the transfer. Call `mapping.validate()` before standalone
+legend sampling through `palette.sample(mapping, depthValue)`.
+The shared [preview](examples/preview.zig) writes `transfer-*.ppm` files.
 
 ## Reconstruction research
 

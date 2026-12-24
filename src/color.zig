@@ -66,6 +66,12 @@ test "views check both overflow paths and require no trailing padding" {
     try t.expectError(error.Overflow, v.validate());
 }
 
+const curves = @import("color/transfer.zig");
+pub const Transfer = curves.Transfer;
+pub const Point = curves.Point;
+pub const Cdf = curves.Cdf;
+pub const fitWithTransfer = @import("color/range.zig").fitWithTransfer;
+pub const equalize = @import("color/range.zig").equalize;
 pub const fit = @import("color/range.zig").fit;
 pub const Fit = @import("color/range.zig").Fit;
 pub const Range = @import("color/range.zig").Range;
@@ -79,6 +85,7 @@ pub const Mapping = struct {
     near: f64,
     far: f64,
     constant: bool = false,
+    transfer: Transfer = .linear,
     reverse: bool = false,
     invalid: Pixel = .{ 0, 0, 0, 0 },
 
@@ -86,15 +93,19 @@ pub const Mapping = struct {
         if (!std.math.isFinite(self.near) or !std.math.isFinite(self.far) or
             (if (self.constant) self.near != self.far else self.near >= self.far) or !std.math.isFinite(self.far - self.near))
             return error.InvalidRange;
+        try self.transfer.validate(self.near, self.far);
     }
 
-    /// Requires validated bounds and a finite sample.
+    pub fn accepts(self: Mapping, depth: f64) bool {
+        return std.math.isFinite(depth) and (!self.transfer.positive() or depth > 0);
+    }
+
+    /// Requires validated bounds and a sample accepted by the mapping.
     pub fn position(self: Mapping, depth: f64) f64 {
-        const d = std.math.clamp(depth, self.near, self.far);
         const t: f64 = if (self.constant)
             (if (depth == self.near) 0.5 else if (depth < self.near) 0 else 1)
         else
-            (d - self.near) / (self.far - self.near);
+            self.transfer.apply(self.near, self.far, depth);
         return if (self.reverse) 1 - t else t;
     }
 };

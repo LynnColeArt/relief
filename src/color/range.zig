@@ -17,6 +17,7 @@ pub const Fit = struct {
     /// Count strict clipping on demand, including when applying a frozen range to a new frame.
     pub fn clipping(self: Fit, depth: color.Depth, mask: ?color.Mask) !struct { below: usize, above: usize } {
         var it = try Samples.init(depth, mask);
+        it.positive = self.mapping.transfer.positive();
         var below: usize = 0;
         var above: usize = 0;
         while (it.next()) |v| {
@@ -30,6 +31,7 @@ pub const Fit = struct {
 const Samples = struct {
     depth: color.Depth,
     mask: ?color.Mask,
+    positive: bool = false,
     x: usize = 0,
     y: usize = 0,
 
@@ -50,7 +52,7 @@ const Samples = struct {
                 self.x += 1;
                 if (self.mask) |m| if (m.row(self.y)[x] == 0) continue;
                 const v = self.depth.row(self.y)[x];
-                if (std.math.isFinite(v)) return if (v == 0) 0 else v;
+                if (std.math.isFinite(v) and (!self.positive or v > 0)) return if (v == 0) 0 else v;
             }
             self.x = 0;
         }
@@ -59,10 +61,16 @@ const Samples = struct {
 };
 
 pub fn fit(depth: color.Depth, mask: ?color.Mask, range: Range) !Fit {
-    const samples = try Samples.init(depth, mask);
+    return fitWithTransfer(depth, mask, range, .linear);
+}
+
+/// Fit a transfer and its range together so all scans agree on valid samples.
+pub fn fitWithTransfer(depth: color.Depth, mask: ?color.Mask, range: Range, transfer: color.Transfer) !Fit {
+    var samples = try Samples.init(depth, mask);
+    samples.positive = transfer.positive();
     switch (range) {
         .fixed => |b| {
-            const m = color.Mapping{ .near = b.near, .far = b.far };
+            const m = color.Mapping{ .near = b.near, .far = b.far, .transfer = transfer };
             try m.validate();
             return .{ .mapping = m, .stats = null };
         },
@@ -89,6 +97,20 @@ pub fn fit(depth: color.Depth, mask: ?color.Mask, range: Range) !Fit {
             result.mapping = .{ .near = bounds[0], .far = bounds[1] };
         }
     }
+    result.mapping.transfer = transfer;
+    try result.mapping.validate();
+    return result;
+}
+
+/// Fit a global distribution. The returned mapping borrows storage until discarded.
+pub fn equalize(depth: color.Depth, mask: ?color.Mask, range: Range, storage: *color.Cdf) !Fit {
+    var result = try fit(depth, mask, range);
+    const m = result.mapping;
+    storage.* = .{ .near = m.near, .far = m.far };
+    var it = try Samples.init(depth, mask);
+    while (it.next()) |v| storage.counts[color.Cdf.bin(m.position(v))] += 1;
+    try storage.finish();
+    result.mapping.transfer = .{ .equalized = storage };
     return result;
 }
 
