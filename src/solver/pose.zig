@@ -141,7 +141,7 @@ pub fn solve(alloc: std.mem.Allocator, w: usize, h: usize, rgb: []const RGB, pri
         error.EmptyMask => return null,
         else => return err,
     };
-    var shortlist = [_]Candidate{.{}} ** 3;
+    var shortlist: [3]Candidate = @splat(.{});
     for (bank, 0..) |*t, k| {
         for (t.degrees) |v| if (!std.math.isFinite(v)) return error.InvalidParameter;
         for (&t.near) |v| if (!(v >= 0 and v <= 1)) return error.InvalidParameter;
@@ -223,7 +223,7 @@ test "registration selects the matching silhouette and preserves background" {
     const bank = try t.allocator.alloc(Template, 2);
     defer t.allocator.free(bank);
     var image: [n]RGB = undefined;
-    var prior = [_]f32{0.65} ** n;
+    var prior: [n]f32 = @splat(0.65);
     var base: [n]f32 = undefined;
     var out: [n]f32 = undefined;
     var mask: [n]f32 = undefined;

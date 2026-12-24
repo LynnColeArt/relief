@@ -77,11 +77,11 @@ fn support(alloc: Allocator, w: usize, h: usize, rgb: []const RGB, models: []con
     const vertical = try alloc.alloc(bool, w * h);
     defer alloc.free(vertical);
     @memset(vertical, false);
-    var upright = [_]usize{0} ** cells;
-    var rows = [_]usize{0} ** cells;
+    var upright: [cells]usize = @splat(0);
+    var rows: [cells]usize = @splat(0);
     // Rectify converging rows to their center-column intercepts and
     // measure distinct horizontal bins, so texture cannot vote repeatedly.
-    var bands = [_]u32{0} ** 3072;
+    var bands: [3072]u32 = @splat(0);
     for (1..h - 1) |y| {
         for (1..w - 1) |x| {
             const i = y * w + x;
@@ -123,7 +123,7 @@ fn support(alloc: Allocator, w: usize, h: usize, rgb: []const RGB, models: []con
             if ((prefix[high] - prefix[low]) * 5 >= 3 * (high - low)) upright[j * grid + x * grid / w] += 1;
         }
     }
-    var map = [_]f32{0} ** cells;
+    var map: [cells]f32 = @splat(0);
     for (&map, 0..) |*v, i| {
         const x = i % grid;
         const y = i / grid;
@@ -275,8 +275,8 @@ pub fn refine(alloc: Allocator, w: usize, h: usize, rgb: []const RGB, distance: 
 test "flat input abstains without changing depth, invalid inputs fail" {
     const t = std.testing;
     const n = 48 * 48;
-    const rgb = [_]RGB{@splat(0.3)} ** n;
-    var z = [_]f32{0.7} ** n;
+    const rgb: [n]RGB = @splat(@splat(0.3));
+    var z: [n]f32 = @splat(0.7);
     var selection: [n]f32 = undefined;
     const r = try refine(t.allocator, 48, 48, &rgb, &z, &selection, 0.05);
     try t.expectEqual(0, r.windows);

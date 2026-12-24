@@ -33,13 +33,13 @@ pub const Normals = struct {
 };
 
 fn checkOutputs(dom: Domain, z: Height, out: Normals) !void {
-    const fields = std.meta.fields(Normals);
-    inline for (fields, 0..) |f, i| {
-        const v = @field(out, f.name);
+    const names = comptime std.meta.fieldNames(Normals);
+    inline for (names, 0..) |name, i| {
+        const v = @field(out, name);
         try dom.checkShape(v);
         try dom.checkOutput(v.data);
         try plane.disjoint(z.data, v.data);
-        inline for (fields[0..i]) |earlier| try plane.disjoint(@field(out, earlier.name).data, v.data);
+        inline for (names[0..i]) |earlier| try plane.disjoint(@field(out, earlier).data, v.data);
     }
 }
 

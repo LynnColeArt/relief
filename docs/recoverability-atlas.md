@@ -94,7 +94,7 @@ physical. Constant albedo is an assumption the image alone cannot verify.
 
 ## Reproduce and inspect
 
-Run from the project root with Zig 0.16. Each invocation prints a new
+Run from the project root with Zig 0.16 or 0.17. Each invocation prints a new
 directory under `zig-out/reconstruction`. Open `report.html` locally.
 
 ```sh

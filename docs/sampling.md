@@ -150,7 +150,7 @@ for this mixture, without establishing uniqueness.
 
 ## Reproduction
 
-Zig 0.16 and Python 3 with NumPy suffice. The [Zig API](../src/solver/sampling.zig)
+Zig 0.16 or 0.17 and Python 3 with NumPy suffice. The [Zig API](../src/solver/sampling.zig)
 exposes `relief.reconstruction.sampling.latticeInto`, `detect` and
 `Mode.orientation`. Packed site indices are zero based. The CLI supports
 the y-light case on full periodic grids. The sample request has no supplied

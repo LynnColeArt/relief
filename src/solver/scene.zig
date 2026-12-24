@@ -58,7 +58,7 @@ pub fn segment(alloc: Allocator, w: usize, rgb: []const RGB, opt: Options, label
     // Bucket sorting keeps both passes linear in the number of grid edges.
     const edges = try alloc.alloc(Edge, 2 * n - w - n / w);
     defer alloc.free(edges);
-    var heads = [_]u32{end} ** 256;
+    var heads: [256]u32 = @splat(end);
     var count: u32 = 0;
     for (colors, 0..) |p, i| {
         for ([_]usize{ 1, w }) |step| {
@@ -104,7 +104,7 @@ const Junction = struct { front: u32, left: u32, right: u32 };
 // meet, with one spanning a half turn and two shorter arcs on its far side.
 fn trace(labels: []const u32, w: usize, x: usize, y: usize, r: usize) ?Junction {
     var ids: [3]u32 = undefined;
-    var lengths = [_]usize{0} ** 3;
+    var lengths: [3]usize = @splat(0);
     var runs: usize = 0;
     var previous = labels[(y - r + 1) * w + x - r];
     for (0..4) |side| {

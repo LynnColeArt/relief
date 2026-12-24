@@ -98,7 +98,7 @@ controlled comparison of stencil choice alone, use the periodic grid.
 
 ## Public interface
 
-Use Zig 0.16.0 and the `relief` build module. Input planes follow the
+Use Zig 0.16 or 0.17 and the `relief` build module. Input planes follow the
 [G1 view contract](geometry.md). The output and anchor arrays are packed
 in raster order. Scratch and output must be mutually disjoint and must
 not overlap any input, including masks. Inputs may alias each other.

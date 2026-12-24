@@ -198,7 +198,7 @@ test "opposite lights recover the same signed ripple over a bowl" {
     const w = 96;
     var rgb: [w * w]RGB = undefined;
     var prior: [w * w]f32 = undefined;
-    var mask = [_]f32{1} ** (w * w);
+    var mask: [w * w]f32 = @splat(1);
     var truth: [w * w]f32 = undefined;
     var out: [w * w]f32 = undefined;
     for (&prior, &truth, 0..) |*z, *a, i| {
@@ -239,7 +239,7 @@ test "differential band recovers both signs of a ripple and preserves masked pix
     var rgb: [n]RGB = undefined;
     var prior: [n]f32 = undefined;
     var truth: [n]f32 = undefined;
-    var mask = [_]f32{1} ** n;
+    var mask: [n]f32 = @splat(1);
     var mid: [n]f32 = undefined;
     var fine: [n]f32 = undefined;
     for (&prior, &truth, 0..) |*z, *a, i| {

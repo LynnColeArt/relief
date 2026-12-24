@@ -125,7 +125,7 @@ a spurious companion and pass-through at nonzero linear response.
 
 ## Reproduce
 
-Run from the repository root with Zig 0.16.0 and Python 3.10 or newer.
+Run from the repository root with Zig 0.16 or 0.17 and Python 3.10 or newer.
 
 ```sh
 zig build test

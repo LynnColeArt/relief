@@ -9,7 +9,7 @@ permits exact sign twins. We have kept the G2 and G3 APIs and defaults.
 
 ## Run it
 
-Zig 0.16.0 is sufficient for the estimator. The [input](../examples/observation.json)
+Zig 0.16 or 0.17 is sufficient for the estimator. The [input](../examples/observation.json)
 contains linear intensities and light calibration. It contains no reference
 geometry. The [headless example](../examples/dense.zig) outputs JSON.
 Generate the explorer from the [recorded trials](../bench/results/dense)

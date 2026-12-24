@@ -70,8 +70,8 @@ pub fn compare(s: *dense.Solver, input: dense.Input, opt: dense.Options, candida
     };
     // Componentwise signed slope ranges over all data-compatible fits.
     for (0..n) |i| {
-        var lo = [_]f64{std.math.inf(f64)} ** 2;
-        var hi = [_]f64{-std.math.inf(f64)} ** 2;
+        var lo: [2]f64 = @splat(std.math.inf(f64));
+        var hi: [2]f64 = @splat(-std.math.inf(f64));
         for (reports, 0..) |r, j| {
             if (r.cost.data > winner.cost.data + tolerance) continue;
             const normal = (s.grid.sample(input.model, fields[j * n ..][0..n], i) orelse continue).normal;
@@ -131,7 +131,7 @@ test "opposite frontal starts, exact reversal bank and unrestricted paint" {
     };
     var mem: [try dense.workspaceBytes(16)]u8 align(8) = undefined;
     var solver = try dense.Solver.init(.{ .domain = .{ .width = 4, .height = 4 }, .cam = .{ .pitch_x = 1, .pitch_y = 1 } }, &mem);
-    const pos = [_]f64{ 0, 0.25, 0.25, 0 } ** 4;
+    const pos = [_]f64{ 0, 0.25, 0.25, 0, 0, 0.25, 0.25, 0, 0, 0.25, 0.25, 0, 0, 0.25, 0.25, 0 };
     var neg: [16]f64 = undefined;
     for (pos, &neg) |v, *w| w.* = -v;
     const im = dense.Input{ .model = .{ .light = .{ 0, 0, -1 } }, .image = &@as([16]f64, @splat(0.95)) };
@@ -176,7 +176,7 @@ test "bank retains a reversed twin when the preferred orientation is wrong" {
     var minus: [n]f64 = undefined;
     try frontalStarts(s.grid, &plus, &minus);
     for (plus, minus) |p, q| try t.expect(p == -q);
-    const image = [_]f64{ 0.62, 0.74, 0.81, 0.67 } ** 4;
+    const image = [_]f64{ 0.62, 0.74, 0.81, 0.67, 0.62, 0.74, 0.81, 0.67, 0.62, 0.74, 0.81, 0.67, 0.62, 0.74, 0.81, 0.67 };
     const candidates = bank();
     var reports: [25]dense.Report = undefined;
     var fields: [25 * n]f64 = undefined;

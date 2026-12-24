@@ -91,10 +91,10 @@ pub fn filtered(w: usize, h: usize, rgb: []const RGB, prior: []const f32, ids: [
 
 test "only a third owner enables distant residual transfer" {
     const t = std.testing;
-    const rgb = [_]RGB{@splat(0.5)} ** 10;
-    var prior = [_]f32{0.5} ** 10;
-    var ids = [_]u32{ 0, 0, 1, 2, 2 } ** 2;
-    const fit = [_]f32{ 0.5, 0.5, 0.1, 0.625, 0.625 } ** 2;
+    const rgb: [10]RGB = @splat(@splat(0.5));
+    var prior: [10]f32 = @splat(0.5);
+    var ids = [_]u32{ 0, 0, 1, 2, 2, 0, 0, 1, 2, 2 };
+    const fit = [_]f32{ 0.5, 0.5, 0.1, 0.625, 0.625, 0.5, 0.5, 0.1, 0.625, 0.625 };
     var out: [10]f32 = undefined;
     const report = try solve(5, 2, &rgb, &prior, &ids, &fit, .linked, &out);
     try t.expectEqual(4, report.supported);
@@ -114,7 +114,7 @@ test "only a third owner enables distant residual transfer" {
 
 test "constant residual on a tilted prior survives all supported links" {
     const t = std.testing;
-    const rgb = [_]RGB{@splat(0.25)} ** 45;
+    const rgb: [45]RGB = @splat(@splat(0.25));
     var prior: [45]f32 = undefined;
     var fit: [45]f32 = undefined;
     var ids: [45]u32 = undefined;
