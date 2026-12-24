@@ -202,6 +202,10 @@ zig build synthetic -Doptimize=ReleaseFast -- --suite atlas --seed 41
 
 ![Success by illumination angle and period with a trial profile](docs/atlas.png)
 
+The [2D crossed-wave atlas](docs/crossed-waves.md) tests overlapping
+frequencies and orientations. Run `zig build crossed -Doptimize=ReleaseFast -- --seed 41`
+to compare the same ripple alone and under a stronger wave.
+
 - [Reconstruction implementation plan](docs/reconstruction-plan.md) sequences the numerical engine and its review gates.
 - [Synthetic ground-truth suite](docs/synthetic-benchmark.md) defines the first milestone, controls and resolution sweep.
 - [Evidence and literature](docs/evidence.md) examines what published results establish.

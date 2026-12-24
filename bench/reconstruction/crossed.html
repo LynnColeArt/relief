@@ -1,0 +1,196 @@
+<title>Relief · Crossed waves</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#122f36;--muted:#496268;--rule:#cedad5;--sea:#006958}
+body{margin:0;background:#f6f5ef;color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+main{max-width:1310px;margin:auto;padding:24px 34px}
+header,.row,.key{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding-bottom:15px;border-bottom:1px solid #abc0b7}
+header b{letter-spacing:.19em;font-size:17px;display:flex;align-items:center;gap:12px}
+small,label,header span{font:600 11px monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+h1{font:normal clamp(40px,4.5vw,66px)/1.13 Georgia,serif;letter-spacing:-.05em;margin:20px 0 7px}
+h2{font-size:18px;margin:0}
+p{margin:7px 0;color:var(--muted)}
+#intro{font-size:17px;margin:0}
+.controls,.panels,.tiles,.stats{display:grid;gap:16px}
+.controls{grid-template-columns:repeat(4,1fr);margin:23px 0 18px}
+select{width:100%;font:15px system-ui;color:var(--ink);padding:10px 7px;background:white;border:1px solid #abbdb7;border-radius:7px;margin-top:7px}
+label{min-width:0}
+.panels{grid-template-columns:minmax(0,1.95fr) minmax(302px,1fr)}
+section,aside{background:white;border:1px solid var(--rule);border-radius:16px;padding:21px;min-width:0}
+#grid{display:grid;grid-template-columns:22px repeat(17,minmax(0,1fr));gap:3px;align-items:center;text-align:center;font:12px monospace;color:var(--muted);margin:9px 0}
+button{font:bold 12px monospace;color:var(--ink);border:0;border-radius:4px;cursor:pointer;min-width:0;height:clamp(25px,2.65vw,38px);padding:0}
+button:hover,button[aria-pressed=true]{outline:2px solid #152f35;outline-offset:1px;z-index:1}
+button[aria-pressed=true]{box-shadow:inset 0 0 0 2px white}
+.key{justify-content:flex-start;font-size:13px;color:var(--muted);flex-wrap:wrap;gap:7px;margin-top:14px}
+#ramp{width:135px;height:10px;border-radius:3px}
+#legend{margin-left:auto}
+#axes,.caption,figcaption{font-size:13px;color:var(--muted);margin-top:10px}
+.stats{grid-template-columns:1fr 1fr;margin:14px 0;gap:10px;border-block:1px solid var(--rule);padding:14px 0;font-size:13px;color:var(--muted)}
+.stats b{display:block;font:29px Georgia;color:var(--ink)}
+#note{background:#edf5ef;padding:12px;border-radius:8px;font-size:14px;margin-top:14px}
+.meter{display:grid;grid-template-columns:85px 1fr 45px;gap:7px;align-items:center;font-size:13px;margin-top:8px}
+.meter div{background:#e9eeeb;height:10px;border-radius:3px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--sea)}
+.meter b{text-align:right}
+#fields{margin:16px 0}
+.tiles{grid-template-columns:repeat(6,1fr);gap:12px;margin-top:14px}
+figure{margin:0}
+canvas{display:block;width:100%;border-radius:6px;background:#eee;image-rendering:pixelated}
+figcaption{font-weight:600;margin:6px 0}
+summary{cursor:pointer;font-weight:650}
+details{max-width:920px;padding:6px 0 26px}
+@media(max-width:965px){.panels{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(3,1fr)}.controls{grid-template-columns:1fr 1fr}}
+@media(max-width:620px){main{padding:15px 8px}aside,section{padding:13px 9px}#grid{font-size:9px;gap:1px;grid-template-columns:13px repeat(17,minmax(0,1fr))}button{font-size:8px;border-radius:2px}h2{font-size:16px}.row{flex-wrap:wrap;gap:4px}header span,small,label{font-size:9px}select{font-size:13px}.controls{gap:10px}.tiles{grid-template-columns:1fr 1fr}#legend{margin-left:0}}
+</style>
+<main>
+<header><b><svg width="35" height="24" viewBox="0 0 35 24" fill="none" stroke="#006958" stroke-width="2"><path d="M1 12L12 3L23 11L29 6L34 10M1 17L12 8L23 16L29 11L34 15M1 22L12 13L23 21L29 16L34 20"/></svg> RELIEF</b><span>Recoverability atlas &nbsp; / &nbsp; 02</span></header>
+<h1>Crossed waves</h1>
+<p id="intro">Can one image reveal two overlapping waves? Vary the second wave’s spacing and direction to find out.</p>
+<div class="controls">
+<label>Light azimuth<select id="light"></select></label>
+<label>Height A / height B<select id="height"><option value="0.01">1× · equal heights</option><option value="0.2" selected>20× · dominant A</option><option value="0.4">40× · dominant A</option></select></label>
+<label>Estimator<select id="mode"><option value="search">Search for two peaks</option><option value="known">Known wave vectors</option></select></label>
+<label>Map value<select id="metric"><option value="both">Both recovered</option><option value="a">A recovered</option><option value="b">B recovered</option><option value="solo">B alone</option><option value="lost">B lost after adding A</option><option value="gained">B gained after adding A</option><option value="both_found">Search finds both bins</option><option value="harmonic">Search selects false 2A</option></select></label>
+</div>
+<div class="panels">
+<section>
+<div class="row"><h2 id="title"></h2><small>100 paired trials per cell</small></div>
+<div id="axes" class="row"><span>↑ B vertical cycles</span><span>B horizontal cycles →</span></div>
+<div id="grid"></div>
+<div class="key">0% <i id="ramp"></i> 100% <span id="legend"></span></div>
+<p class="caption">Each cell is a wave vector in cycles per 32 pixels. Distance from zero sets frequency. Ridges run perpendicular to the vector. The bottom row includes parallel waves. Gray A marks the fixed wave.</p>
+</section>
+<aside>
+<div class="row"><h2 id="vector"></h2><small id="period"></small></div>
+<p id="direction"></p>
+<div id="stats" class="stats"></div>
+<small>Recovery of wave B</small>
+<div id="bars"></div>
+<div id="note"></div>
+<p id="paired" class="caption"></p>
+</aside>
+</div>
+<section id="fields">
+<div class="row"><h2 id="trial"></h2><label><input id="showLoss" type="checkbox"> Show first B loss in search</label><small id="peaks"></small></div>
+<div class="tiles"></div>
+<p id="scale" class="caption"></p>
+</section>
+<details open><summary>Reading the experiment</summary>
+<p>Each trial compares B alone with A + B using identical sensor noise and B phase. A is fixed at (4, 0), with an eight-pixel period. B has peak height 0.01 pixel pitches. Positive y points down in the image. The map orders vertical frequencies from high to low. Conjugates, DC and the coincident wave are omitted.</p>
+<p>Both methods estimate amplitude and phase from the same shaded tile. Search takes the two strongest distinct Fourier peaks, or one for B alone. Known uses the true vectors. A hit requires gain from 0.8 to 1.2 and phase error at most 15°. A missing or light-perpendicular mode misses. An extra false peak can coexist with a single-mode hit. Intervals are pointwise 95% Wilson intervals.</p>
+<p>Nonlinear diffuse shading can put energy at twice the anchor frequency (2A), even though the height contains no such wave. The false 2A map excludes B = 2A. The loss and gain maps count changes out of all 100 pairs. Search diagnostics always refer to the peak picker.</p>
+<p>This experiment uses point samples, periodic binomial blur, Gaussian read noise with SD 0.00125, calibrated 45° tilt and albedo 0.6. At a null of the linear inverse the method abstains on that component. Interactions can still carry information in other bins.</p>
+<p id="run"></p>
+</details></main>
+<script>
+const $=id=>document.getElementById(id);
+const A={x:4,y:0};
+let selected={x:-3,y:6};
+const label=k=>'('+k.x+', '+k.y+')';
+const same=(a,b)=>a.x===b.x&&a.y===b.y;
+const mode=()=>$('mode').value;
+for(const angle of new Set(cells.map(d=>d.c.azimuth)))$('light').add(new Option(angle+'°',angle));
+$('light').value=45;
+$('run').textContent=cells.length.toLocaleString('en-US')+' conditions · '+(cells.length*100).toLocaleString('en-US')+' paired trials · seed '+seed;
+const palette=['#f6d5b6','#f6e1c6','#f5edd9','#dbe9dc','#badfca','#92cdb6','#67b699','#24806c','#117d6b','#006354','#004f44'];
+function draw(){
+ const group=cells.filter(d=>d.c.azimuth===+$('light').value&&d.c.height===+$('height').value);
+ const key=$('metric').value;
+ const adverse=key==='lost'||key==='harmonic';
+ const colors=adverse?['#f1f2eb','#fceacf','#f8d8b2','#f5c28e','#f4ac75','#ef8a58','#e36e40','#cf5433','#ae4029','#95311e','#77281d']:palette;
+ $('ramp').style.background='linear-gradient(to right,'+colors.join(',')+')';
+ $('title').textContent=$('metric').selectedOptions[0].text+' (%)';
+ const map=$('grid');map.replaceChildren();
+ function mark(t){const v=document.createElement('span');v.textContent=t;map.append(v);return v}
+ let passing=0;
+ for(let y=8;y>=0;y--){
+  mark(y);
+  for(let x=-8;x<=8;x++){
+   const d=group.find(r=>same(r.c.probe,{x,y}));
+   if(!d){
+    const v=mark(x===4?'A':x===0?'0':'');
+    v.style.background='#e9eeeb';v.style.lineHeight='2';continue;
+   }
+   const score=d.s[mode()][key]??d.s[key];
+   if(score>=90)passing++;
+   const b=document.createElement('button');
+   const excluded=key==='harmonic'&&x===8&&y===0;
+   b.textContent=excluded?'—':score;
+   b.title=label({x,y})+' · '+(excluded?'True harmonic frequency':score+'%');
+   b.setAttribute('aria-label',b.title);
+   b.style.background=excluded?'#eee':colors[Math.floor(score/10)];
+   b.style.color=score>=70&&!excluded?'white':'#102f32';
+   b.setAttribute('aria-pressed',same(selected,d.c.probe));
+   b.onclick=()=>{
+    selected=d.c.probe;
+    map.querySelector('[aria-pressed=true]').setAttribute('aria-pressed',false);
+    b.setAttribute('aria-pressed',true);inspect(d);
+   };
+   map.append(b);
+  }
+ }
+ mark('');for(let x=-8;x<=8;x++)mark(x);
+ $('legend').textContent=passing+' of '+(key==='harmonic'?142:143)+' cells at or above 90%';
+ inspect(group.find(d=>same(d.c.probe,selected)));
+}
+function interval(hits){
+ const p=hits/100,z=1.95996398454,q=z*z/100;
+ const h=Math.sqrt(q*(p*(1-p)+q/4));
+ return [-1,1].map(sign=>Math.round(100*(p+q/2+sign*h)/(1+q))+'%').join(' – ');
+}
+function inspect(d){
+ const k=d.c.probe,r=d.s[mode()];
+ $('vector').textContent='B = '+label(k);
+ $('period').textContent=(32/Math.hypot(k.x,k.y)).toFixed(2)+' px period';
+ const theta=Math.atan2(k.y,k.x)*180/Math.PI;
+ $('direction').textContent=Math.min(theta,180-theta).toFixed(1)+'° between ridge families';
+ const stats=[['Both recovered',r.both+' / 100'],['95% interval',interval(r.both)],['Wave A',r.a+'%'],['Wave B',r.b+'%']];
+ $('stats').innerHTML=stats.map(([l,v])=>'<div>'+l+'<b>'+v+'</b></div>').join('');
+ const bars=[['Alone',r.solo],['Known pair',d.s.known.b],['Peak search',d.s.search.b]];
+ $('bars').innerHTML=bars.map(([l,v])=>'<div class="meter">'+l+'<div><i style="width:'+v+'%"></i></div><b>'+v+'%</b></div>').join('');
+ const harmonic=k.x===8&&k.y===0;
+ $('note').textContent=(d.null_a||d.null_b?'Zero linear sensitivity for '+[d.null_a?'A':'',d.null_b?'B':''].filter(Boolean).join(' and ')+'. ':'')+
+  (harmonic?'B coincides with the second harmonic of A. Shading and real height share a bin.':'Search picked the false second harmonic of A in '+d.s.harmonic+' trials and found both true frequencies in '+d.s.both_found+'.');
+ $('paired').textContent='Adding A lost '+r.lost+' B hits and gained '+r.gained+' across 100 matched pairs with the selected estimator.';
+ if(!d.loss)$('showLoss').checked=false;
+ fields(d);
+}
+function fields(d){
+ const c=d.c,known=mode()==='known';
+ $('showLoss').disabled=!d.loss;
+ const example=$('showLoss').checked&&d.loss?d.loss:d.first;
+ const t=example.result;
+ $('trial').textContent='Trial '+(example.index+1)+' of 100';
+ const basis=[A,c.probe],vectors=known?basis:t.peaks;
+ const coeff=known?t.known:t.searched;
+ $('peaks').textContent=(known?'Supplied ':'Detected ')+vectors.map(label).join(' + ');
+ const data=Array.from({length:6},()=>[]);
+ for(let i=0;i<1024;i++){
+  const angle=k=>Math.PI/16*(k.x*(i%32)+k.y*Math.floor(i/32));
+  const truth=basis.map((k,j)=>[c.height,0.01][j]*Math.cos(angle(k)+t.phases[j]));
+  const est=vectors.map((k,j)=>coeff[j]?coeff[j].re*Math.cos(angle(k))-coeff[j].im*Math.sin(angle(k)):0);
+  const detail=est.reduce((sum,v,j)=>sum+(same(vectors[j],A)?0:v),0);
+  const height=truth[0]+truth[1],pred=est[0]+est[1];
+  const values=[parseInt(example.image.slice(i*2,i*2+2),16),height,pred,truth[1],detail,pred-height];
+  values.forEach((v,j)=>data[j].push(v));
+ }
+ const tiles=document.querySelector('.tiles');tiles.replaceChildren();
+ const names=['Sensor intensity','True height','Estimated height','True B','Estimate without A','Signed error'];
+ data.forEach((values,j)=>{
+  const fig=document.createElement('figure'),can=document.createElement('canvas'),caption=document.createElement('figcaption');
+  can.width=can.height=32;
+  caption.textContent=names[j];can.setAttribute('aria-label',names[j]);can.setAttribute('role','img');
+  const ctx=can.getContext('2d'),im=ctx.createImageData(32,32);
+  values.forEach((v,i)=>{
+   const u=Math.max(-1,Math.min(1,v/(j<3?c.height+0.01:0.01)));
+   const color=j===0?[v,v,v]:u<0?[245+215*u,244+139*u,233+109*u]:[245-34*u,244-165*u,233-191*u];
+   im.data.set([...color,255],4*i);
+  });
+  ctx.putImageData(im,0,0);fig.append(can,caption);tiles.append(fig);
+ });
+ $('scale').textContent='Contrast ×'+(c.height===0.01?40:3.5)+' around flat intensity. Teal is negative, rust positive. Full heights span ±'+(c.height+0.01).toFixed(2)+' pitches. Detail and error saturate at ±0.01. The detail view removes only the A bin.'+(coeff.includes(null)?' Omitted null components display as zero.':'');
+}
+for(const id of ['light','height','metric','mode','showLoss'])$(id).onchange=draw;
+draw();
+</script>

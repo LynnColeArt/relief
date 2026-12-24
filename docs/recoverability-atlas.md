@@ -8,6 +8,8 @@ One must also discover its frequency.
 
 ![Success map and signed profiles](atlas.png)
 
+For overlapping waves, see [Atlas II · Crossed waves](crossed-waves.md).
+
 ## Read a slice
 
 With seed 41, height 0.01 pixel pitches, Gaussian blur and read noise, and

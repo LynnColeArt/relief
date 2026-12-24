@@ -2,6 +2,7 @@
 
 **Status** — G0 is underway. The [recoverability atlas](recoverability-atlas.md)
 implements the periodic single-mode sweep, controls, scoring and replay.
+The [2D extension](crossed-waves.md) measures paired wave mixtures.
 The broader suite and general reconstruction API remain planned.
 The following roadmap includes both current and future work.
 

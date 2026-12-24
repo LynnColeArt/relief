@@ -1,0 +1,302 @@
+//! Paired single-image experiments on two-dimensional periodic height fields.
+const std = @import("std");
+const geo = @import("reference/surface.zig");
+const Light = @import("reference/light.zig").Light;
+const noise = @import("reference/noise.zig");
+const spec = @import("spectrum.zig");
+const Vector = spec.Vector;
+const Complex = spec.Complex;
+const Image = spec.Image;
+const n = spec.n;
+const rho = 0.6;
+const anchor = Vector{ .x = 4, .y = 0 };
+const probe_height = 0.01;
+const read_sd = 0.00125;
+const repeats = 100;
+const Case = struct {
+    probe: Vector,
+    height: f64,
+    azimuth: u8,
+};
+
+fn wave(k: Vector, amplitude: f64, phase: f64) geo.Surface {
+    return (geo.Grid{ .width = n, .height = n }).wave(k.x, k.y, amplitude, phase);
+}
+
+// Centered binomial blur, implemented in the spatial domain independently
+// of the inverse transfer function. Both dimensions wrap at the tile edges.
+fn blur(image: *Image) void {
+    var tmp: Image = undefined;
+    for (0..2) |_| {
+        for (image, &tmp) |src, *dest| for (dest, 0..) |*v, x| {
+            v.* = 0.25 * (src[(x + n - 1) % n] + 2 * src[x] + src[(x + 1) % n]);
+        };
+        for (image, 0..) |*row, y| for (row, 0..) |*v, x| {
+            v.* = 0.25 * (tmp[(y + n - 1) % n][x] + 2 * tmp[y][x] + tmp[(y + 1) % n][x]);
+        };
+    }
+}
+
+const Frames = struct { mixed: Image, solo: Image };
+fn capture(c: Case, light: Light, phases: [2]f64, key: u64, sd: f64) Frames {
+    const a = wave(anchor, c.height, phases[0]);
+    const b = wave(c.probe, probe_height, phases[1]);
+    var frames: Frames = undefined;
+    for (0..n) |y| for (0..n) |x| {
+        const u: f64 = @floatFromInt(x);
+        const v: f64 = @floatFromInt(y);
+        const p = a.at(u, v).?;
+        const q = b.at(u, v).?;
+        frames.mixed[y][x] = light.intensity(.{ .z = p.z + q.z, .dx = p.dx + q.dx, .dy = p.dy + q.dy }, rho);
+        frames.solo[y][x] = light.intensity(q, rho);
+    };
+    blur(&frames.mixed);
+    blur(&frames.solo);
+    for (0..n) |y| for (0..n / 2) |i| {
+        const pair = noise.normalPair(key, y * n / 2 + i);
+        for (pair, 0..) |g, j| {
+            frames.mixed[y][2 * i + j] += sd * g;
+            frames.solo[y][2 * i + j] += sd * g;
+        }
+    };
+    return frames;
+}
+
+fn transfer(k: Vector, light: Light) f64 {
+    const x = spec.omega * @as(f64, @floatFromInt(k.x));
+    const y = spec.omega * @as(f64, @floatFromInt(k.y));
+    const dot = x * light.direction[0] + y * light.direction[1];
+    if (@abs(dot) < 1e-12) return 0;
+    const h = @cos(x / 2) * @cos(y / 2);
+    return rho * dot * h * h * h * h;
+}
+
+fn estimate(s: *const spec.Spectrum, k: Vector, light: Light) ?Complex {
+    const d = transfer(k, light);
+    if (d == 0) return null;
+    const z = s.at(k);
+    return .init(z.im / d, -z.re / d);
+}
+
+fn hit(z: ?Complex, height: f64, phase: f64) bool {
+    const v = z orelse return false;
+    const gain = @sqrt(v.re * v.re + v.im * v.im) / height;
+    // Dot product with the true unit phasor tests wrapped phase directly.
+    return gain >= 0.8 and gain <= 1.2 and v.re * @cos(phase) + v.im * @sin(phase) >= gain * height * @cos(std.math.pi / 12.0);
+}
+
+fn contains(peaks: [2]Vector, k: Vector) bool {
+    return k.eql(peaks[0]) or k.eql(peaks[1]);
+}
+
+const Trial = struct {
+    phases: [2]f64,
+    known: [2]?Complex,
+    solo: ?Complex,
+    peaks: [2]Vector,
+    searched: [2]?Complex,
+    solo_peak: Vector,
+};
+
+fn measure(c: Case, light: Light, phases: [2]f64, frames: *const Frames) Trial {
+    const s = spec.Spectrum.from(&frames.mixed);
+    const solo = spec.Spectrum.from(&frames.solo);
+    const peaks = s.strongest();
+    return .{
+        .phases = phases,
+        .known = .{ estimate(&s, anchor, light), estimate(&s, c.probe, light) },
+        .solo = estimate(&solo, c.probe, light),
+        .peaks = peaks,
+        .searched = .{ estimate(&s, peaks[0], light), estimate(&s, peaks[1], light) },
+        .solo_peak = solo.strongest()[0],
+    };
+}
+
+const Counts = struct {
+    a: usize = 0,
+    b: usize = 0,
+    both: usize = 0,
+    solo: usize = 0,
+    lost: usize = 0,
+    gained: usize = 0,
+
+    fn add(self: *Counts, a: bool, b: bool, solo: bool) void {
+        self.a += @intFromBool(a);
+        self.b += @intFromBool(b);
+        self.both += @intFromBool(a and b);
+        self.solo += @intFromBool(solo);
+        self.lost += @intFromBool(solo and !b);
+        self.gained += @intFromBool(!solo and b);
+    }
+};
+
+const Summary = struct {
+    known: Counts = .{},
+    search: Counts = .{},
+    both_found: usize = 0,
+    harmonic: usize = 0,
+    fn add(self: *Summary, c: Case, t: Trial) void {
+        const a = hit(t.known[0], c.height, t.phases[0]);
+        const b = hit(t.known[1], probe_height, t.phases[1]);
+        const solo = hit(t.solo, probe_height, t.phases[1]);
+        const fa = contains(t.peaks, anchor);
+        const fb = contains(t.peaks, c.probe);
+        self.known.add(a, b, solo);
+        self.search.add(a and fa, b and fb, solo and t.solo_peak.eql(c.probe));
+        self.both_found += @intFromBool(fa and fb);
+        const harmonic = Vector{ .x = 8, .y = 0 };
+        self.harmonic += @intFromBool(!harmonic.eql(c.probe) and contains(t.peaks, harmonic));
+    }
+};
+
+test "paired frames cancel common read noise, oblique signed inversion and exact nulls" {
+    const light = Light.tilted(45);
+    var c = Case{ .probe = .{ .x = -2, .y = 5 }, .height = 0, .azimuth = 45 };
+    const phases = [2]f64{ 2.1, -2.5 };
+    const same = capture(c, light, phases, 43, read_sd);
+    try std.testing.expectEqualDeep(same.mixed, same.solo);
+    c.height = 0.01;
+    const clean = capture(c, light, phases, 43, 0);
+    var s = Summary{};
+    s.add(c, measure(c, light, phases, &clean));
+    try std.testing.expectEqual(1, s.search.both);
+    try std.testing.expectEqual(0, transfer(.{ .x = -5, .y = 5 }, light));
+    try std.testing.expectEqual(0, transfer(anchor, Light.tilted(90)));
+    try std.testing.expect(!hit(.init(-0.01, 0), 0.01, 0));
+}
+
+test "strong orthogonal wave introduces a shading harmonic without a height harmonic" {
+    const c = Case{ .probe = .{ .x = 0, .y = 2 }, .height = 0.4, .azimuth = 45 };
+    const light = Light.tilted(45);
+    const phases = [2]f64{ 0, 0 };
+    const frames = capture(c, light, phases, 0, 0);
+    var s = Summary{};
+    s.add(c, measure(c, light, phases, &frames));
+    try std.testing.expectEqual(1, s.harmonic);
+    try std.testing.expectEqual(1, s.known.both);
+    try std.testing.expectEqual(1, s.search.lost);
+}
+
+const Io = std.Io;
+const Writer = Io.Writer;
+fn writeCounts(csv: *Writer, c: Case, name: []const u8, counts: Counts, s: Summary) !void {
+    try csv.print("{d},{d},{d},{d},{s},{d},{d},{d},{d},{d},{d},{d},{d},{d}\n", .{
+        c.azimuth, c.height, c.probe.x, c.probe.y, name, repeats, counts.a, counts.b, counts.both, counts.solo, counts.lost, counts.gained, s.both_found, s.harmonic,
+    });
+}
+
+const Example = struct {
+    index: usize,
+    result: Trial,
+    image: [2 * n * n]u8,
+
+    fn init(i: usize, c: Case, t: Trial, frame: *const Image) Example {
+        var pixels: [n * n]u8 = undefined;
+        const scale = if (c.height == 0.01) @as(f64, 40) else 3.5;
+        for (frame, 0..) |row, y| for (row, 0..) |v, x| {
+            pixels[y * n + x] = @intFromFloat(@round(255 * std.math.clamp(0.5 + scale * (v - rho * @sqrt(0.5)), 0, 1)));
+        };
+        return .{ .index = i, .result = t, .image = std.fmt.bytesToHex(pixels, .lower) };
+    }
+};
+
+fn cell(c: Case, seed: u32, web: *Writer, csv: *Writer, raw: *Writer) !void {
+    const light = Light.tilted(c.azimuth);
+    var s = Summary{};
+    var first: Example = undefined;
+    var loss: ?Example = null;
+    for (0..repeats) |i| {
+        // Common random numbers across illumination and height settings.
+        const bin: u64 = @intCast(17 * c.probe.y + c.probe.x + 8);
+        const id = (1 << 48) | (bin << 16) | i;
+        const key = noise.key(seed, id, .phase);
+        const phases = [2]f64{ 2 * std.math.pi * noise.uniform(key, 0), 2 * std.math.pi * noise.uniform(key, 1) };
+        const frames = capture(c, light, phases, noise.key(seed, id, .read), read_sd);
+        const t = measure(c, light, phases, &frames);
+        s.add(c, t);
+        if (i == 0) first = .init(i, c, t, &frames.mixed);
+        if (loss == null and s.search.lost > 0) loss = .init(i, c, t, &frames.mixed);
+        try std.json.Stringify.value(.{ .condition = c, .trial = i, .result = t }, .{}, raw);
+        try raw.writeByte('\n');
+    }
+    try writeCounts(csv, c, "known", s.known, s);
+    try writeCounts(csv, c, "search", s.search, s);
+    try std.json.Stringify.value(.{
+        .c = c,
+        .s = s,
+        .first = first,
+        .loss = loss,
+        .null_a = transfer(anchor, light) == 0,
+        .null_b = transfer(c.probe, light) == 0,
+    }, .{}, web);
+    try web.writeAll(",\n");
+}
+
+pub fn main(init: std.process.Init) !void {
+    const io = init.io;
+    const alloc = init.arena.allocator();
+    const args = try init.minimal.args.toSlice(alloc);
+    const seed = if (args.len == 1) @as(u32, 41) else if (args.len == 3 and std.mem.eql(u8, args[1], "--seed")) try std.fmt.parseInt(u32, args[2], 10) else return error.ExpectedSeed;
+    const root = Io.Dir.cwd();
+    try root.createDirPath(io, "zig-out/reconstruction");
+    const path = try std.fmt.allocPrint(alloc, "zig-out/reconstruction/crossed-{d}", .{Io.Clock.real.now(io).toNanoseconds()});
+    try root.createDir(io, path, .default_dir);
+    var dir = try root.openDir(io, path, .{});
+    defer dir.close(io);
+    const manifest = try dir.createFile(io, "manifest.json", .{});
+    defer manifest.close(io);
+    var buf: [4096]u8 = undefined;
+    var info = manifest.writer(io, &buf);
+    const builtin = @import("builtin");
+    try std.json.Stringify.value(.{
+        .schema = 1,
+        .suite = "crossed",
+        .seed = seed,
+        .zig = builtin.zig_version_string,
+        .mode = @tagName(builtin.mode),
+        .arch = @tagName(builtin.cpu.arch),
+        .os = @tagName(builtin.os.tag),
+        .tile = n,
+        .anchor = anchor,
+        .height_b = probe_height,
+        .trials_per_cell = repeats,
+        .albedo = rho,
+        .tilt_deg = 45,
+        .read_sd = read_sd,
+        .blur = "periodic separable binomial 1,4,6,4,1 over 16",
+        .pairing = "common phases and read noise per probe vector and trial across heights and lights",
+    }, .{ .whitespace = .indent_2 }, &info.interface);
+    try info.interface.flush();
+    const report = try dir.createFile(io, "report.html", .{});
+    defer report.close(io);
+    const summary = try dir.createFile(io, "summary.csv", .{});
+    defer summary.close(io);
+    const trials = try dir.createFile(io, "trials.jsonl", .{});
+    defer trials.close(io);
+    var a: [32768]u8 = undefined;
+    var b: [8192]u8 = undefined;
+    var d: [65536]u8 = undefined;
+    var web = report.writer(io, &a);
+    var csv = summary.writer(io, &b);
+    var raw = trials.writer(io, &d);
+    try csv.interface.writeAll("azimuth,height_a,kx_b,ky_b,method,trials,a_hits,b_hits,joint_hits,solo_b_hits,lost_b,gained_b,search_both_found,search_spurious_2a\n");
+    try web.interface.print("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width, initial-scale=1'><script>const seed={d},cells=[\n", .{seed});
+    var count: usize = 0;
+    const start = Io.Clock.awake.now(io);
+    for ([_]u8{ 0, 30, 45, 75, 85, 90 }) |az| {
+        for ([_]f64{ 0.01, 0.2, 0.4 }) |height| {
+            for (0..9) |y| for (0..17) |i| {
+                const k = Vector{ .x = @as(i32, @intCast(i)) - 8, .y = @intCast(y) };
+                if ((y == 0 and k.x <= 0) or k.eql(anchor)) continue;
+                try cell(.{ .azimuth = az, .height = height, .probe = k }, seed, &web.interface, &csv.interface, &raw.interface);
+                count += 1;
+            };
+        }
+    }
+    try web.interface.writeAll("];</script>\n");
+    try web.interface.writeAll(@embedFile("crossed.html"));
+    try web.interface.flush();
+    try csv.interface.flush();
+    try raw.interface.flush();
+    std.debug.print("{d} paired trials, {d} ms\n{s}/report.html\n", .{ count * repeats, start.durationTo(Io.Clock.awake.now(io)).toMilliseconds(), path });
+}
