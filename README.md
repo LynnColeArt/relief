@@ -205,6 +205,8 @@ zig build synthetic -Doptimize=ReleaseFast -- --suite atlas --seed 41
 The [2D crossed-wave atlas](docs/crossed-waves.md) tests overlapping
 frequencies and orientations. Run `zig build crossed -Doptimize=ReleaseFast -- --seed 41`
 to compare the same ripple alone and under a stronger wave.
+[Nonlinear harmonic cancellation](docs/crossed-waves.md#nonlinear-harmonic-cancellation)
+raises the 40×, 45° result from zero to 104 passing cells out of 143.
 
 - [Reconstruction implementation plan](docs/reconstruction-plan.md) sequences the numerical engine and its review gates.
 - [Synthetic ground-truth suite](docs/synthetic-benchmark.md) defines the first milestone, controls and resolution sweep.

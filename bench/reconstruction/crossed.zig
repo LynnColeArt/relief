@@ -62,21 +62,9 @@ fn capture(c: Case, light: Light, phases: [2]f64, key: u64, sd: f64) Frames {
     return frames;
 }
 
-fn transfer(k: Vector, light: Light) f64 {
-    const x = spec.omega * @as(f64, @floatFromInt(k.x));
-    const y = spec.omega * @as(f64, @floatFromInt(k.y));
-    const dot = x * light.direction[0] + y * light.direction[1];
-    if (@abs(dot) < 1e-12) return 0;
-    const h = @cos(x / 2) * @cos(y / 2);
-    return rho * dot * h * h * h * h;
-}
-
-fn estimate(s: *const spec.Spectrum, k: Vector, light: Light) ?Complex {
-    const d = transfer(k, light);
-    if (d == 0) return null;
-    const z = s.at(k);
-    return .init(z.im / d, -z.re / d);
-}
+const cancel = @import("cancellation.zig");
+const transfer = cancel.transfer;
+const estimate = cancel.estimate;
 
 fn hit(z: ?Complex, height: f64, phase: f64) bool {
     const v = z orelse return false;
@@ -96,6 +84,7 @@ const Trial = struct {
     peaks: [2]Vector,
     searched: [2]?Complex,
     solo_peak: Vector,
+    cancelled: cancel.Fit,
 };
 
 fn measure(c: Case, light: Light, phases: [2]f64, frames: *const Frames) Trial {
@@ -109,6 +98,7 @@ fn measure(c: Case, light: Light, phases: [2]f64, frames: *const Frames) Trial {
         .peaks = peaks,
         .searched = .{ estimate(&s, peaks[0], light), estimate(&s, peaks[1], light) },
         .solo_peak = solo.strongest()[0],
+        .cancelled = cancel.solve(&s, light),
     };
 }
 
@@ -133,6 +123,12 @@ const Counts = struct {
 const Summary = struct {
     known: Counts = .{},
     search: Counts = .{},
+    cancel: Counts = .{},
+    cancel_found: usize = 0,
+    cancel_harmonic: usize = 0,
+    rescued: usize = 0,
+    regressed: usize = 0,
+    fallback: usize = 0,
     both_found: usize = 0,
     harmonic: usize = 0,
     fn add(self: *Summary, c: Case, t: Trial) void {
@@ -146,6 +142,21 @@ const Summary = struct {
         self.both_found += @intFromBool(fa and fb);
         const harmonic = Vector{ .x = 8, .y = 0 };
         self.harmonic += @intFromBool(!harmonic.eql(c.probe) and contains(t.peaks, harmonic));
+
+        const fit = t.cancelled;
+        var ca = false;
+        var cb = false;
+        for (fit.vectors, fit.coeff) |k, z| {
+            if (k.eql(anchor)) ca = hit(z, c.height, t.phases[0]);
+            if (k.eql(c.probe)) cb = hit(z, probe_height, t.phases[1]);
+        }
+        self.cancel.add(ca, cb, solo and t.solo_peak.eql(c.probe));
+        self.cancel_found += @intFromBool(contains(fit.vectors, anchor) and contains(fit.vectors, c.probe));
+        self.cancel_harmonic += @intFromBool(!harmonic.eql(c.probe) and contains(fit.vectors, harmonic));
+        const before = a and fa and b and fb;
+        self.rescued += @intFromBool(!before and ca and cb);
+        self.regressed += @intFromBool(before and !(ca and cb));
+        self.fallback += @intFromBool(!fit.applied);
     }
 };
 
@@ -175,13 +186,16 @@ test "strong orthogonal wave introduces a shading harmonic without a height harm
     try std.testing.expectEqual(1, s.harmonic);
     try std.testing.expectEqual(1, s.known.both);
     try std.testing.expectEqual(1, s.search.lost);
+    try std.testing.expectEqual(1, s.cancel.both);
+    try std.testing.expectEqual(1, s.rescued);
+    try std.testing.expectEqual(0, s.cancel_harmonic);
 }
 
 const Io = std.Io;
 const Writer = Io.Writer;
 fn writeCounts(csv: *Writer, c: Case, name: []const u8, counts: Counts, s: Summary) !void {
-    try csv.print("{d},{d},{d},{d},{s},{d},{d},{d},{d},{d},{d},{d},{d},{d}\n", .{
-        c.azimuth, c.height, c.probe.x, c.probe.y, name, repeats, counts.a, counts.b, counts.both, counts.solo, counts.lost, counts.gained, s.both_found, s.harmonic,
+    try csv.print("{d},{d},{d},{d},{s},{d},{d},{d},{d},{d},{d},{d},{d},{d},{d},{d},{d},{d},{d}\n", .{
+        c.azimuth, c.height, c.probe.x, c.probe.y, name, repeats, counts.a, counts.b, counts.both, counts.solo, counts.lost, counts.gained, s.both_found, s.harmonic, s.cancel_found, s.cancel_harmonic, s.rescued, s.regressed, s.fallback,
     });
 }
 
@@ -221,6 +235,7 @@ fn cell(c: Case, seed: u32, web: *Writer, csv: *Writer, raw: *Writer) !void {
     }
     try writeCounts(csv, c, "known", s.known, s);
     try writeCounts(csv, c, "search", s.search, s);
+    try writeCounts(csv, c, "cancel", s.cancel, s);
     try std.json.Stringify.value(.{
         .c = c,
         .s = s,
@@ -249,7 +264,7 @@ pub fn main(init: std.process.Init) !void {
     var info = manifest.writer(io, &buf);
     const builtin = @import("builtin");
     try std.json.Stringify.value(.{
-        .schema = 1,
+        .schema = 2,
         .suite = "crossed",
         .seed = seed,
         .zig = builtin.zig_version_string,
@@ -279,7 +294,7 @@ pub fn main(init: std.process.Init) !void {
     var web = report.writer(io, &a);
     var csv = summary.writer(io, &b);
     var raw = trials.writer(io, &d);
-    try csv.interface.writeAll("azimuth,height_a,kx_b,ky_b,method,trials,a_hits,b_hits,joint_hits,solo_b_hits,lost_b,gained_b,search_both_found,search_spurious_2a\n");
+    try csv.interface.writeAll("azimuth,height_a,kx_b,ky_b,method,trials,a_hits,b_hits,joint_hits,solo_b_hits,lost_b,gained_b,search_both_found,search_spurious_2a,cancel_both_found,cancel_spurious_2a,joint_rescued,joint_regressed,cancel_fallback\n");
     try web.interface.print("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width, initial-scale=1'><script>const seed={d},cells=[\n", .{seed});
     var count: usize = 0;
     const start = Io.Clock.awake.now(io);

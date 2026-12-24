@@ -9,8 +9,10 @@ ripple alone. The estimator sees only one exposure at a time.
 zig build crossed -Doptimize=ReleaseFast -- --seed 41
 ```
 
-Open the printed HTML path. Select **Show first B loss in search**.
-Then switch to **Known wave vectors** while looking at the same trial.
+Open the printed HTML path. The default view compares peak search and
+nonlinear cancellation at 40×. To reproduce the earlier trial below, set
+the height ratio to 20× and the estimator to **Search for two peaks**,
+then select **Show first B loss in search**.
 
 ![The search replaces diagonal detail with a false harmonic on trial 11](crossed.png)
 
@@ -37,6 +39,78 @@ The map also contains a special case at B = (8, 0). The true wave and the
 second harmonic occupy the same bin. Giving the inverse the right vector
 cannot by itself separate the two contributions. The false harmonic map
 excludes this cell.
+
+## Nonlinear harmonic cancellation
+
+![Side-by-side search and cancellation results at 40×](cancellation.png)
+
+The [cancellation estimator](../bench/reconstruction/cancellation.zig) gets
+the measured spectrum and calibrated light. It does not receive the strong
+wave's identity, its height, the phase of either wave or the solo exposure.
+For a solo tile it uses the original single-peak search.
+
+At **40×**, the following counts use the same 143 cells and 100 paired
+trials per cell at each azimuth. The first three columns after azimuth
+count cells with at least 90 joint hits. The last two count individual
+trials, each out of 14,300.
+
+| Azimuth | Peak search | Cancellation | Known vectors | Joint hits after cancellation | Misses converted to hits |
+|---:|---:|---:|---:|---:|---:|
+| 0° | 0 | 116 | 115 | 12,862 | 12,836 |
+| 30° | 0 | 105 | 104 | 11,918 | 11,860 |
+| 45° | 0 | 104 | 105 | 11,411 | 11,304 |
+| 75° | 0 | 110 | 116 | 11,896 | 11,698 |
+| 85° | 0 | 116 | 122 | 12,071 | 11,860 |
+| 90° | 0 | 0 | 0 | 0 | 0 |
+
+At 45°, joint recovery rose from 107 to 11,411 trials. No previous joint
+hit was lost. The two-peak search selected the spurious 2A component
+14,093 times in the 14,200 trials where 2A was absent from the geometry.
+Cancellation selected it zero times. For the default B = (−3, 6), hits
+rose from 0 to 99 out of 100.
+
+Cancellation and the known-vector estimate passed 103 cells in common.
+The known-vector estimate alone passed (−8, 3) and (−7, 3), where
+cancellation scored 47 and 80 hits. Cancellation alone passed (8, 0),
+where B coincides with 2A. Subtracting the predicted shading at that bin
+gave 97 hits against zero with the linear known-vector estimate.
+Supplying frequencies does not correct biased coefficients.
+
+At 45° and equal heights, all three methods passed 113 cells. At 20×,
+cancellation passed 113 compared with 97 for search and 112 for known
+vectors. The sweep reuses seed 41. It characterizes these cells and does
+not provide a held-out estimate on other surface families.
+
+### Algorithm
+
+1. Choose the strongest measured bin k. Estimate its complex height z
+   using the calibrated linear inverse defined below.
+2. Render that wave with full normal normalization and the sensor filter.
+   Let R be the original measured spectrum minus this prediction. Apply
+   the linear inverse to R at k and add the complex correction to z.
+   Recompute R from the original input after each update. Stop at correction
+   magnitude below 1e−10 or after eight renders. Use the original two-peak
+   estimate if the dominant response is null or peak slope reaches one.
+3. Choose the strongest remaining bin distinct from k and its conjugate.
+   Estimate its signed height from R. Retain the fitted z for the first wave.
+
+A single periodic wave has only 32 possible phase offsets on the tile.
+A 32-point FFT of its nonlinear radiance gives the harmonics. Scatter
+harmonic j to bin j times the selected vector modulo 32, multiplying by
+the blur response and the extra FFT normalization factor 32. Accumulate
+aliases, including harmonics folding onto the fundamental. A unit test
+compares this subtraction against a spatially filtered 2D render.
+
+Only the dominant wave's own shading is subtracted. Interactions between
+waves remain. A wrong first peak can still derail the fit. At 90° A has
+no linear response and all three estimators fail the signed joint criterion.
+
+The schema 2 CSV repeats the paired diagnostics on each estimator row.
+Count them once per condition. The joint_rescued and joint_regressed
+columns compare cancellation with search. The lost_b and gained_b columns
+compare each estimator with its own solo control. The raw cancelled record
+contains the two selected vectors, fitted coefficients and an applied flag
+indicating whether the estimator used cancellation or fell back to search.
 
 ## Why the diagonal band and the false peak appear
 
@@ -71,7 +145,7 @@ false shading component at small slopes.
 
 A zero in the linear response does not prove that B is invisible to every
 nonlinear inverse. In particular, mixed frequencies can depend on its
-phase. This atlas measures two specific estimators.
+phase. This atlas measures three specific estimators.
 
 ## Measurement contract
 
@@ -89,7 +163,8 @@ phase. This atlas measures two specific estimators.
 - The [2D FFT](../bench/reconstruction/spectrum.zig) visits 480 unique
   non-DC bins after excluding Nyquist axes and conjugate duplicates.
   Search takes the two strongest by measured power, or one for B alone.
-  Known uses the supplied vectors. Both assume calibrated light, blur,
+  Known uses the supplied vectors. Cancellation subtracts the fitted
+  dominant wave before the second search. All assume calibrated light, blur,
   constant reflectance and integer periodicity.
 - Given normalized complex intensity coefficient $D=2\,\mathrm{FFT}(I)_k/32^2$,
   each estimate is $-iD/[\rho (L\cdot k)H(k)]$ with
@@ -101,7 +176,7 @@ phase. This atlas measures two specific estimators.
   100 joint hits. The intervals are descriptive and pointwise.
 - Lost and gained count paired changes in B success out of all 100 trials.
   Their difference equals solo B hits minus mixed B hits. Search diagnostics
-  in the CSV are shared across both estimator rows. A two-mode search gets
+  in the CSV are shared across all three estimator rows. A two-mode search gets
   a second candidate slot in the mixture, so gains may reflect that change.
 
 ## Outputs and limits

@@ -27,7 +27,7 @@ const roots = blk: {
     break :blk table;
 };
 
-fn fft(line: *[n]Complex) void {
+pub fn fft(line: *[n]Complex) void {
     for (0..n) |i| {
         const j = @bitReverse(@as(u5, @intCast(i)));
         if (i < j) std.mem.swap(Complex, &line[i], &line[j]);
