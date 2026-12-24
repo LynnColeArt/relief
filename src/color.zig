@@ -274,7 +274,7 @@ test "dirty subview matches full frame with padded masks, invalid data and untou
     const d = Depth{ .data = &input, .width = 4, .height = 3, .stride = 5 };
     const mask = Mask{ .data = &.{ 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1 }, .width = 4, .height = 3, .stride = 4 };
     const guard = Pixel{ 9, 8, 7, 6 };
-    var a = [_]Pixel{guard} ** 18;
+    var a: [18]Pixel = @splat(guard);
     var b = a;
     const full = Target{ .data = &a, .width = 4, .height = 3, .stride = 6 };
     var partial = full;
@@ -314,7 +314,7 @@ test "nonzero mask accepts signed depths and zero uses the default transparent p
     const p = Palette.init(.grayscale);
     const m = Mapping{ .near = -1, .far = 1 };
     const d = Depth{ .data = &.{ -1, 0, 1 }, .width = 3, .height = 1, .stride = 3 };
-    var pixels = [_]Pixel{.{ 7, 7, 7, 7 }} ** 3;
+    var pixels: [3]Pixel = @splat(.{ 7, 7, 7, 7 });
     const target = Target{ .data = &pixels, .width = 3, .height = 1, .stride = 3 };
     var mask = Mask{ .data = &.{ 255, 2, 0 }, .width = 2, .height = 1, .stride = 3 };
     const before = pixels;
@@ -351,7 +351,7 @@ test "optimized rows match independent scalar sampling across masks, padding and
     const depth = Depth{ .data = &input, .width = w, .height = 3, .stride = pitch };
     const mask = Mask{ .data = &flags, .width = w, .height = 3, .stride = pitch };
     const guard = Pixel{ 3, 4, 5, 6 };
-    var pixels = [_]Pixel{guard} ** input.len;
+    var pixels: [input.len]Pixel = @splat(guard);
     const dst = Target{ .data = &pixels, .width = w, .height = 3, .stride = pitch };
     var palette: Palette = undefined;
     // Encode unique palette indices so equal neighboring colors cannot hide an error.

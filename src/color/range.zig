@@ -129,7 +129,7 @@ fn summarize(samples: Samples) Stats {
             var keep = @abs(v) < inf;
             if (samples.positive) keep = keep & (v > @as(V, @splat(0)));
             if (flags) |f| keep = keep & (@as(Mask, f[i..][0..n].*) != @as(Mask, @splat(0)));
-            stats.count += @popCount(@as(std.meta.Int(.unsigned, n), @bitCast(keep)));
+            stats.count += @popCount(@as(@Int(.unsigned, n), @bitCast(keep)));
             lo = @min(lo, @select(f32, keep, v, inf));
             hi = @max(hi, @select(f32, keep, v, -inf));
         }

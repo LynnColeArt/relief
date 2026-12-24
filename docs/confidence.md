@@ -123,7 +123,7 @@ do not establish calibration on photographs.
 
 ## Reproduce
 
-With Zig 0.16.0, run from the repository root.
+With Zig 0.16 or 0.17, run from the repository root.
 
 ```sh
 zig build test

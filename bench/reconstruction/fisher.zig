@@ -15,7 +15,7 @@ pub const Summary = struct {
     forecast: f64 = 0,
 
     pub fn add(mean: *Summary, s: Summary) void {
-        inline for (std.meta.fields(Summary)) |f| @field(mean, f.name) += @field(s, f.name) / samples;
+        inline for (comptime std.meta.fieldNames(Summary)) |name| @field(mean, name) += @field(s, name) / samples;
     }
 };
 

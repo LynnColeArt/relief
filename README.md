@@ -14,7 +14,7 @@ and far to blue. Grayscale runs from black to white.
 
 ## Run the preview
 
-With Zig 0.16.0 in the repository root, run
+With Zig 0.16 or 0.17 in the repository root, run
 
 ```sh
 zig build test
@@ -192,7 +192,7 @@ and the same ridge can become indistinguishable from a groove. Allow arbitrary
 paint and a flat sheet can reproduce both images individually. Resolution alone
 cannot answer the question.
 
-Generate the **[recoverability atlas](docs/recoverability-atlas.md)** with Zig 0.16.
+Generate the **[recoverability atlas](docs/recoverability-atlas.md)** with Zig 0.16 or 0.17.
 Open the printed HTML path to inspect individual trials, switch estimators
 and download a case for replay. The report works offline.
 
@@ -234,7 +234,7 @@ interactive maps, reliability diagrams and coverage curves.
 
 ## Reproduce the first experiment
 
-With Zig 0.16.0, from the repository root run
+With Zig 0.16 or 0.17, from the repository root run
 
 ```sh
 zig test experiments/corrugation.zig

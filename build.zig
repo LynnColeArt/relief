@@ -39,7 +39,10 @@ pub fn build(b: *std.Build) void {
         const runner = b.addRunArtifact(b.addExecutable(.{ .name = suite.name, .root_module = module }));
         runner.setCwd(b.path("."));
         runner.stdio = .inherit;
-        if (b.args) |args| runner.addArgs(args);
+        // Zig 0.17 replaced Build.args with addPassthruArgs.
+        if (@hasDecl(std.Build.Step.Run, "addPassthruArgs")) {
+            runner.addPassthruArgs();
+        } else if (b.args) |args| runner.addArgs(args);
         b.step(suite.name, suite.description).dependOn(&runner.step);
     }
 

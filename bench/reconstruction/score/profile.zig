@@ -142,7 +142,7 @@ test "scorer detects sign, gain, phase, leakage, offsets, flat controls, missing
     const zero: [256]f64 = @splat(0);
     var a: [256]f64 = undefined;
     var b: [256]f64 = undefined;
-    var mask = [_]u8{1} ** 256;
+    var mask: [256]u8 = @splat(1);
     const truth = Field{ .height = &a, .slope = &zero };
     const pred = Field{ .height = &b, .slope = &zero };
     for (&a, 0..) |*v, i| v.* = 0.05 * basis.cos[i];
