@@ -2,7 +2,13 @@ const std = @import("std");
 const color = @import("relief").color;
 const lake = @import("lake.zig");
 const side = 1024;
-const mapping = color.Mapping{ .near = 0, .far = 1 };
+// The same unequal stop intervals expose differences between interpolation spaces.
+const ember = [_]color.Stop{
+    .{ .position = 0, .rgb = .{ 27, 15, 61 } },
+    .{ .position = 0.36, .rgb = .{ 226, 60, 93 } },
+    .{ .position = 0.72, .rgb = .{ 255, 219, 133 } },
+    .{ .position = 1, .rgb = .{ 21, 46, 96 } },
+};
 
 pub fn main(init: std.process.Init) !void {
     const alloc = init.arena.allocator();
@@ -23,12 +29,21 @@ pub fn main(init: std.process.Init) !void {
     }
     try writePpm(init.io, "lake", side, pixels);
     const original = try alloc.dupe(f32, z);
+    // Use a shared fixed range to preserve the original Inlet demonstration.
+    const mapping = (try color.fit(depth, null, .{ .fixed = .{ .near = 0, .far = 1 } })).mapping;
     const inlet = color.Palette.init(.inlet);
-    const gray = color.Palette.init(.grayscale);
-    try color.renderInto(depth, null, target, mapping, &gray);
-    try writePpm(init.io, "grayscale", side, pixels);
-    try color.renderInto(depth, null, target, mapping, &inlet);
-    try writePpm(init.io, "inlet", side, pixels);
+    inline for (std.enums.values(color.Preset)) |preset| {
+        if (preset != .inlet) {
+            const palette = color.Palette.init(preset);
+            try render(init.io, @tagName(preset), depth, target, mapping, &palette);
+        }
+    }
+    inline for (std.enums.values(color.Space)) |space| {
+        const palette = try color.Palette.custom(&ember, space);
+        try render(init.io, "ember-" ++ @tagName(space), depth, target, mapping, &palette);
+    }
+    // Leave Inlet in the target for the partial redraw check below.
+    try render(init.io, "inlet", depth, target, mapping, &inlet);
     if (!std.mem.eql(u8, std.mem.sliceAsBytes(original), std.mem.sliceAsBytes(z))) return error.DepthModified;
 
     // A brush changes only this rectangle. Compare the entire buffer to a fresh render.
@@ -40,15 +55,23 @@ pub fn main(init: std.process.Init) !void {
     try color.renderInto(depth, null, check, mapping, &inlet);
     if (!std.mem.eql(u8, std.mem.sliceAsBytes(pixels), std.mem.sliceAsBytes(check.data))) return error.DirtyRenderMismatch;
 
-    const strip = pixels[0 .. side * 32];
-    for (strip, 0..) |*p, i| p.* = inlet.sample(mapping, @as(f64, @floatFromInt(i % side)) / (side - 1));
-    try writePpm(init.io, "legend", side, strip);
     std.debug.print("Inlet   near → far     RGB\n", .{});
     for (0..5) |i| {
         const d = @as(f64, @floatFromInt(i)) / 4;
         const p = inlet.sample(mapping, d);
         std.debug.print("{d:.2}                   {d} {d} {d}\n", .{ d, p[0], p[1], p[2] });
     }
+}
+
+fn render(io: std.Io, comptime name: []const u8, depth: color.Depth, target: color.Target, mapping: color.Mapping, palette: *const color.Palette) !void {
+    const strip = target.data[0 .. side * 32];
+    for (strip, 0..) |*p, i| {
+        const t = @as(f64, @floatFromInt(i % side)) / (side - 1);
+        p.* = palette.sample(mapping, mapping.near + t * (mapping.far - mapping.near));
+    }
+    try writePpm(io, if (comptime std.mem.eql(u8, name, "inlet")) "legend" else name ++ "-legend", side, strip);
+    try color.renderInto(depth, null, target, mapping, palette);
+    try writePpm(io, name, side, target.data);
 }
 
 fn center(i: usize) f64 {

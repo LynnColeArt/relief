@@ -20,10 +20,27 @@ zig build test
 zig build preview
 ```
 
-Open `zig-out/lake.ppm`, `inlet.ppm`, `grayscale.ppm` and `legend.ppm`
-in a PPM viewer. The example prints five legend ticks, checks both palette
-passes against an untouched copy of the depth buffer and verifies a partial
-redraw against a full render. See [the example](examples/preview.zig).
+Open the PPM files in `zig-out/`. The example writes the original scene,
+nine preset maps, three custom maps and a legend per map. Inlet retains
+`legend.ppm`. Other legends use `<name>-legend.ppm`. The example checks the
+depth buffer after rendering and verifies a partial redraw against a full
+render. See [the example](examples/preview.zig).
+
+## Compare palettes
+
+![Nine built-in palettes and three Ember interpolation variants](docs/palettes.png)
+
+All maps use the same bounds. Each strip runs from near on the left to far
+on the right. The final row uses identical Ember stops in three color spaces.
+Compare the distant ridges and the transition from the hull to the water.
+
+Use `color.Palette.init` with `.inlet`, `.grayscale`, `.turbo`, `.jet`,
+`.spectral`, `.viridis`, `.magma`, `.inferno` or `.plasma`.
+Jet uses triangular RGB lobes centered at 0.75, 0.5 and 0.25 with channel
+value clamp(1.5 − 4 × distance, 0, 1). Spectral interpolates the 11-class
+ColorBrewer scale. Named ramps interpolate encoded sRGB samples.
+[Table sources, versions and licenses](src/color/data/README.md) ship
+with the package. There are no runtime downloads.
 
 ## Colorize a depth plane
 
@@ -57,6 +74,43 @@ Strides count elements. Source and destination memory must be disjoint.
 Reuse the palette and mapping across calls. For a dirty rectangle, pass
 matching `.subview(rect)` results for depth, target and any mask.
 
+## Custom ramps
+
+```zig
+const ember = try color.Palette.custom(&.{
+    .{ .position = 0, .rgb = .{ 27, 15, 61 } },
+    .{ .position = 0.36, .rgb = .{ 226, 60, 93 } },
+    .{ .position = 0.72, .rgb = .{ 255, 219, 133 } },
+    .{ .position = 1, .rgb = .{ 21, 46, 96 } },
+}, .oklab);
+```
+
+Provide at least two sRGB byte triples at strictly increasing finite positions
+from exactly 0 to 1. Choose `.srgb`, `.linear_rgb` or `.oklab`. Conversion
+clips out-of-gamut components in linear RGB before encoding. Construction
+returns `error.InvalidStops` for malformed ramps. Each palette owns 4,096
+RGB8 entries (12 KiB) and retains no reference to its stops. Reuse it by
+pointer. Very narrow stop intervals can fall between lookup entries.
+
+## Fit once and reuse
+
+```zig
+const fitted = try color.fit(depth, mask, .{ .percentile = .{ .low = 0.01, .high = 0.99 } });
+try color.renderInto(depth, mask, target, fitted.mapping, &palette);
+const clipped = try fitted.clipping(depth, mask);
+```
+
+Choose `.min_max`, `.{ .fixed = .{ .near = 0, .far = 1 } }` or percentiles.
+Automatic fitting ignores masked and nonfinite values, returns `NoValidSamples`
+when none remain and records valid count and extrema in `stats`. Fixed ranges
+skip the scan. A constant field maps to the midpoint. Collapsed percentile
+bounds on a varying field fall back to the full range and set `fell_back`.
+
+Percentiles use zero-based rank floor(p × (count − 1)). After the statistics
+pass, four radix passes select both ranks with two 256-entry counters
+(4 KiB total on 64-bit targets). The input stays in place. Reuse the mapping
+for dirty regions and fitting comparisons. Request clipping counts separately.
+
 ## Reconstruction research
 
 **How much detail survives in one image?** A shallow ridge can leave measurable
@@ -87,22 +141,3 @@ For a period of eight samples and true amplitude 0.05 in pixel-pitch units,
 the favorable case gives an expected estimate of 0.049971 and a noise standard
 deviation of 0.001820. This is a known-pattern measurement over 256 samples.
 It establishes neither subpixel lateral resolution nor accuracy on photographs.
-
-## Fit once and reuse
-
-```zig
-const fitted = try color.fit(depth, mask, .{ .percentile = .{ .low = 0.01, .high = 0.99 } });
-try color.renderInto(depth, mask, target, fitted.mapping, &palette);
-const clipped = try fitted.clipping(depth, mask);
-```
-
-Choose `.min_max`, `.{ .fixed = .{ .near = 0, .far = 1 } }` or percentiles.
-Automatic fitting ignores masked and nonfinite values, returns `NoValidSamples`
-when none remain and records valid count and extrema in `stats`. Fixed ranges
-skip the scan. A constant field maps to the midpoint. Collapsed percentile
-bounds on a varying field fall back to the full range and set `fell_back`.
-
-Percentiles use zero-based rank floor(p × (count − 1)). After the statistics
-pass, four radix passes select both ranks with two 256-entry counters
-(4 KiB total on 64-bit targets). The input stays in place. Reuse the mapping
-for dirty regions and fitting comparisons. Request clipping counts separately.

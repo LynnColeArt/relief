@@ -99,43 +99,11 @@ pub const Mapping = struct {
     }
 };
 
-const Rgb = [3]u8;
-pub const Preset = enum { inlet, grayscale };
-
-/// Encoded sRGB interpolation on uniform stop intervals.
-pub const Palette = struct {
-    const last = 4095;
-    table: [last + 1]Rgb,
-
-    pub fn init(preset: Preset) Palette {
-        const stops: []const Rgb = switch (preset) {
-            .inlet => &.{
-                .{ 255, 0, 0 },    .{ 204, 128, 61 }, .{ 128, 255, 128 },
-                .{ 64, 102, 191 }, .{ 0, 0, 255 },
-            },
-            .grayscale => &.{ .{ 0, 0, 0 }, .{ 255, 255, 255 } },
-        };
-        var palette: Palette = undefined;
-        for (&palette.table, 0..) |*rgb, i| {
-            // Rational weights make the endpoint and tie rules exact.
-            const scaled = i * (stops.len - 1);
-            const k = @min(scaled / last, stops.len - 2);
-            const w = scaled - k * last;
-            for (rgb, stops[k], stops[k + 1]) |*channel, a, b| {
-                channel.* = @intCast((a * (last - w) + b * w + last / 2) / last);
-            }
-        }
-        return palette;
-    }
-
-    /// Sample a validated mapping for a legend or an individual pixel.
-    pub fn sample(self: *const Palette, mapping: Mapping, depth: f64) Pixel {
-        if (!std.math.isFinite(depth)) return mapping.invalid;
-        const i: usize = @intFromFloat(mapping.position(depth) * last + 0.5);
-        const rgb = self.table[i];
-        return .{ rgb[0], rgb[1], rgb[2], 255 };
-    }
-};
+const palettes = @import("color/palette.zig");
+pub const Palette = palettes.Palette;
+pub const Preset = palettes.Preset;
+pub const Stop = palettes.Stop;
+pub const Space = palettes.Space;
 
 /// Validate all inputs before writing. Target storage must not overlap inputs.
 pub fn renderInto(depth: Depth, mask: ?Mask, target: Target, mapping: Mapping, palette: *const Palette) !void {
