@@ -2,7 +2,8 @@
 
 Relief is a Zig library for visualizing depth and a research project in
 training-free surface reconstruction. The current API colorizes an existing
-depth field. Single-image reconstruction is still experimental.
+depth field. Single-image reconstruction is at the planning and controlled
+experiment stage.
 
 ![A sunset sailboat, its Inlet depth map and grayscale depth map](docs/sailboat.png)
 
@@ -191,6 +192,8 @@ and the same ridge can become indistinguishable from a groove. Allow arbitrary
 paint and a flat sheet can reproduce both images individually. Resolution alone
 cannot answer the question.
 
+- [Reconstruction implementation plan](docs/reconstruction-plan.md) sequences the numerical engine and its review gates.
+- [Synthetic ground-truth suite](docs/synthetic-benchmark.md) defines the first milestone, controls and resolution sweep.
 - [Evidence and literature](docs/evidence.md) examines what published results establish.
 - [Mathematical specification](docs/specification.md) defines the inverse problem, gauges, solver and outputs.
 - [Experiment and evaluation protocol](docs/evaluation.md) quantifies a controlled case and defines tests for real recovery.
