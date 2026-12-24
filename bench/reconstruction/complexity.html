@@ -1,4 +1,4 @@
-<title>Relief · Surface complexity</title>
+<title>Relief · Fisher information</title>
 <style>
 *{box-sizing:border-box}
 :root{--ink:#122f36;--muted:#496268;--rule:#cedad5;--sea:#006958}
@@ -47,18 +47,28 @@ details{max-width:920px;padding:6px 0 26px}
 #compare b{font:24px Georgia;margin-left:8px;color:#a1f5d5}
 #compare span{white-space:nowrap}
 @media(max-width:620px){#compare{gap:8px 15px;font-size:12px;padding:12px}#compare b{font-size:17px;margin-left:4px}#compare small{width:100%}}
+#fit{margin:16px 0;display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:center}
+#scatter{display:block;width:100%}
+#accuracy{width:100%;border-collapse:collapse;text-align:right;margin:12px 0;font-size:14px}
+#accuracy td,#accuracy th{border-bottom:1px solid var(--rule);padding:7px 3px}
+#accuracy :first-child{text-align:left}
+#report{font-size:14px}
+#fisher{font-size:13px;line-height:1.7}
+#fisher div{display:flex;justify-content:space-between;gap:6px}
+#fisher b{font-weight:600;font-variant-numeric:tabular-nums}
+@media(max-width:850px){#fit{grid-template-columns:1fr}#accuracy{font-size:12px}}
 </style>
 <main>
-<header><b><svg width="35" height="24" viewBox="0 0 35 24" fill="none" stroke="#006958" stroke-width="2"><path d="M1 12L12 3L23 11L29 6L34 10M1 17L12 8L23 16L29 11L34 15M1 22L12 13L23 21L29 16L34 20"/></svg> RELIEF</b><span>Recoverability atlas &nbsp; / &nbsp; 03</span></header>
-<h1>When does complexity help?</h1>
-<p id="intro">Add one wave and watch how the original target changes. Each cell compares 100 pairs with identical noise and shared phases.</p>
+<header><b><svg width="35" height="24" viewBox="0 0 35 24" fill="none" stroke="#006958" stroke-width="2"><path d="M1 12L12 3L23 11L29 6L34 10M1 17L12 8L23 16L29 11L34 15M1 22L12 13L23 21L29 16L34 20"/></svg> RELIEF</b><span>Recoverability atlas &nbsp; / &nbsp; 04</span></header>
+<h1>Can we predict recovery?</h1>
+<p id="intro">Compare a noise-free prediction with 100 paired reconstructions per cell. A useful gain is at least 10 percentage points.</p>
 <div class="controls">
 <label>Wave count<select id="count"><option value="2">Two → three</option><option value="3">Three → four</option></select></label>
 <label>Light azimuth<select id="light"><option>90°</option><option>85°</option></select></label>
 <label>Starting wave B<select id="base"><option value="0">(0, 3) · vertical</option><option value="1" selected>(1, 3) · near vertical</option><option value="5">(5, 3) · oblique</option></select></label>
 <label>Companion budget<select id="budget"><option value="matched">Fixed variance</option><option value="slope">Fixed RMS slope</option><option value="add">Fixed amplitude</option></select></label>
 <label>Companion bins<select id="method"><option value="1">Search</option><option value="0">Supplied</option></select></label>
-<label>Map value<select id="metric"><option value="net">Target change</option><option value="after">Target hits</option><option value="original">Original set hits</option><option value="all">All waves hit</option><option value="abstain">Target withheld</option><option value="reversed">Sign reversed</option><option value="gains">Target gains</option><option value="losses">Target losses</option><option value="change">Original set Δ</option></select></label>
+<label>Map value<select id="metric"><option value="prediction">Predicted gain</option><option value="net">Measured gain</option><option value="error">Prediction error</option><option value="profile">Target Fisher Δ</option><option value="weakest">Full Fisher Δ</option><option value="local">Local proxy Δ</option><option value="after">Target hits</option><option value="original">Original set hits</option><option value="all">All waves hit</option><option value="abstain">Target withheld</option><option value="reversed">Sign reversed</option><option value="gains">Target gains</option><option value="losses">Target losses</option><option value="change">Original set Δ</option></select></label>
 </div>
 <div id="compare"></div>
 <div class="panels">
@@ -67,18 +77,27 @@ details{max-width:920px;padding:6px 0 26px}
 <div class="row" id="axes"><span>↑ Vertical cycles</span><span>Added wave · horizontal cycles →</span></div>
 <div id="grid"></div>
 <div class="key"><span id="low"></span><i id="ramp"></i><span id="high"></span><span id="legend"></span></div>
-<p class="caption" id="setup"></p>
+<p class="caption" id="evidence"></p><p class="caption" id="setup"></p>
 <p class="caption">Each vector gives cycles per 32 pixels. Gray cells repeat an existing frequency. Select a cell to see the paired outcomes.</p>
 </section>
 <aside>
 <div class="row"><h2 id="vector"></h2><small id="period"></small></div>
 <div id="stats" class="stats"></div>
-<small>Successful reconstructions</small>
+<div id="fisher"></div><small>Successful reconstructions</small>
 <div id="bars"></div>
 <div id="note"></div>
 <p id="detail" class="caption"></p>
 </aside>
 </div>
+<section id="fit">
+<div><div class="row"><h2>Prediction versus measurement</h2><small>Selected panel</small></div>
+<svg id="scatter" role="img" aria-label="Predicted versus measured change in target hits" viewBox="0 0 490 265"></svg>
+<p class="caption">The diagonal marks exact agreement. Dashed lines mark +10 points. Rust marks incorrect calls. The ring marks the selected addition.</p></div>
+<div><h2>Which additions help?</h2><div id="report"></div>
+<table id="accuracy"></table>
+<p class="caption">AUC ranks useful additions above the rest. Half credit for ties. A dash means only one outcome class occurs. MAE is mean absolute error in percentage points.</p>
+<p class="caption" id="scope"></p></div>
+</section>
 <section id="fields">
 <div class="row"><h2>What happened to the target?</h2><small id="example"></small><select aria-label="Choose paired trial" style="width:auto;margin:0" id="sample"><option value="first">First trial</option><option value="gain" selected>First gain</option><option value="loss">First loss</option></select></div>
 <div class="tiles"></div>
@@ -89,7 +108,9 @@ details{max-width:920px;padding:6px 0 26px}
 <p>At 90° the target alone has no visible sign. An oblique companion can reveal it through the product of their horizontal slopes. At 85° the target already has direct contrast. Compare both lights and vary B to see how the value of the added wave depends on what was already visible.</p>
 <p>Fixed amplitude gives every companion height 0.01. Fixed variance splits the same total squared height amplitude across all companions. Fixed RMS slope instead rescales the companions together to match the root mean square gradient of B alone. Neither fixes shading contrast. All shared phases and sensor noise samples are identical within a pair.</p>
 <p>A hit requires the right bin, gain within 20% of truth and phase error at most 15°. Original set requires every original wave to pass, even after a new wave enters. All waves includes the addition. Withheld estimates miss. Sign reversed counts target phase errors over 90°.</p>
-<p>Evidence counts in the banner always concern target recovery. They use a two-sided exact McNemar test with a 5% Bonferroni threshold over this panel’s added vectors. The correction is panel-specific. Other cells have inconclusive paired differences. The same baseline trials are reused across cells. First gain and first loss select illustrative pairs. The first trial is independent of the outcome.</p>
+<p>Fisher information measures how much the expected image changes near the true surface. The full minimum eigenvalue concerns the weakest direction of the entire fit. The target minimum is computed after accounting for unknown companion coefficients. Fisher maps use log₂ ratios of phase-averaged eigenvalues. A value of +1 means twice the information.</p>
+<p>The local proxy assumes a Gaussian error ellipse within one solution. At 90° an opposite sign can fit nearly as well. The sign-aware forecast also uses the separation from that alternative after a linear adjustment of all coefficients. Distances are in units of read noise. This extra comparison uses the true design frequencies, even in search mode. It cannot anticipate every search failure. Prediction error is predicted minus measured change.</p>
+<p>Evidence counts below the map always concern target recovery. They use a two-sided exact McNemar test with a 5% Bonferroni threshold over this panel’s added vectors. The correction is panel-specific. Other cells have inconclusive paired differences. The same baseline trials are reused across cells. First gain and first loss select illustrative pairs. The first trial is independent of the outcome.</p>
 <p id="about"></p>
 </details></main>
 <script>
@@ -103,22 +124,73 @@ const metrics={
  net:s=>s.after-s.before,
  change:s=>s.original-s.base_all
 };
+function prediction(panel,cell){return 100*(cell.prediction.forecast-panel.prediction.forecast)}
+function ratio(panel,cell,key){return Math.log2(cell.prediction[key]/panel.prediction[key])}
 function paint(v,bad){
- const f=Math.sqrt(Math.abs(v)/100);
+ const f=Math.sqrt(Math.min(1,Math.abs(v)/100));
  const start=[244,242,231],end=(bad||v<0)?[168,53,27]:[0,90,77];
  return 'rgb('+start.map((a,i)=>Math.round(a*(1-f)+end[i]*f)).join(',')+')';
 }
+// Rank useful additions with half credit for tied scores.
+function auc(rows,score){
+ const yes=rows.filter(r=>r.actual>=10),no=rows.filter(r=>r.actual<10);
+ if(!yes.length||!no.length)return '—';
+ let wins=0;
+ for(const a of yes)for(const b of no)wins+=score(a)>score(b)?1:score(a)===score(b)?.5:0;
+ return (wins/(yes.length*no.length)).toFixed(3);
+}
+function summarize(rows){
+ const n=rows.length,positive=rows.filter(r=>r.actual>=10),calls=rows.filter(r=>r.pred>=10);
+ const tp=calls.filter(r=>r.actual>=10).length;
+ const mae=f=>rows.reduce((s,r)=>s+Math.abs(f(r)-r.actual),0)/n;
+ return {n,tp,fp:calls.length-tp,fn:positive.length-tp,mae};
+}
+function points(panel,m){
+ return panel.cells.map(c=>({cell:c,pred:prediction(panel,c),actual:metrics.net(c.results[m].stats),
+  weakest:ratio(panel,c,'weakest'),target:ratio(panel,c,'target'),
+  local:100*(c.prediction.local-panel.prediction.local)}));
+}
+function accuracy(panel,cell,m){
+ const rows=points(panel,m),{n,tp,fp,fn,mae}=summarize(rows);
+ $('compare').innerHTML='<small>Sign-aware forecast · '+n+' additions</small>'+
+  [['Mean absolute error',mae(r=>r.pred).toFixed(1)+' pp'],['Correct calls',(n-fp-fn)+' / '+n],['False alarms',fp],['Missed gains',fn]].map(([l,v])=>'<span>'+l+'<b>'+v+'</b></span>').join('');
+ $('report').textContent='The forecast identified '+tp+' of '+(tp+fn)+' measured gains of at least 10 points. It flagged '+fp+' other additions.';
+ const methods=[['Full λ min','weakest'],['Target λ min','target'],['Local proxy','local'],['Sign-aware','pred']];
+ $('accuracy').innerHTML='<tr><th>Predictor</th><th>Ranking AUC</th><th>MAE (pp)</th></tr>'+methods.map(([l,k])=>'<tr><td>'+l+'</td><td>'+auc(rows,r=>r[k])+'</td><td>'+(['local','pred'].includes(k)?mae(r=>r[k]).toFixed(2):'—')+'</td></tr>').join('');
+ const all=panels.filter(p=>p.config.azimuth===panel.config.azimuth).flatMap(p=>points(p,m));
+ const total=summarize(all);
+ $('scope').textContent='Across all '+total.n.toLocaleString('en-US')+' additions at '+panel.config.azimuth+'° for this method, '+(total.n-total.fp-total.fn).toLocaleString('en-US')+' calls were correct. Mean absolute error was '+total.mae(r=>r.pred).toFixed(2)+' points.';
+ const lo=Math.min(0,...rows.map(r=>Math.min(r.pred,r.actual))),hi=Math.max(10,...rows.map(r=>Math.max(r.pred,r.actual)));
+ const start=10*Math.floor(lo/10),end=10*Math.ceil(hi/10);
+ const x=v=>54+413*(v-start)/(end-start),y=v=>211-185*(v-start)/(end-start);
+ const text=(px,py,v)=>'<text x="'+px+'" y="'+py+'" fill="#39555a" font-size="12" text-anchor="middle">'+v+'</text>';
+ const line=(a,b,c,d,dash='')=>'<line x1="'+a+'" y1="'+b+'" x2="'+c+'" y2="'+d+'" stroke="#9cacac" stroke-dasharray="'+dash+'"/>';
+ let svg=text(97,14,'Measured (pp)')+text(258,257,'Predicted (pp)')+line(x(start),y(start),x(end),y(end))+line(x(10),y(start),x(10),y(end),'4 4')+line(x(start),y(10),x(end),y(10),'4 4');
+ for(let i=0;i<=4;i++){
+  const v=start+(end-start)*i/4;
+  svg+=text(x(v),233,v)+text(25,y(v)+4,v);
+ }
+ for(const r of rows){
+  const color=(r.actual>=10)===(r.pred>=10)?'#006958':'#c9461d';
+  svg+='<circle cx="'+x(r.pred)+'" cy="'+y(r.actual)+'" r="4" fill="'+color+'" opacity=".65"><title>'+label(r.cell.k)+' · predicted '+r.pred.toFixed(1)+' · measured '+r.actual+'</title></circle>';
+ }
+ const a=rows.find(r=>r.cell===cell);
+ svg+='<circle cx="'+x(a.pred)+'" cy="'+y(a.actual)+'" r="8" fill="none" stroke="#102f32" stroke-width="2"/>';
+ $('scatter').innerHTML=svg;
+}
+
 function draw(){
  const count=+$('count').value,method=+$('method').value,key=$('metric').value;
  const panel=panels.find(({config:c})=>c.before===count&&c.azimuth===parseInt($('light').value)&&c.b.x===+$('base').value&&c.budget===$('budget').value);
  const c=panel.config;
- const delta=key in metrics,bad=['losses','abstain','reversed'].includes(key);
+ const info=key==="weakest"||key==="profile";
+ const delta=key in metrics||info||["prediction","error","local"].includes(key),bad=['losses','abstain','reversed'].includes(key);
  const threshold=0.05/panel.cells.length;
  const effects=[0,0,0];
  const active=panel.cells.find(r=>match(r.k,selected))||panel.cells[0];
  selected=active.k;
  $('title').textContent=$('metric').selectedOptions[0].text;
- $('units').textContent=delta?'Percentage points':'Percent of trials';
+ $('units').textContent=info?'Log₂ ratio':delta?'Percentage points':'Percent of trials';
  $('setup').textContent='Start with A (4, 0) and B '+label(c.b)+(count===3?' plus D '+label(meta.extra):'')+'. Each companion starts at '+panel.height.toFixed(5)+' pitches. A stays at 0.2.';
  const grid=$('grid');grid.replaceChildren();
  const mark=t=>{const el=document.createElement('span');el.textContent=t;grid.append(el);return el};
@@ -129,11 +201,17 @@ function draw(){
    if(!cell){const el=mark(match(c.b,{x,y})?'B':'D');el.style.background='#dae1df';el.style.lineHeight='2';continue}
    const {stats:s,p}=cell.results[method];
    effects[p<=threshold?(s.after>s.before?0:1):2]++;
-   const v=delta?metrics[key](s):s[key],b=document.createElement('button');
-   b.textContent=delta?signed(v):v;
-   b.style.background=paint(v,bad);
-   b.style.color=Math.abs(v)>=40?'white':'#102f32';
-   b.title=label(cell.k)+' · '+b.textContent+(delta?' points':'%');
+   const expected=prediction(panel,cell);
+   const v=info?ratio(panel,cell,key==='profile'?'target':key):
+    key==='prediction'?expected:key==='error'?expected-metrics.net(s):
+    key==='local'?100*(cell.prediction.local-panel.prediction.local):
+    key in metrics?metrics[key](s):s[key];
+   const colorValue=info?v*100:key==='error'?v*5:v;
+   const b=document.createElement('button');
+   b.textContent=delta?signed(info?+v.toFixed(2):Math.round(v)):v;
+   b.style.background=paint(colorValue,bad);
+   b.style.color=Math.abs(colorValue)>=40?'white':'#102f32';
+   b.title=label(cell.k)+' · '+v.toFixed(3)+(info?' log₂':delta?' points':'%');
    b.setAttribute('aria-label',b.title);
    b.setAttribute('aria-pressed',cell===active);
    b.onclick=()=>{
@@ -144,17 +222,27 @@ function draw(){
   }
  }
  mark('');for(let x=-6;x<=6;x++)mark(x);
- $('compare').innerHTML='<small>Evidence of change in target recovery · '+panel.cells.length+' additions</small>'+['Improved','Worsened','Inconclusive'].map((t,i)=>'<span>'+t+'<b>'+effects[i]+'</b></span>').join('');
+ $('evidence').textContent='Paired evidence across this panel · '+effects[0]+' improved, '+effects[1]+' worsened, '+effects[2]+' inconclusive.';
  $('ramp').style.background='linear-gradient(to right,'+Array.from({length:21},(_,i)=>paint(delta?10*i-100:5*i,bad)).join(',')+')';
- $('low').textContent=delta?'−100':'0%';$('high').textContent=delta?'+100':'100%';
- $('legend').textContent=delta?'Ivory = no change':'Darker = higher rate';
+ const limit=info?1:key==='error'?20:100;
+ $('low').textContent=delta?'−'+limit:'0%';$('high').textContent=delta?'+'+limit:'100%';
+ $('legend').textContent=delta?'Ivory = zero · colors clip at scale ends':'Darker = higher rate';
  inspect(panel,active,method);
 }
 function inspect(panel,cell,m){
  const {stats:s,p}=cell.results[m],n=panel.config.before;
  $('vector').textContent='Add '+label(cell.k);
  $('period').textContent=(32/Math.hypot(cell.k.x,cell.k.y)).toFixed(2)+' px period';
- $('stats').innerHTML=[['Target before',pct(s.before)],['Target after',pct(s.after)],['Gained / lost',s.gains+' / '+s.losses],['Net change',signed(s.after-s.before)+' pp']].map(([l,v])=>'<div>'+l+'<b>'+v+'</b></div>').join('');
+ accuracy(panel,cell,m);
+ const before=panel.prediction,after=cell.prediction;
+ const display=v=>signed(+v.toFixed(1))+' pp';
+ $('stats').innerHTML=[['Predicted change',display(prediction(panel,cell))],['Measured change',display(s.after-s.before)],['Measured hits',s.before+' → '+s.after],['Gained / lost',s.gains+' / '+s.losses]].map(([l,v])=>'<div>'+l+'<b>'+v+'</b></div>').join('');
+ const summary=[['Full λ min','weakest',0],['Target λ min','target',0],['Local proxy','local',1],['Sign-aware forecast','forecast',1]];
+ if(panel.config.azimuth===90)summary.push(['Sign distance','distance',2]);
+ $('fisher').innerHTML=summary.map(([l,k,f])=>{
+  const fmt=v=>f===1?(100*v).toFixed(1)+'%':f===2?v.toFixed(2):v.toExponential(2);
+  return '<div><span>'+l+'</span><b>'+fmt(before[k])+' → '+fmt(after[k])+'</b></div>';
+ }).join('')+'<hr style="border:0;border-bottom:1px solid #cedad5">';
  const bars=[['Original before',s.base_all],['Original after',s.original],['All '+(n+1)+' waves',s.all]];
  $('bars').innerHTML=bars.map(([l,v])=>'<div class="meter">'+l+'<div><i style="width:'+v+'%"></i></div><b>'+v+'%</b></div>').join('');
  const adj=Math.min(1,p*panel.cells.length);
@@ -199,7 +287,7 @@ function render(panel,cell,m){
  });
  $('scale').textContent='After adding the wave, each companion has amplitude '+cell.height.toFixed(5)+' pitches. Companion fields saturate at ±0.02 and target fields at ±0.2. Teal is negative, rust positive and gray marks a withheld estimate.';
 }
-$('about').textContent='Seed '+meta.seed+' · '+panels.reduce((sum,p)=>sum+p.cells.length,0).toLocaleString('en-US')+' paired conditions · 32 × 32 periodic tiles · 45° tilt · albedo 0.6 · binomial blur · read noise SD 0.00125.';
+$('about').textContent='Evaluation seed '+meta.seed+' · design seed '+meta.design_seed+' · '+meta.design_samples+' design phases'+' · '+panels.reduce((sum,p)=>sum+p.cells.length,0).toLocaleString('en-US')+' paired conditions · 32 × 32 periodic tiles · 45° tilt · albedo 0.6 · binomial blur · read noise SD 0.00125.';
 for(const select of document.querySelectorAll('select'))select.onchange=draw;
 draw();
 </script>

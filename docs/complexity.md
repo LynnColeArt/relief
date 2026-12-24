@@ -13,7 +13,8 @@ zig build complexity -Doptimize=ReleaseFast -- --seed 41
 zig build complexity -Doptimize=ReleaseFast -- --seed 42
 ```
 
-Open the printed HTML file. The default view uses a 90° light azimuth,
+Open the printed HTML file. [Atlas IV](fisher.md) adds prediction to this report.
+Choose **Measured gain** to reproduce the earlier map. Its default conditions use a 90° light azimuth,
 B = (1, 3), fixed companion height variance and searched companion
 frequencies. Compare (5, 2) and (0, 1) on the map. Then switch to three
 → four waves and try the fixed RMS slope control.

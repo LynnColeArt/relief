@@ -93,7 +93,7 @@ pub fn Fitter(comptime count: usize) type {
             }
             return .{ .value = r * t, .jac = jac };
         }
-        fn evaluate(m: Model, z: V, image: *const Image) Normal {
+        pub fn evaluate(m: Model, z: V, image: *const Image) Normal {
             var rows: [n][n]Pixel = undefined;
             for (&rows, 0..) |*row, y| {
                 var src: [n]Pixel = undefined;

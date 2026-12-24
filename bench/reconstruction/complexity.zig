@@ -4,6 +4,7 @@ const std = @import("std");
 const geo = @import("reference/surface.zig");
 const Light = @import("reference/light.zig").Light;
 const noise = @import("reference/noise.zig");
+const fisher = @import("fisher.zig");
 const joint = @import("joint.zig");
 const cancel = @import("cancellation.zig");
 const periodic = @import("periodic.zig");
@@ -185,16 +186,39 @@ fn trial(comptime count: usize, c: Config, added: ?K, draw: *const Draw) Pair {
     return .{ searched, searched };
 }
 
+// Design draws have their own fixed phase stream and zero read noise.
+// No fitted coefficients or empirical hit counts enter these predictions.
+fn predict(comptime count: usize, c: Config, added: ?K) fisher.Summary {
+    var truth = [_]K{ anchor, c.b, extra, undefined };
+    if (added) |k| truth[count - 1] = k;
+    const ks = truth[0..count].*;
+    const light = Light.tilted(c.azimuth);
+    const h = c.height(added);
+    var mean = fisher.Summary{};
+    for (0..fisher.samples) |i| {
+        var draw = Draw{ .phase = undefined, .read = @splat(@splat(0)) };
+        const key = noise.key(fisher.phase_seed, (3 << 48) | i, .phase);
+        for (&draw.phase, 0..) |*phi, j| phi.* = 2 * std.math.pi * noise.uniform(key, j);
+        if (added != null) draw.phase[count - 1] = draw.phase[3];
+        const phases = draw.phase[0..count].*;
+        const clean = capture(count, ks, phases, h, light, &draw);
+        mean.add(fisher.analyze(count, ks, phases, amplitude, h, light, sd, &clean));
+    }
+    return mean;
+}
+
 const Trials = [repeats]Pair;
-const Cell = struct { added: K, trials: Trials };
+const Cell = struct { added: K, trials: Trials, prediction: fisher.Summary };
 const Panel = struct {
     config: Config,
     baseline: Trials,
+    prediction: fisher.Summary = .{},
     cells: [78]Cell,
     len: usize = 0,
 
     fn run(p: *Panel, draws: *const [repeats]Draw) void {
         const c = p.config;
+        p.prediction = if (c.before == 2) predict(2, c, null) else predict(3, c, null);
         for (draws, &p.baseline) |*draw, *out| out.* = if (c.before == 2) trial(2, c, null, draw) else trial(3, c, null, draw);
         for (1..7) |y| for (0..13) |i| {
             const k = K{ .x = @as(i32, @intCast(i)) - 6, .y = @intCast(y) };
@@ -202,6 +226,7 @@ const Panel = struct {
             const cell = &p.cells[p.len];
             p.len += 1;
             cell.added = k;
+            cell.prediction = if (c.before == 2) predict(3, c, k) else predict(4, c, k);
             for (draws, &cell.trials) |*draw, *out| out.* = if (c.before == 2) trial(3, c, k, draw) else trial(4, c, k, draw);
         };
     }
@@ -269,6 +294,8 @@ fn writePanel(panel: *const Panel, web: *Writer, csv: *Writer, raw: *Writer) !vo
     try std.json.Stringify.value(c, .{}, web);
     try web.print(",height:{d},baseline:", .{c.height(null)});
     try std.json.Stringify.value(panel.baseline[0], .{}, web);
+    try web.writeAll(",prediction:");
+    try std.json.Stringify.value(panel.prediction, .{}, web);
     try web.writeAll(",cells:[");
     for (panel.cells[0..panel.len]) |*cell| {
         try std.json.Stringify.value(.{ .config = c, .added = cell.added, .trials = &cell.trials }, .{}, raw);
@@ -277,12 +304,18 @@ fn writePanel(panel: *const Panel, web: *Writer, csv: *Writer, raw: *Writer) !vo
         try std.json.Stringify.value(cell.added, .{}, web);
         try web.print(",height:{d},first:", .{c.height(cell.added)});
         try std.json.Stringify.value(cell.trials[0], .{}, web);
+        try web.writeAll(",prediction:");
+        try std.json.Stringify.value(cell.prediction, .{}, web);
         try web.writeAll(",results:[");
         for ([_][]const u8{ "known", "search" }, 0..) |name, i| {
             const s = Stats.measure(&panel.baseline, &cell.trials, i);
             const p = s.probability();
             try csv.print("{d},{d},{d},{d},{s},{d},{d},{s},", .{ c.azimuth, c.b.x, c.b.y, c.before, @tagName(c.budget), cell.added.x, cell.added.y, name });
-            try csv.print("{d},{d},{d},{d},{d},{d},{d},{d},{d},{d},{e}\n", .{ repeats, s.before, s.after, s.gains, s.losses, s.base_all, s.original, s.all, s.abstain, s.reversed, p });
+            try csv.print("{d},{d},{d},{d},{d},{d},{d},{d},{d},{d},{e}", .{ repeats, s.before, s.after, s.gains, s.losses, s.base_all, s.original, s.all, s.abstain, s.reversed, p });
+            for ([_]fisher.Summary{ panel.prediction, cell.prediction }) |pred| {
+                try csv.print(",{e},{e},{e},{e},{e}", .{ pred.weakest, pred.target, pred.local, pred.distance, pred.forecast });
+            }
+            try csv.writeByte('\n');
             try std.json.Stringify.value(.{
                 .stats = s,
                 .p = p,
@@ -352,11 +385,11 @@ pub fn main(init: std.process.Init) !void {
     var web = report.writer(io, &a);
     var csv = table.writer(io, &b);
     var raw = data.writer(io, &d);
-    const manifest = .{ .schema = 1, .seed = seed, .repeats = repeats, .target = anchor, .extra = extra, .height = amplitude, .read_sd = sd, .tile = n, .albedo = 0.6, .tilt = 45, .methods = .{ "known", "search" }, .phase_order = .{ "A", "B", "D", "added" }, .zig = @import("builtin").zig_version_string };
+    const manifest = .{ .schema = 2, .design_seed = fisher.phase_seed, .design_samples = fisher.samples, .seed = seed, .repeats = repeats, .target = anchor, .extra = extra, .height = amplitude, .read_sd = sd, .tile = n, .albedo = 0.6, .tilt = 45, .methods = .{ "known", "search" }, .phase_order = .{ "A", "B", "D", "added" }, .zig = @import("builtin").zig_version_string };
     const meta = try std.json.Stringify.valueAlloc(alloc, manifest, .{});
     try dir.writeFile(io, .{ .sub_path = "manifest.json", .data = meta });
     try web.interface.print("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width, initial-scale=1'><script>const meta={s},phases={s},panels=[\n", .{ meta, phase_data });
-    try csv.interface.writeAll("azimuth,bx,by,waves_before,budget,added_x,added_y,method,trials,target_before,target_after,gained,lost,all_before,original_after,all_after,abstained_after,reversed_after,mcnemar_p\n");
+    try csv.interface.writeAll("azimuth,bx,by,waves_before,budget,added_x,added_y,method,trials,target_before,target_after,gained,lost,all_before,original_after,all_after,abstained_after,reversed_after,mcnemar_p,min_before,profile_before,local_before,distance_before,forecast_before,min_after,profile_after,local_after,distance_after,forecast_after\n");
     for (panels) |*p| try writePanel(p, &web.interface, &csv.interface, &raw.interface);
     try web.interface.writeAll("];</script>\n");
     try web.interface.writeAll(@embedFile("complexity.html"));
@@ -410,4 +443,14 @@ test "four-wave fit tracks both anchor signs with mixed orientations" {
         try std.testing.expectApproxEqAbs(amplitude * @cos(draw.phase[0]), out[0].estimate.?.re, 1e-6);
         draw.phase[0] += std.math.pi;
     }
+}
+
+test "local information can be positive despite exact global ambiguity" {
+    const c = Config{ .before = 2, .azimuth = 90, .b = .{ .x = 0, .y = 3 }, .budget = .matched };
+    const orthogonal = predict(2, c, null);
+    const oblique = predict(3, c, .{ .x = 5, .y = 2 });
+    try std.testing.expect(orthogonal.target > 0 and orthogonal.local > 0.99);
+    try std.testing.expectApproxEqAbs(0, orthogonal.distance, 1e-9);
+    try std.testing.expect(oblique.forecast > 0.9);
+    try std.testing.expect(oblique.weakest <= oblique.target);
 }

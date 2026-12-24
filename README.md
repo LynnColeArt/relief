@@ -216,6 +216,10 @@ and four waves with matched noise and phases. Try
 `zig build complexity -Doptimize=ReleaseFast -- --seed 41` to see when
 another wave helps identify the original target, even at fixed RMS slope.
 
+[Atlas IV · Predicting recovery](docs/fisher.md) adds Fisher information,
+opposite-sign separation and forecast validation to the same command.
+Use `--seed 43` to reproduce the published prediction map.
+
 - [Reconstruction implementation plan](docs/reconstruction-plan.md) sequences the numerical engine and its review gates.
 - [Synthetic ground-truth suite](docs/synthetic-benchmark.md) defines the first milestone, controls and resolution sweep.
 - [Evidence and literature](docs/evidence.md) examines what published results establish.
