@@ -1,6 +1,9 @@
 # Implementation plan for false-color depth previews
 
-**Status** — Design proposal for Zig 0.16.0. No colorization API exists yet.
+**Status** — Stages 1 and 2 implemented for Zig 0.16.0. See the
+[working API](../README.md#colorize-a-depth-plane). The first release uses
+a fixed Mapping literal and Palette.init(preset). The fitting and transfer
+APIs below remain proposals for later stages.
 
 The first release should let a painting application display a floating-point
 depth plane, change the palette interactively and repaint only a brush's dirty
