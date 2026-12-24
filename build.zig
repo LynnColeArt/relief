@@ -23,6 +23,20 @@ pub fn build(b: *std.Build) void {
     report.stdio = .inherit;
     test_step.dependOn(&report.step);
 
+    // Keep synthetic reference code outside the production import graph.
+    const synthetic = b.createModule(.{
+        .root_source_file = b.path("bench/reconstruction/main.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    const smoke = b.addTest(.{ .root_module = synthetic });
+    test_step.dependOn(&b.addRunArtifact(smoke).step);
+    const runner = b.addRunArtifact(b.addExecutable(.{ .name = "synthetic", .root_module = synthetic }));
+    runner.setCwd(b.path("."));
+    runner.stdio = .inherit;
+    if (b.args) |args| runner.addArgs(args);
+    b.step("synthetic", "Run the synthetic reconstruction benchmark").dependOn(&runner.step);
+
     for ([_]struct { name: []const u8, path: []const u8, description: []const u8 }{
         .{ .name = "preview", .path = "examples/preview.zig", .description = "Render the sailboat and depth previews under zig-out" },
         .{ .name = "bench", .path = "bench/color.zig", .description = "Benchmark colorization and fitting (use -Doptimize=ReleaseFast)" },
