@@ -211,6 +211,11 @@ At 40×, 105 of 143 tested configurations pass with seed 41.
 [Nonlinear harmonic cancellation](docs/crossed-waves.md#nonlinear-harmonic-cancellation)
 raises the 40×, 45° result from zero to 104 passing cells out of 143.
 
+[Atlas III · Surface complexity](docs/complexity.md) compares two, three
+and four waves with matched noise and phases. Try
+`zig build complexity -Doptimize=ReleaseFast -- --seed 41` to see when
+another wave helps identify the original target, even at fixed RMS slope.
+
 - [Reconstruction implementation plan](docs/reconstruction-plan.md) sequences the numerical engine and its review gates.
 - [Synthetic ground-truth suite](docs/synthetic-benchmark.md) defines the first milestone, controls and resolution sweep.
 - [Evidence and literature](docs/evidence.md) examines what published results establish.

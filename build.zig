@@ -26,6 +26,7 @@ pub fn build(b: *std.Build) void {
     // Keep synthetic reference code outside the production import graph.
     for ([_]struct { name: []const u8, path: []const u8, description: []const u8 }{
         .{ .name = "synthetic", .path = "bench/reconstruction/main.zig", .description = "Run the synthetic reconstruction benchmark" },
+        .{ .name = "complexity", .path = "bench/reconstruction/complexity.zig", .description = "Measure paired recovery changes across two, three and four waves" },
         .{ .name = "crossed", .path = "bench/reconstruction/crossed.zig", .description = "Map two-dimensional frequency mixtures" },
     }) |suite| {
         const module = b.createModule(.{
