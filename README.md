@@ -87,3 +87,22 @@ For a period of eight samples and true amplitude 0.05 in pixel-pitch units,
 the favorable case gives an expected estimate of 0.049971 and a noise standard
 deviation of 0.001820. This is a known-pattern measurement over 256 samples.
 It establishes neither subpixel lateral resolution nor accuracy on photographs.
+
+## Fit once and reuse
+
+```zig
+const fitted = try color.fit(depth, mask, .{ .percentile = .{ .low = 0.01, .high = 0.99 } });
+try color.renderInto(depth, mask, target, fitted.mapping, &palette);
+const clipped = try fitted.clipping(depth, mask);
+```
+
+Choose `.min_max`, `.{ .fixed = .{ .near = 0, .far = 1 } }` or percentiles.
+Automatic fitting ignores masked and nonfinite values, returns `NoValidSamples`
+when none remain and records valid count and extrema in `stats`. Fixed ranges
+skip the scan. A constant field maps to the midpoint. Collapsed percentile
+bounds on a varying field fall back to the full range and set `fell_back`.
+
+Percentiles use zero-based rank floor(p × (count − 1)). After the statistics
+pass, four radix passes select both ranks with two 256-entry counters
+(4 KiB total on 64-bit targets). The input stays in place. Reuse the mapping
+for dirty regions and fitting comparisons. Request clipping counts separately.

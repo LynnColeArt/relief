@@ -43,7 +43,7 @@ fn View(comptime Slice: type) type {
             };
         }
 
-        fn row(self: Self, y: usize) Slice {
+        pub fn row(self: Self, y: usize) Slice {
             return self.data[y * self.stride ..][0..self.width];
         }
     };
@@ -66,23 +66,35 @@ test "views check both overflow paths and require no trailing padding" {
     try t.expectError(error.Overflow, v.validate());
 }
 
+pub const fit = @import("color/range.zig").fit;
+pub const Fit = @import("color/range.zig").Fit;
+pub const Range = @import("color/range.zig").Range;
+
+test {
+    _ = @import("color/range.zig");
+}
+
 /// Fixed bounds in source units. Increasing depth points away from the camera.
 pub const Mapping = struct {
     near: f64,
     far: f64,
+    constant: bool = false,
     reverse: bool = false,
     invalid: Pixel = .{ 0, 0, 0, 0 },
 
     pub fn validate(self: Mapping) !void {
         if (!std.math.isFinite(self.near) or !std.math.isFinite(self.far) or
-            self.near >= self.far or !std.math.isFinite(self.far - self.near))
+            (if (self.constant) self.near != self.far else self.near >= self.far) or !std.math.isFinite(self.far - self.near))
             return error.InvalidRange;
     }
 
     /// Requires validated bounds and a finite sample.
     pub fn position(self: Mapping, depth: f64) f64 {
         const d = std.math.clamp(depth, self.near, self.far);
-        const t = (d - self.near) / (self.far - self.near);
+        const t: f64 = if (self.constant)
+            (if (depth == self.near) 0.5 else if (depth < self.near) 0 else 1)
+        else
+            (d - self.near) / (self.far - self.near);
         return if (self.reverse) 1 - t else t;
     }
 };
