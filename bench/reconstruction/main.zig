@@ -8,4 +8,5 @@ pub fn main() !void {
 
 test {
     _ = controls;
+    _ = @import("score/profile.zig");
 }
