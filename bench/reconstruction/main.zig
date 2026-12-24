@@ -8,5 +8,6 @@ pub fn main() !void {
 
 test {
     _ = controls;
+    _ = @import("reference/noise.zig");
     _ = @import("score/profile.zig");
 }

@@ -60,3 +60,72 @@ test "opposite profiles under frontal light give identical radiance" {
     const b = try ideal(32, -0.05, 0.36, light);
     try std.testing.expectEqual(a.exposure, b.exposure);
 }
+
+const noise = @import("noise.zig");
+pub const Sensor = enum { legacy, integrated, noisy };
+
+/// Pixel aperture convolved with a normalized, truncated Gaussian on the
+/// fine grid. Extrusion makes the y kernel integrate to exactly one.
+pub fn integrated(comptime s: usize, surface: geo.Surface, light: Light, sigma: f64) !Row {
+    if (!(sigma >= 0 and sigma <= 1)) return error.InvalidBlur;
+    const radius: usize = @intFromFloat(@ceil(4 * sigma * s));
+    var kernel = [_]f64{0} ** (9 * s);
+    var mass: f64 = 0;
+    for (0..2 * radius + 1) |k| {
+        const x = (@as(f64, @floatFromInt(k)) - @as(f64, @floatFromInt(radius))) / s;
+        const weight = if (radius == 0) 1 else @exp(-0.5 * x * x / (sigma * sigma));
+        for (0..s) |j| kernel[k + j] += weight;
+        mass += weight * s;
+    }
+    var fine: [width * s]f64 = undefined;
+    for (&fine, 0..) |*f, i| {
+        const x = (@as(f64, @floatFromInt(i)) + 0.5) / s - 0.5;
+        const sample = surface.at(x, 0) orelse return error.MissingSupport;
+        f.* = light.intensity(sample, albedo);
+        try light.verifyTwin(f.*);
+    }
+    var result: Row = undefined;
+    for (&result, 0..) |*v, i| {
+        var sum: f64 = 0;
+        for (kernel[0 .. s + 2 * radius], 0..) |w, j| sum += w * fine[(i * s + fine.len - radius + j) % fine.len];
+        v.* = sum / mass;
+    }
+    return result;
+}
+
+pub fn capture(surface: geo.Surface, light: Light, profile: *const Profile, sensor: Sensor, read_key: u64, frame: []f64) !void {
+    const rows: usize = if (sensor == .legacy) 8 else 256;
+    if (frame.len != width * rows) return error.WrongLength;
+    const expected = switch (sensor) {
+        .legacy => periodicBlur(profile.exposure),
+        .integrated => try integrated(32, surface, light, 0),
+        .noisy => try integrated(32, surface, light, 0.8),
+    };
+    for (0..rows) |y| {
+        const row = frame[y * width ..][0..width];
+        row.* = expected;
+        if (sensor == .noisy) {
+            for (0..width / 2) |pair| {
+                const g = noise.normalPair(read_key, y * (width / 2) + pair);
+                row[2 * pair] += 0.005 * g[0];
+                row[2 * pair + 1] += 0.005 * g[1];
+            }
+        }
+    }
+}
+
+test "constant preservation and fine-grid convergence at the shortest period" {
+    const t = std.testing;
+    const light = Light.tilted(0);
+    const plane = try integrated(32, .{ .plane = .{} }, light, 0.8);
+    for (plane) |v| try t.expectApproxEqAbs(albedo * @sqrt(0.5), v, 1e-12);
+    const grid = geo.Grid{ .width = 256, .height = 256 };
+    const wave = grid.wave(85, 0, 0.05, 0.31);
+    for ([_]f64{ 0, 0.8 }) |sigma| {
+        const coarse = try integrated(16, wave, light, sigma);
+        const fine = try integrated(32, wave, light, sigma);
+        var delta: f64 = 0;
+        for (coarse, fine, 0..) |c, f, i| delta += (f - c) * @sin(wave.wave.kx * @as(f64, @floatFromInt(i)) + 0.31);
+        try t.expect(@abs(delta / 128) < 0.001 * albedo * light.direction[0] * wave.wave.kx * 0.05);
+    }
+}
