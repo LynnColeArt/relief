@@ -220,6 +220,11 @@ another wave helps identify the original target, even at fixed RMS slope.
 opposite-sign separation and forecast validation to the same command.
 Use `--seed 43` to reproduce the published prediction map.
 
+[Atlas V · Image-only confidence](docs/confidence.md) tests whether a
+single calibrated tile can tell us when to trust its tallest recovered wave.
+Run `zig build confidence -Doptimize=ReleaseFast -- --seed 46` for the
+interactive maps, reliability diagrams and coverage curves.
+
 - [Reconstruction implementation plan](docs/reconstruction-plan.md) sequences the numerical engine and its review gates.
 - [Synthetic ground-truth suite](docs/synthetic-benchmark.md) defines the first milestone, controls and resolution sweep.
 - [Evidence and literature](docs/evidence.md) examines what published results establish.

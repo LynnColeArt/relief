@@ -13,20 +13,20 @@ const K = spec.Vector;
 const Z = spec.Complex;
 const n = spec.n;
 const anchor = K{ .x = 4, .y = 0 };
-const extra = K{ .x = -1, .y = 5 };
+pub const extra = K{ .x = -1, .y = 5 };
 const amplitude = 0.2;
-const sd = 0.00125;
-const repeats = 100;
-const Budget = enum { add, matched, slope };
+pub const sd = 0.00125;
+pub const repeats = 100;
+pub const Budget = enum { add, matched, slope };
 fn norm2(k: K) f64 {
     return @floatFromInt(k.x * k.x + k.y * k.y);
 }
-const Config = struct {
+pub const Config = struct {
     azimuth: u8,
     b: K,
     before: usize,
     budget: Budget,
-    fn height(c: Config, added: ?K) f64 {
+    pub fn height(c: Config, added: ?K) f64 {
         const count = c.before + @as(usize, @intFromBool(added != null));
         // Orthogonal Fourier modes add in variance. Differentiation
         // weights each contribution by the squared wave number.
@@ -41,10 +41,10 @@ const Config = struct {
 
 // Use identical draws across all conditions. In a 2→3 contrast the new
 // wave must use the same phase as the added wave in the 3→4 contrast.
-const Draw = struct {
+pub const Draw = struct {
     phase: [4]f64,
     read: spec.Image,
-    fn init(seed: u32, i: usize) Draw {
+    pub fn init(seed: u32, i: usize) Draw {
         const id = (2 << 48) | i;
         const pk = noise.key(seed, id, .phase);
         const rk = noise.key(seed, id, .read);
@@ -59,9 +59,9 @@ const Draw = struct {
     }
 };
 
-fn capture(comptime count: usize, ks: [count]K, phases: [count]f64, h: f64, light: Light, draw: *const Draw) spec.Image {
+pub fn capture(comptime count: usize, ks: [count]K, phases: [count]f64, target_height: f64, h: f64, light: Light, draw: *const Draw) spec.Image {
     var surfaces: [count]geo.Surface = undefined;
-    for (&surfaces, ks, phases, 0..) |*surface, k, p, i| surface.* = periodic.wave(k, if (i == 0) amplitude else h, p);
+    for (&surfaces, ks, phases, 0..) |*surface, k, p, i| surface.* = periodic.wave(k, if (i == 0) target_height else h, p);
     var frame: spec.Image = undefined;
     for (&frame, 0..) |*row, y| for (row, 0..) |*v, x| {
         var sample = geo.Sample{ .z = 0, .dx = 0, .dy = 0 };
@@ -170,7 +170,7 @@ fn trial(comptime count: usize, c: Config, added: ?K, draw: *const Draw) Pair {
     const phi = phases[0..count].*;
     const light = Light.tilted(c.azimuth);
     const h = c.height(added);
-    const frame = capture(count, ks, phi, h, light, draw);
+    const frame = capture(count, ks, phi, amplitude, h, light, draw);
     const s = spec.Spectrum.from(&frame);
     const found = discover(count, &s);
     const searched = score(count, found, infer(count, found, &frame, &s, light), ks, phi, h, c.before);
@@ -201,7 +201,7 @@ fn predict(comptime count: usize, c: Config, added: ?K) fisher.Summary {
         for (&draw.phase, 0..) |*phi, j| phi.* = 2 * std.math.pi * noise.uniform(key, j);
         if (added != null) draw.phase[count - 1] = draw.phase[3];
         const phases = draw.phase[0..count].*;
-        const clean = capture(count, ks, phases, h, light, &draw);
+        const clean = capture(count, ks, phases, amplitude, h, light, &draw);
         mean.add(fisher.analyze(count, ks, phases, amplitude, h, light, sd, &clean));
     }
     return mean;

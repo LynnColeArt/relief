@@ -106,6 +106,15 @@ fn gram(comptime n: usize, normal: anytype) Matrix(n) {
     return g;
 }
 
+/// Weakest local target direction after profiling out companion heights.
+/// A singular block supplies no usable confidence.
+pub fn targetInformation(comptime count: usize, normal: anytype, sd: f64) ?f64 {
+    const n = 2 * count;
+    const reduced = project(n, 2, gram(n, normal), @splat(0), 0) orelse return null;
+    const a = reduced.matrix;
+    return minimum(2, .{ .{ a[0][0], a[0][1] }, .{ a[1][0], a[1][1] } }) / (sd * sd);
+}
+
 pub fn analyze(comptime count: usize, ks: [count]spec.Vector, phases: [count]f64, target_height: f64, h: f64, light: Light, sd: f64, clean: *const spec.Image) Summary {
     const n = 2 * count;
     const model = joint.Fitter(count).init(ks, light);
@@ -117,9 +126,7 @@ pub fn analyze(comptime count: usize, ks: [count]spec.Vector, phases: [count]f64
     }
     const normal = model.evaluate(z, clean);
     const g = gram(n, normal);
-    const reduced = project(n, 2, g, @splat(0), 0) orelse @panic("rank-deficient nuisance block");
-    const a = reduced.matrix;
-    const effective = minimum(2, .{ .{ a[0][0], a[0][1] }, .{ a[1][0], a[1][1] } }) / (sd * sd);
+    const effective = targetInformation(count, normal, sd) orelse @panic("rank-deficient nuisance block");
     // A ball of radius 20% of the true amplitude lies inside both hit
     // tolerances. Conservative probability under a local Gaussian model.
     const radius = 0.2 * target_height;

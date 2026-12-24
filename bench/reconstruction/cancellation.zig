@@ -56,7 +56,7 @@ pub const phase = blk: {
 // The rendered tile depends only on k·r modulo n. Transform a single
 // phase cycle and scatter each harmonic to its 2D bin. Multiple harmonics
 // can alias to the same bin, including the fundamental.
-fn subtract(residual: *Spectrum, k: Vector, z: Complex, light: Light) void {
+pub fn subtract(residual: *Spectrum, k: Vector, z: Complex, light: Light) void {
     var line: [n]Complex = undefined;
     for (&line, phase) |*p, e| {
         const slope = -(z.re * e.im + z.im * e.re);
