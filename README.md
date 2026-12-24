@@ -14,6 +14,7 @@ cannot answer the question.
 - [Evidence and literature](docs/evidence.md) examines what published results establish.
 - [Mathematical specification](docs/specification.md) defines the inverse problem, gauges, solver and outputs.
 - [Experiment and evaluation protocol](docs/evaluation.md) quantifies a controlled case and defines tests for real recovery.
+- [False-color implementation plan](docs/colorization-plan.md) covers the Zig API, palette design, interactive updates and verification.
 
 ## Reproduce the first experiment
 
