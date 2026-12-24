@@ -62,6 +62,7 @@ fn capture(c: Case, light: Light, phases: [2]f64, key: u64, sd: f64) Frames {
     return frames;
 }
 
+const joint = @import("joint.zig");
 const cancel = @import("cancellation.zig");
 const transfer = cancel.transfer;
 const estimate = cancel.estimate;
@@ -85,12 +86,14 @@ const Trial = struct {
     searched: [2]?Complex,
     solo_peak: Vector,
     cancelled: cancel.Fit,
+    refined: joint.Fit,
 };
 
 fn measure(c: Case, light: Light, phases: [2]f64, frames: *const Frames) Trial {
     const s = spec.Spectrum.from(&frames.mixed);
     const solo = spec.Spectrum.from(&frames.solo);
     const peaks = s.strongest();
+    const base = cancel.solve(&s, light);
     return .{
         .phases = phases,
         .known = .{ estimate(&s, anchor, light), estimate(&s, c.probe, light) },
@@ -98,7 +101,8 @@ fn measure(c: Case, light: Light, phases: [2]f64, frames: *const Frames) Trial {
         .peaks = peaks,
         .searched = .{ estimate(&s, peaks[0], light), estimate(&s, peaks[1], light) },
         .solo_peak = solo.strongest()[0],
-        .cancelled = cancel.solve(&s, light),
+        .cancelled = base,
+        .refined = joint.solve(&frames.mixed, &s, light, read_sd, base),
     };
 }
 
@@ -124,6 +128,12 @@ const Summary = struct {
     known: Counts = .{},
     search: Counts = .{},
     cancel: Counts = .{},
+    refined: Counts = .{},
+    refined_found: usize = 0,
+    sign_decided: usize = 0,
+    sign_ambiguous: usize = 0,
+    refined_rescued: usize = 0,
+    refined_regressed: usize = 0,
     cancel_found: usize = 0,
     cancel_harmonic: usize = 0,
     rescued: usize = 0,
@@ -157,6 +167,19 @@ const Summary = struct {
         self.rescued += @intFromBool(!before and ca and cb);
         self.regressed += @intFromBool(before and !(ca and cb));
         self.fallback += @intFromBool(!fit.applied);
+        const j = t.refined;
+        var ja = false;
+        var jb = false;
+        for (j.vectors, j.coeff) |k, z| {
+            if (k.eql(anchor)) ja = hit(z, c.height, t.phases[0]);
+            if (k.eql(c.probe)) jb = hit(z, probe_height, t.phases[1]);
+        }
+        self.refined.add(ja, jb, solo and t.solo_peak.eql(c.probe));
+        self.refined_found += @intFromBool(contains(j.vectors, anchor) and contains(j.vectors, c.probe));
+        self.sign_decided += @intFromBool(j.status == .dual);
+        self.sign_ambiguous += @intFromBool(j.status == .ambiguous);
+        self.refined_rescued += @intFromBool(!(ca and cb) and ja and jb);
+        self.refined_regressed += @intFromBool(ca and cb and !(ja and jb));
     }
 };
 
@@ -194,8 +217,8 @@ test "strong orthogonal wave introduces a shading harmonic without a height harm
 const Io = std.Io;
 const Writer = Io.Writer;
 fn writeCounts(csv: *Writer, c: Case, name: []const u8, counts: Counts, s: Summary) !void {
-    try csv.print("{d},{d},{d},{d},{s},{d},{d},{d},{d},{d},{d},{d},{d},{d},{d},{d},{d},{d},{d}\n", .{
-        c.azimuth, c.height, c.probe.x, c.probe.y, name, repeats, counts.a, counts.b, counts.both, counts.solo, counts.lost, counts.gained, s.both_found, s.harmonic, s.cancel_found, s.cancel_harmonic, s.rescued, s.regressed, s.fallback,
+    try csv.print("{d},{d},{d},{d},{s},{d},{d},{d},{d},{d},{d},{d},{d},{d},{d},{d},{d},{d},{d},{d},{d},{d},{d},{d}\n", .{
+        c.azimuth, c.height, c.probe.x, c.probe.y, name, repeats, counts.a, counts.b, counts.both, counts.solo, counts.lost, counts.gained, s.both_found, s.harmonic, s.cancel_found, s.cancel_harmonic, s.rescued, s.regressed, s.fallback, s.refined_found, s.sign_decided, s.sign_ambiguous, s.refined_rescued, s.refined_regressed,
     });
 }
 
@@ -206,7 +229,7 @@ const Example = struct {
 
     fn init(i: usize, c: Case, t: Trial, frame: *const Image) Example {
         var pixels: [n * n]u8 = undefined;
-        const scale = if (c.height == 0.01) @as(f64, 40) else 3.5;
+        const scale = if (c.height == 0.01 or c.azimuth == 90) @as(f64, 40) else 3.5;
         for (frame, 0..) |row, y| for (row, 0..) |v, x| {
             pixels[y * n + x] = @intFromFloat(@round(255 * std.math.clamp(0.5 + scale * (v - rho * @sqrt(0.5)), 0, 1)));
         };
@@ -236,6 +259,7 @@ fn cell(c: Case, seed: u32, web: *Writer, csv: *Writer, raw: *Writer) !void {
     try writeCounts(csv, c, "known", s.known, s);
     try writeCounts(csv, c, "search", s.search, s);
     try writeCounts(csv, c, "cancel", s.cancel, s);
+    try writeCounts(csv, c, "refined", s.refined, s);
     try std.json.Stringify.value(.{
         .c = c,
         .s = s,
@@ -264,7 +288,7 @@ pub fn main(init: std.process.Init) !void {
     var info = manifest.writer(io, &buf);
     const builtin = @import("builtin");
     try std.json.Stringify.value(.{
-        .schema = 2,
+        .schema = 3,
         .suite = "crossed",
         .seed = seed,
         .zig = builtin.zig_version_string,
@@ -294,11 +318,11 @@ pub fn main(init: std.process.Init) !void {
     var web = report.writer(io, &a);
     var csv = summary.writer(io, &b);
     var raw = trials.writer(io, &d);
-    try csv.interface.writeAll("azimuth,height_a,kx_b,ky_b,method,trials,a_hits,b_hits,joint_hits,solo_b_hits,lost_b,gained_b,search_both_found,search_spurious_2a,cancel_both_found,cancel_spurious_2a,joint_rescued,joint_regressed,cancel_fallback\n");
+    try csv.interface.writeAll("azimuth,height_a,kx_b,ky_b,method,trials,a_hits,b_hits,joint_hits,solo_b_hits,lost_b,gained_b,search_both_found,search_spurious_2a,cancel_both_found,cancel_spurious_2a,joint_rescued,joint_regressed,cancel_fallback,refined_both_found,sign_decided,sign_ambiguous,refined_rescued,refined_regressed\n");
     try web.interface.print("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width, initial-scale=1'><script>const seed={d},cells=[\n", .{seed});
     var count: usize = 0;
     const start = Io.Clock.awake.now(io);
-    for ([_]u8{ 0, 30, 45, 75, 85, 90 }) |az| {
+    for ([_]u8{ 90, 0, 30, 45, 75, 85 }) |az| {
         for ([_]f64{ 0.01, 0.2, 0.4 }) |height| {
             for (0..9) |y| for (0..17) |i| {
                 const k = Vector{ .x = @as(i32, @intCast(i)) - 8, .y = @intCast(y) };
@@ -314,4 +338,61 @@ pub fn main(init: std.process.Init) !void {
     try csv.interface.flush();
     try raw.interface.flush();
     std.debug.print("{d} paired trials, {d} ms\n{s}/report.html\n", .{ count * repeats, start.durationTo(Io.Clock.awake.now(io)).toMilliseconds(), path });
+}
+
+test "at 90 degrees oblique interactions recover either sign without a supplied frequency" {
+    const light = Light.tilted(90);
+    const c = Case{ .probe = .{ .x = 5, .y = 3 }, .height = 0.4, .azimuth = 90 };
+    for ([_]f64{ 0.4, 0.4 + std.math.pi }) |phi| {
+        const phases = [2]f64{ phi, -0.93 };
+        const frames = capture(c, light, phases, 17, 0);
+        const t = measure(c, light, phases, &frames);
+        try std.testing.expect(t.refined.status == .dual);
+        var summary = Summary{};
+        summary.add(c, t);
+        try std.testing.expectEqual(1, summary.refined.both);
+        try std.testing.expectEqual(0, summary.cancel.both);
+        try std.testing.expectApproxEqAbs(c.height * @cos(phi), t.refined.coeff[0].?.re, 1e-6);
+        try std.testing.expectApproxEqAbs(c.height * @sin(phi), t.refined.coeff[0].?.im, 1e-6);
+    }
+}
+
+test "at 90 degrees orthogonal wave gradients leave sign exactly ambiguous" {
+    const light = Light.tilted(90);
+    const c = Case{ .probe = .{ .x = 0, .y = 5 }, .height = 0.4, .azimuth = 90 };
+    const phases = [2]f64{ 0.67, 1.2 };
+    const first = capture(c, light, phases, 37, read_sd);
+    const opposite = capture(c, light, .{ phases[0] + std.math.pi, phases[1] }, 37, read_sd);
+    for (first.mixed, opposite.mixed) |a, b| for (a, b) |u, v| {
+        try std.testing.expectApproxEqAbs(u, v, 1e-14);
+    };
+    const t = measure(c, light, phases, &first);
+    try std.testing.expect(t.refined.status == .ambiguous);
+    try std.testing.expect(t.refined.coeff[0] == null);
+    try std.testing.expect(hit(t.refined.coeff[1], probe_height, phases[1]));
+}
+
+test "a stronger mixed bin can lead back to a weak fundamental" {
+    const light = Light.tilted(90);
+    const c = Case{ .probe = .{ .x = 8, .y = 1 }, .height = 0.4, .azimuth = 90 };
+    const phases = [2]f64{ 0.35, 1.7 };
+    const frames = capture(c, light, phases, 0, 0);
+    const t = measure(c, light, phases, &frames);
+    try std.testing.expect(!contains(t.peaks, c.probe));
+    var summary = Summary{};
+    summary.add(c, t);
+    try std.testing.expectEqual(1, summary.refined.both);
+}
+
+test "parallel invisible waves are invariant under simultaneous sign reversal" {
+    const light = Light.tilted(90);
+    const c = Case{ .probe = .{ .x = 3, .y = 0 }, .height = 0.4, .azimuth = 90 };
+    const phases = [2]f64{ 0.35, 1.7 };
+    const frames = capture(c, light, phases, 51, read_sd);
+    const reverse = capture(c, light, .{ phases[0] + std.math.pi, phases[1] + std.math.pi }, 51, read_sd);
+    for (frames.mixed, reverse.mixed) |a, b| for (a, b) |u, v| {
+        try std.testing.expectApproxEqAbs(u, v, 1e-14);
+    };
+    const t = measure(c, light, phases, &frames);
+    try std.testing.expect(t.refined.status == .fallback and t.refined.coeff[0] == null);
 }

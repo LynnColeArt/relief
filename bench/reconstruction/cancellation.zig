@@ -13,7 +13,7 @@ fn frequency(m: i32) f64 {
     return spec.omega * @as(f64, @floatFromInt(m));
 }
 
-const filter = blk: {
+pub const filter = blk: {
     var taps: [n]f64 = undefined;
     for (&taps, 0..) |*h, i| {
         const c = @cos(frequency(@intCast(i)) / 2);
@@ -44,7 +44,7 @@ pub const Fit = struct {
     applied: bool,
 };
 
-const phase = blk: {
+pub const phase = blk: {
     var unit: [n]Complex = undefined;
     for (&unit, 0..) |*p, i| {
         const angle = frequency(@intCast(i));

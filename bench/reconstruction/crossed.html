@@ -1,4 +1,4 @@
-<title>Relief · Crossed waves</title>
+<title>Relief · Joint refinement</title>
 <style>
 *{box-sizing:border-box}
 :root{--ink:#122f36;--muted:#496268;--rule:#cedad5;--sea:#006958}
@@ -50,13 +50,13 @@ details{max-width:920px;padding:6px 0 26px}
 </style>
 <main>
 <header><b><svg width="35" height="24" viewBox="0 0 35 24" fill="none" stroke="#006958" stroke-width="2"><path d="M1 12L12 3L23 11L29 6L34 10M1 17L12 8L23 16L29 11L34 15M1 22L12 13L23 21L29 16L34 20"/></svg> RELIEF</b><span>Recoverability atlas &nbsp; / &nbsp; 02</span></header>
-<h1>Harmonic cancellation</h1>
-<p id="intro">Fit the strongest wave, subtract its predicted shading, then look for the weaker wave in the residual.</p>
+<h1>Joint nonlinear refinement</h1>
+<p id="intro">At 90° the light hides the sign of an isolated wave A. Can an overlapping wave reveal which way the surface bends?</p>
 <div class="controls">
 <label>Light azimuth<select id="light"></select></label>
 <label>Height A / height B<select id="height"><option value="0.01">1× · equal heights</option><option value="0.2">20× · dominant A</option><option value="0.4" selected>40× · dominant A</option></select></label>
-<label>Estimator<select id="mode"><option value="cancel">Nonlinear cancellation</option><option value="search">Search for two peaks</option><option value="known">Known wave vectors</option></select></label>
-<label>Map value<select id="metric"><option value="both">Both recovered</option><option value="a">A recovered</option><option value="b">B recovered</option><option value="solo">B alone</option><option value="lost">B lost after adding A</option><option value="gained">B gained after adding A</option><option value="both_found">Search finds both bins</option><option value="harmonic">Search selects false 2A</option><option value="cancel_found">Cancellation finds both bins</option><option value="cancel_harmonic">Cancellation selects false 2A</option><option value="rescued">Joint hits rescued</option><option value="regressed">Joint hits lost</option></select></label>
+<label>Estimator<select id="mode"><option value="refined">Joint refinement</option><option value="cancel">Nonlinear cancellation</option><option value="search">Search for two peaks</option><option value="known">Known vectors · linear</option></select></label>
+<label>Map value<select id="metric"><option value="both">Both recovered</option><option value="refined_found">Joint fit finds both bins</option><option value="sign_decided">Sign selected by joint fit</option><option value="sign_ambiguous">Sign withheld after fitting</option><option value="refined_rescued">Refinement gains</option><option value="refined_regressed">Refinement losses</option><option value="a">A recovered</option><option value="b">B recovered</option><option value="solo">B alone</option><option value="lost">B lost after adding A</option><option value="gained">B gained after adding A</option><option value="both_found">Search finds both bins</option><option value="harmonic">Search selects false 2A</option><option value="cancel_found">Cancellation finds both bins</option><option value="cancel_harmonic">Cancellation selects false 2A</option><option value="rescued">Cancellation gains</option><option value="regressed">Cancellation losses</option></select></label>
 </div>
 <div id="compare"></div>
 <div class="panels">
@@ -71,7 +71,7 @@ details{max-width:920px;padding:6px 0 26px}
 <div class="row"><h2 id="vector"></h2><small id="period"></small></div>
 <p id="direction"></p>
 <div id="stats" class="stats"></div>
-<small>Recovery of wave B</small>
+<small>Recovery of both waves</small>
 <div id="bars"></div>
 <div id="note"></div>
 <p id="paired" class="caption"></p>
@@ -84,28 +84,29 @@ details{max-width:920px;padding:6px 0 26px}
 </section>
 <details open><summary>Reading the experiment</summary>
 <p>Each trial compares B alone with A + B using identical sensor noise and B phase. A is fixed at (4, 0), with an eight-pixel period. B has peak height 0.01 pixel pitches. Positive y points down in the image. The map orders vertical frequencies from high to low. Conjugates, DC and the coincident wave are omitted.</p>
-<p>All three methods estimate amplitude and phase from the same shaded tile. Search takes the two strongest distinct Fourier peaks, or one for B alone. Cancellation fits the strongest peak and subtracts its full nonlinear shading before searching again. It uses ordinary search for B alone. Known uses the true vectors. A hit requires gain from 0.8 to 1.2 and phase error at most 15°. A missing or light-perpendicular mode misses. An extra false peak can coexist with a single-mode hit. Intervals are pointwise 95% Wilson intervals.</p>
-<p>Nonlinear diffuse shading can put energy at twice the anchor frequency (2A), even though the height contains no such wave. The false 2A map excludes B = 2A. The loss and gain maps count changes out of all 100 pairs. Joint hits rescued and lost compare cancellation against peak search on the same trials. These comparison maps are independent of the estimator selector.</p>
-<p>This experiment uses point samples, periodic binomial blur, Gaussian read noise with SD 0.00125, calibrated 45° tilt and albedo 0.6. At a null of the linear inverse the method abstains on that component. Interactions can still carry information in other bins.</p>
+<p>All four methods estimate amplitude and phase from the same shaded tile. Search takes the two strongest distinct Fourier peaks, or one for B alone. Cancellation fits the strongest peak and subtracts its full nonlinear shading before searching again. It uses ordinary search for B alone. Known uses the true vectors. A hit requires gain from 0.8 to 1.2 and phase error at most 15°. Missing modes count as misses. An extra false peak can coexist with a single-mode hit. Intervals are pointwise 95% Wilson intervals.</p>
+<p>Nonlinear diffuse shading can put energy at twice the anchor frequency (2A), even though the height contains no such wave. The false 2A maps exclude B = 2A. The loss and gain maps count changes out of all 100 pairs. Cancellation gains and lost compare cancellation against peak search on the same trials. These comparison maps are independent of the estimator selector.</p>
+<p>This experiment uses point samples, periodic binomial blur, Gaussian read noise with SD 0.00125, calibrated 45° tilt and albedo 0.6. The linear inverse abstains at a directional null. The joint fit can use a candidate second harmonic and an oblique wave to test both signs.</p>
+<p>Joint refinement fits four real coefficients to all 1,024 pixels with calibrated nonlinear shading and blur. At a directional null, the solver can halve an even measured frequency and test both signs against possible companion waves. The sign maps count trials that selected or withheld a sign in this comparison. Other trials did not reach the comparison. The residual gap is the difference in the two best squared errors divided by noise variance. The solver withholds the sign below 4.39 or for orthogonal fitted vectors. These decisions can be wrong. The recovery maps check them against ground truth.</p>
 <p id="run"></p>
 </details></main>
 <script>
 const $=id=>document.getElementById(id);
 const A={x:4,y:0};
-let selected={x:-3,y:6};
+let selected={x:5,y:3};
 const label=k=>'('+k.x+', '+k.y+')';
 const same=(a,b)=>a.x===b.x&&a.y===b.y;
 const mode=()=>$('mode').value;
-for(const angle of new Set(cells.map(d=>d.c.azimuth)))$('light').add(new Option(angle+'°',angle));
-$('light').value=45;
+for(const angle of [...new Set(cells.map(d=>d.c.azimuth))].sort((a,b)=>a-b))$('light').add(new Option(angle+'°',angle));
+$('light').value=90;
 $('run').textContent=cells.length.toLocaleString('en-US')+' conditions · '+(cells.length*100).toLocaleString('en-US')+' paired trials · seed '+seed;
 const palette=['#f6d5b6','#f6e1c6','#f5edd9','#dbe9dc','#badfca','#92cdb6','#67b699','#24806c','#117d6b','#006354','#004f44'];
 function draw(){
  const group=cells.filter(d=>d.c.azimuth===+$('light').value&&d.c.height===+$('height').value);
  const key=$('metric').value;
  const harmonicMap=key==='harmonic'||key==='cancel_harmonic';
- const adverse=key==='lost'||key==='regressed'||harmonicMap;
- const methods=[['search','Peak search'],['cancel','Cancellation'],['known','Known vectors']];
+ const adverse=key==='lost'||key==='regressed'||key==='refined_regressed'||harmonicMap;
+ const methods=[['search','Peak search'],['cancel','Cancellation'],['known','Known · linear'],['refined','Joint fit']];
  $('compare').innerHTML='<small>Cells recovering both waves ≥90% · '+group.length+' tested</small>'+methods.map(([m,name])=>'<span>'+name+'<b>'+group.filter(d=>d.s[m].both>=90).length+'</b></span>').join('');
  const colors=adverse?['#f1f2eb','#fceacf','#f8d8b2','#f5c28e','#f4ac75','#ef8a58','#e36e40','#cf5433','#ae4029','#95311e','#77281d']:palette;
  $('ramp').style.background='linear-gradient(to right,'+colors.join(',')+')';
@@ -156,12 +157,10 @@ function inspect(d){
  $('direction').textContent=Math.min(theta,180-theta).toFixed(1)+'° between ridge families';
  const stats=[['Both recovered',r.both+' / 100'],['95% interval',interval(r.both)],['Wave A',r.a+'%'],['Wave B',r.b+'%']];
  $('stats').innerHTML=stats.map(([l,v])=>'<div>'+l+'<b>'+v+'</b></div>').join('');
- const bars=[['Alone',r.solo],['Known pair',d.s.known.b],['Peak search',d.s.search.b],['Cancellation',d.s.cancel.b]];
+ const bars=[['Peak search',d.s.search.both],['Cancellation',d.s.cancel.both],['Known · linear',d.s.known.both],['Joint fit',d.s.refined.both]];
  $('bars').innerHTML=bars.map(([l,v])=>'<div class="meter">'+l+'<div><i style="width:'+v+'%"></i></div><b>'+v+'%</b></div>').join('');
- const harmonic=k.x===8&&k.y===0;
- $('note').textContent=(d.null_a||d.null_b?'Zero linear sensitivity for '+[d.null_a?'A':'',d.null_b?'B':''].filter(Boolean).join(' and ')+'. ':'')+
-  (harmonic?'B coincides with the second harmonic of A. Shading and real height share a bin.':'False 2A selections with peak search and cancellation: '+d.s.harmonic+' → '+d.s.cancel_harmonic+'.');
- $('note').textContent+=' Cancellation rescued '+d.s.rescued+' joint hits and lost '+d.s.regressed+'.';
+ const symmetry=k.x===0?'The gradients are orthogonal. Flipping A leaves the image unchanged.':k.y===0?'Both slopes run across the light. Flipping both leaves the image unchanged.':'The two gradients share an x component. Their product changes sign when A flips.';
+ $('note').textContent=d.null_a?symmetry+' The joint fit chose a sign in '+d.s.sign_decided+' trials and withheld it after fitting in '+d.s.sign_ambiguous+'.':'Compared with cancellation, joint fitting rescued '+d.s.refined_rescued+' joint hits and lost '+d.s.refined_regressed+'.';
  $('paired').textContent='Adding A lost '+r.lost+' B hits and gained '+r.gained+' across 100 matched pairs with the selected estimator.';
  if(!d.loss)$('showLoss').checked=false;
  fields(d);
@@ -173,9 +172,10 @@ function fields(d){
  const t=example.result;
  $('trial').textContent='Trial '+(example.index+1)+' of 100';
  const basis=[A,c.probe],cancel=mode()==='cancel';
- const vectors=known?basis:cancel?t.cancelled.vectors:t.peaks;
- const coeff=known?t.known:cancel?t.cancelled.coeff:t.searched;
- $('peaks').textContent=(known?'Supplied ':cancel&&!t.cancelled.applied?'Fallback ':'Detected ')+vectors.map(label).join(' + ');
+ const joint=mode()==='refined';
+ const vectors=known?basis:joint?t.refined.vectors:cancel?t.cancelled.vectors:t.peaks;
+ const coeff=known?t.known:joint?t.refined.coeff:cancel?t.cancelled.coeff:t.searched;
+ $('peaks').textContent=(known?'Supplied ':(joint&&t.refined.status==='fallback'||cancel&&!t.cancelled.applied)?'Fallback ':'Detected ')+vectors.map(label).join(' + ');
  const data=Array.from({length:6},()=>[]);
  for(let i=0;i<1024;i++){
   const angle=k=>Math.PI/16*(k.x*(i%32)+k.y*Math.floor(i/32));
@@ -185,24 +185,25 @@ function fields(d){
    return bins.reduce((sum,k,j)=>sum+(same(k,A)||!z[j]?0:z[j].re*Math.cos(angle(k))-z[j].im*Math.sin(angle(k))),0);
   }
   const height=truth[0]+truth[1],pred=est[0]+est[1];
-  const values=[parseInt(example.image.slice(i*2,i*2+2),16),pred,truth[1],detail(t.peaks,t.searched),detail(t.cancelled.vectors,t.cancelled.coeff),pred-height];
+  const values=[parseInt(example.image.slice(i*2,i*2+2),16),height,pred,truth[1],detail(vectors,coeff),pred-height];
   values.forEach((v,j)=>data[j].push(v));
  }
  const tiles=document.querySelector('.tiles');tiles.replaceChildren();
- const names=['Sensor intensity','Selected estimate','True B','Peak search · detail','Cancellation · detail','Selected error'];
+ const names=['Sensor intensity','True height','Selected estimate','True B','Estimate without A','Selected error'];
  data.forEach((values,j)=>{
   const fig=document.createElement('figure'),can=document.createElement('canvas'),caption=document.createElement('figcaption');
   can.width=can.height=32;
   caption.textContent=names[j];can.setAttribute('aria-label',names[j]);can.setAttribute('role','img');
   const ctx=can.getContext('2d'),im=ctx.createImageData(32,32);
   values.forEach((v,i)=>{
-   const u=Math.max(-1,Math.min(1,v/(j<2?c.height+0.01:0.01)));
+   const u=Math.max(-1,Math.min(1,v/(j<3?c.height+0.01:0.01)));
    const color=j===0?[v,v,v]:u<0?[245+215*u,244+139*u,233+109*u]:[245-34*u,244-165*u,233-191*u];
    im.data.set([...color,255],4*i);
   });
   ctx.putImageData(im,0,0);fig.append(can,caption);tiles.append(fig);
  });
- $('scale').textContent='Contrast ×'+(c.height===0.01?40:3.5)+' around flat intensity. Teal is negative, rust positive. Estimated height spans ±'+(c.height+0.01).toFixed(2)+' pitches. Detail and error saturate at ±0.01. Both detail views remove only the A bin. The error uses the selected estimator.'+(coeff.includes(null)?' Omitted null components display as zero.':'');
+ const gap=t.refined.gap;
+ $('scale').textContent=(joint&&gap!==null?'Residual gap '+gap.toFixed(2)+' · '+(t.refined.status==='ambiguous'?'sign withheld':'sign selected')+'. ':'')+'Contrast ×'+(c.height===0.01||c.azimuth===90?40:3.5)+' around flat intensity. Teal is negative, rust positive. Full heights span ±'+(c.height+0.01).toFixed(2)+' pitches. Detail and error saturate at ±0.01. The detail estimate removes only the A bin.'+(coeff.includes(null)?' Omitted null components display as zero.':'');
 }
 for(const id of ['light','height','metric','mode','showLoss'])$(id).onchange=draw;
 draw();

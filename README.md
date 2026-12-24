@@ -205,6 +205,9 @@ zig build synthetic -Doptimize=ReleaseFast -- --suite atlas --seed 41
 The [2D crossed-wave atlas](docs/crossed-waves.md) tests overlapping
 frequencies and orientations. Run `zig build crossed -Doptimize=ReleaseFast -- --seed 41`
 to compare the same ripple alone and under a stronger wave.
+[Joint nonlinear refinement](docs/joint-refinement.md) recovers signed
+waves at 90° by fitting the interactions between overlapping gradients.
+At 40×, 105 of 143 tested configurations pass with seed 41.
 [Nonlinear harmonic cancellation](docs/crossed-waves.md#nonlinear-harmonic-cancellation)
 raises the 40×, 45° result from zero to 104 passing cells out of 143.
 

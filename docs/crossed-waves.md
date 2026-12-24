@@ -9,9 +9,10 @@ ripple alone. The estimator sees only one exposure at a time.
 zig build crossed -Doptimize=ReleaseFast -- --seed 41
 ```
 
-Open the printed HTML path. The default view compares peak search and
-nonlinear cancellation at 40×. To reproduce the earlier trial below, set
-the height ratio to 20× and the estimator to **Search for two peaks**,
+Open the printed HTML path. The default view shows [joint nonlinear
+refinement](joint-refinement.md) at 40× and 90°. Select 45° to compare
+with the earlier cancellation results. To reproduce the earlier trial below, set
+the height ratio to 20×, select B = (−3, 6), set the estimator to **Search for two peaks**,
 then select **Show first B loss in search**.
 
 ![The search replaces diagonal detail with a false harmonic on trial 11](crossed.png)
@@ -66,7 +67,7 @@ trials, each out of 14,300.
 At 45°, joint recovery rose from 107 to 11,411 trials. No previous joint
 hit was lost. The two-peak search selected the spurious 2A component
 14,093 times in the 14,200 trials where 2A was absent from the geometry.
-Cancellation selected it zero times. For the default B = (−3, 6), hits
+Cancellation selected it zero times. For B = (−3, 6), hits
 rose from 0 to 99 out of 100.
 
 Cancellation and the known-vector estimate passed 103 cells in common.
@@ -103,9 +104,9 @@ compares this subtraction against a spatially filtered 2D render.
 
 Only the dominant wave's own shading is subtracted. Interactions between
 waves remain. A wrong first peak can still derail the fit. At 90° A has
-no linear response and all three estimators fail the signed joint criterion.
+no linear response and the three earlier estimators fail the signed joint criterion.
 
-The schema 2 CSV repeats the paired diagnostics on each estimator row.
+The schema 3 CSV repeats the paired diagnostics on each estimator row.
 Count them once per condition. The joint_rescued and joint_regressed
 columns compare cancellation with search. The lost_b and gained_b columns
 compare each estimator with its own solo control. The raw cancelled record
@@ -145,7 +146,7 @@ false shading component at small slopes.
 
 A zero in the linear response does not prove that B is invisible to every
 nonlinear inverse. In particular, mixed frequencies can depend on its
-phase. This atlas measures three specific estimators.
+phase. This atlas measures four specific estimators.
 
 ## Measurement contract
 
@@ -164,7 +165,8 @@ phase. This atlas measures three specific estimators.
   non-DC bins after excluding Nyquist axes and conjugate duplicates.
   Search takes the two strongest by measured power, or one for B alone.
   Known uses the supplied vectors. Cancellation subtracts the fitted
-  dominant wave before the second search. All assume calibrated light, blur,
+  dominant wave before the second search. Joint refinement fits both waves
+  together and tests opposite signs at a directional null. All assume calibrated light, blur,
   constant reflectance and integer periodicity.
 - Given normalized complex intensity coefficient $D=2\,\mathrm{FFT}(I)_k/32^2$,
   each estimate is $-iD/[\rho (L\cdot k)H(k)]$ with
@@ -176,7 +178,7 @@ phase. This atlas measures three specific estimators.
   100 joint hits. The intervals are descriptive and pointwise.
 - Lost and gained count paired changes in B success out of all 100 trials.
   Their difference equals solo B hits minus mixed B hits. Search diagnostics
-  in the CSV are shared across all three estimator rows. A two-mode search gets
+  in the CSV are shared across all four estimator rows. A two-mode search gets
   a second candidate slot in the mixture, so gains may reflect that change.
 
 ## Outputs and limits
