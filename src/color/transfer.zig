@@ -80,7 +80,7 @@ pub const Transfer = union(enum) {
     }
 };
 
-fn logRatio(x: f64, a: f64) f64 {
+pub fn logRatio(x: f64, a: f64) f64 {
     const delta = (x - a) / a;
     return if (std.math.isFinite(delta)) std.math.log1p(delta) else @log(x) - @log(a);
 }

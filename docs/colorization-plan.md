@@ -1,6 +1,6 @@
 # Implementation plan for false-color depth previews
 
-**Status** — Stages 1–5 implemented for Zig 0.16.0. See the
+**Status** — Stages 1–6 implemented for Zig 0.16.0. See the [performance report](performance.md). See the
 [working API](../README.md#colorize-a-depth-plane). See also the [palette gallery](../README.md#compare-palettes),
 [automatic range fitting](../README.md#fit-once-and-reuse),
 [custom ramps](../README.md#custom-ramps) and

@@ -78,13 +78,7 @@ pub fn fitWithTransfer(depth: color.Depth, mask: ?color.Mask, range: Range, tran
             return error.InvalidPercentiles,
         .min_max => {},
     }
-    var stats = Stats{};
-    var it = samples;
-    while (it.next()) |v| {
-        stats.count += 1;
-        stats.min = @min(stats.min, v);
-        stats.max = @max(stats.max, v);
-    }
+    const stats = summarize(samples);
     if (stats.count == 0) return error.NoValidSamples;
     var result = Fit{ .mapping = .{ .near = stats.min, .far = stats.max, .constant = stats.min == stats.max }, .stats = stats };
     if (range == .percentile and !result.mapping.constant) {
@@ -114,10 +108,51 @@ pub fn equalize(depth: color.Depth, mask: ?color.Mask, range: Range, storage: *c
     return result;
 }
 
-// Negative IEEE encodings run backwards. Signed zero was unified by Samples.
+// Reduce lanes independently so each row needs only one scalar min/max merge.
+// Invalid lanes contribute the identity of each reduction.
+fn summarize(samples: Samples) Stats {
+    const n = std.simd.suggestVectorLength(f32) orelse 1;
+    const V = @Vector(n, f32);
+    const Mask = @Vector(n, u8);
+    var stats = Stats{};
+    if (samples.depth.width == 0) return stats;
+    const inf: V = @splat(std.math.inf(f32));
+    const end = samples.depth.width - samples.depth.width % n;
+    for (0..samples.depth.height) |y| {
+        const row = samples.depth.row(y);
+        const flags = if (samples.mask) |m| m.row(y) else null;
+        var lo = inf;
+        var hi = -inf;
+        var i: usize = 0;
+        while (i < end) : (i += n) {
+            const v: V = row[i..][0..n].*;
+            var keep = @abs(v) < inf;
+            if (samples.positive) keep = keep & (v > @as(V, @splat(0)));
+            if (flags) |f| keep = keep & (@as(Mask, f[i..][0..n].*) != @as(Mask, @splat(0)));
+            stats.count += @popCount(@as(std.meta.Int(.unsigned, n), @bitCast(keep)));
+            lo = @min(lo, @select(f32, keep, v, inf));
+            hi = @max(hi, @select(f32, keep, v, -inf));
+        }
+        stats.min = @min(stats.min, @reduce(.Min, lo));
+        stats.max = @max(stats.max, @reduce(.Max, hi));
+        for (end..row.len) |x| {
+            const v = row[x];
+            if (flags != null and flags.?[x] == 0) continue;
+            if (!std.math.isFinite(v) or (samples.positive and v <= 0)) continue;
+            stats.min = @min(stats.min, v);
+            stats.max = @max(stats.max, v);
+            stats.count += 1;
+        }
+    }
+    if (stats.min == 0) stats.min = 0;
+    if (stats.max == 0) stats.max = 0;
+    return stats;
+}
+
+// Negative IEEE encodings run backwards. Both signed zeros must sort into the same bin.
 const sign = 1 << 31;
 fn key(v: f32) u32 {
-    const bits: u32 = @bitCast(v);
+    const bits: u32 = @bitCast(if (v == 0) @as(f32, 0) else v);
     return if (bits & sign == 0) bits ^ sign else ~bits;
 }
 
@@ -132,14 +167,18 @@ fn selectPair(samples: Samples, ranks: [2]usize) [2]f32 {
     for ([_]u5{ 24, 16, 8, 0 }) |shift| {
         var hist = std.mem.zeroes([2][256]usize);
         const shared = prefix[0] == prefix[1];
-        var it = samples;
-        while (it.next()) |v| {
-            const k = key(v);
-            const bin: u8 = @truncate(k >> shift);
-            if (k & mask == prefix[0]) {
-                hist[0][bin] += 1;
-            } else if (k & mask == prefix[1]) {
-                hist[1][bin] += 1;
+        for (0..samples.depth.height) |y| {
+            const flags = if (samples.mask) |m| m.row(y) else null;
+            for (samples.depth.row(y), 0..) |v, x| {
+                if (flags != null and flags.?[x] == 0) continue;
+                if (!std.math.isFinite(v) or (samples.positive and v <= 0)) continue;
+                const k = key(v);
+                const bin: u8 = @truncate(k >> shift);
+                if (k & mask == prefix[0]) {
+                    hist[0][bin] += 1;
+                } else if (k & mask == prefix[1]) {
+                    hist[1][bin] += 1;
+                }
             }
         }
         for (&prefix, &residual, 0..) |*bits, *rank, i| {
@@ -206,4 +245,39 @@ test "paired radix selection agrees with sorting over signed, repeated and adjac
     const f = try fit(d, null, .{ .percentile = .{ .low = 0.01, .high = 0.99 } });
     try t.expectEqual(sorted[10], f.mapping.near);
     try t.expectEqual(sorted[1013], f.mapping.far);
+}
+
+test "vector summaries match scalar enumeration including masks, invalid lanes and short rows" {
+    const t = std.testing;
+    var data: [71 * 3]f32 = undefined;
+    var flags: [data.len]u8 = undefined;
+    var random = std.Random.DefaultPrng.init(43);
+    for (&data, &flags, 0..) |*z, *flag, i| {
+        z.* = switch (i % 11) {
+            0 => std.math.inf(f32),
+            1 => std.math.nan(f32),
+            2 => -std.math.inf(f32),
+            3 => -0.0,
+            else => @bitCast(random.random().int(u32)),
+        };
+        flag.* = @intFromBool(i % 7 != 0);
+    }
+    for (1..72) |w| {
+        const depth = color.Depth{ .data = &data, .width = w, .height = 3, .stride = 71 };
+        const mask = color.Mask{ .data = &flags, .width = w, .height = 3, .stride = 71 };
+        for ([_]?color.Mask{ null, mask }) |selected| {
+            for ([_]bool{ false, true }) |positive| {
+                var it = try Samples.init(depth, selected);
+                it.positive = positive;
+                const actual = summarize(it);
+                var expected = Stats{};
+                while (it.next()) |v| {
+                    expected.count += 1;
+                    expected.min = @min(expected.min, v);
+                    expected.max = @max(expected.max, v);
+                }
+                try t.expectEqual(expected, actual);
+            }
+        }
+    }
 }

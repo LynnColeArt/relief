@@ -118,22 +118,136 @@ pub const Space = palettes.Space;
 
 /// Validate all inputs before writing. Target storage must not overlap inputs.
 pub fn renderInto(depth: Depth, mask: ?Mask, target: Target, mapping: Mapping, palette: *const Palette) !void {
-    try mapping.validate();
-    try depth.validate();
-    try target.validate();
-    if (target.width != depth.width or target.height != depth.height) return error.ShapeMismatch;
-    if (mask) |m| {
-        try m.validate();
-        if (m.width != depth.width or m.height != depth.height) return error.ShapeMismatch;
+    const job = Render{ .depth = depth, .mask = mask, .target = target, .mapping = mapping, .palette = palette };
+    try job.validate();
+    job.rows(0, depth.height);
+}
+
+/// Optional row partitioning on the host's Io runtime. All jobs finish before return.
+/// max_tasks includes the caller. Cancellation can leave a partially updated target.
+pub fn renderParallel(io: std.Io, max_tasks: usize, depth: Depth, mask: ?Mask, target: Target, mapping: Mapping, palette: *const Palette) !void {
+    const job = Render{ .depth = depth, .mask = mask, .target = target, .mapping = mapping, .palette = palette };
+    try job.validate();
+    // Validated pitches imply width * height fits usize. Avoid scheduling brush strokes.
+    const tasks = @min(max_tasks, depth.height, depth.width * depth.height / 65536);
+    if (tasks < 2) return job.rows(0, depth.height);
+    const chunk = 1 + (depth.height - 1) / tasks;
+    var group: std.Io.Group = .init;
+    var first: usize = 0;
+    while (depth.height - first > chunk) : (first += chunk) {
+        group.async(io, Render.worker, .{ &job, first, first + chunk });
     }
-    if (depth.width == 0) return;
-    for (0..depth.height) |y| {
-        const valid = if (mask) |m| m.row(y) else null;
-        for (depth.row(y), target.row(y), 0..) |z, *out, x| {
-            out.* = if (valid != null and valid.?[x] == 0) mapping.invalid else palette.sample(mapping, z);
+    job.rows(first, depth.height);
+    try group.await(io);
+}
+
+const Render = struct {
+    depth: Depth,
+    mask: ?Mask,
+    target: Target,
+    mapping: Mapping,
+    palette: *const Palette,
+
+    fn validate(self: Render) !void {
+        try self.mapping.validate();
+        try self.depth.validate();
+        try self.target.validate();
+        if (self.target.width != self.depth.width or self.target.height != self.depth.height) return error.ShapeMismatch;
+        if (self.mask) |m| {
+            try m.validate();
+            if (m.width != self.depth.width or m.height != self.depth.height) return error.ShapeMismatch;
         }
     }
-}
+
+    fn worker(self: *const Render, first: usize, end: usize) std.Io.Cancelable!void {
+        self.rows(first, end);
+    }
+
+    fn rows(self: *const Render, first: usize, end: usize) void {
+        if (self.depth.width == 0) return;
+        const mode: Mode = if (self.mapping.constant) .scalar else switch (self.mapping.transfer) {
+            .linear => .linear,
+            .gamma => |g| if (g == 2) .square else if (g == 1) .linear else .scalar,
+            .inverse_depth => .inverse,
+            .log_depth => .log,
+            .equalized => |cdf| if (cdf.first == cdf.counts[Cdf.size - 1]) .linear else .cdf,
+            else => .scalar,
+        };
+        const m = self.mapping;
+        const log_span = if (mode == .log) curves.logRatio(m.far, m.near) else 0;
+        switch (mode) {
+            inline else => |kind| for (first..end) |y| {
+                const src = self.depth.row(y);
+                const dst = self.target.row(y);
+                const mask = if (self.mask) |flags| flags.row(y) else null;
+                const start = switch (kind) {
+                    .scalar, .log => 0,
+                    else => self.vectorRow(kind, src, dst, mask),
+                };
+                for (start..src.len) |x| {
+                    const d = src[x];
+                    if (mask != null and mask.?[x] == 0) {
+                        dst[x] = m.invalid;
+                    } else if (kind == .log and d > m.near and d < m.far) {
+                        const t = curves.logRatio(d, m.near) / log_span;
+                        dst[x] = self.palette.at(if (m.reverse) 1 - t else t);
+                    } else {
+                        dst[x] = self.palette.sample(m, d);
+                    }
+                }
+            },
+        }
+    }
+
+    const Mode = enum { scalar, linear, square, inverse, log, cdf };
+
+    // Preserve the reference f64 division and rounding at lookup boundaries.
+    // Replace invalid lanes before conversion to integer, then restore their RGBA.
+    fn vectorRow(self: *const Render, comptime mode: Mode, src: []const f32, dst: []Pixel, mask: ?[]const u8) usize {
+        const n = std.simd.suggestVectorLength(f64) orelse return 0;
+        const V = @Vector(n, f64);
+        const F = @Vector(n, f32);
+        const m = self.mapping;
+        const a: V = @splat(m.near);
+        const b: V = @splat(m.far);
+        const one: V = @splat(1);
+        const end = src.len - src.len % n;
+        var i: usize = 0;
+        while (i < end) : (i += n) {
+            const z: F = src[i..][0..n].*;
+            var valid = @abs(z) < @as(F, @splat(std.math.inf(f32)));
+            if (mode == .inverse) valid = valid & (z > @as(F, @splat(0)));
+            if (mask) |flags| {
+                const bytes: @Vector(n, u8) = flags[i..][0..n].*;
+                valid = valid & (bytes != @as(@Vector(n, u8), @splat(0)));
+            }
+            const d = @min(b, @max(a, @as(V, @floatCast(@select(f32, valid, z, @as(F, @splat(0)))))));
+            const u = (d - a) / (b - a);
+            const t = switch (mode) {
+                .linear => u,
+                .square => u * u,
+                .inverse => @min(one, ((d - a) / d) / ((b - a) / b)),
+                .cdf => blk: {
+                    const histogram = m.transfer.equalized;
+                    const bins: @Vector(n, i32) = @intFromFloat(@min(u * @as(V, @splat(Cdf.size)), @as(V, @splat(Cdf.size - 1))));
+                    var ranks: V = undefined;
+                    inline for (0..n) |lane| {
+                        ranks[lane] = @floatFromInt(histogram.counts[@intCast(bins[lane])] -| histogram.first);
+                    }
+                    break :blk ranks / @as(V, @splat(@floatFromInt(histogram.counts[Cdf.size - 1] - histogram.first)));
+                },
+                .scalar, .log => unreachable,
+            };
+            const v = if (m.reverse) one - t else t;
+            const indices: @Vector(n, i32) = @intFromFloat(v * @as(V, @splat(4095)) + @as(V, @splat(0.5)));
+            inline for (0..n) |lane| {
+                const rgb = self.palette.table[@intCast(indices[lane])];
+                dst[i + lane] = if (valid[lane]) .{ rgb[0], rgb[1], rgb[2], 255 } else m.invalid;
+            }
+        }
+        return end;
+    }
+};
 
 test "fixed mapping, reversal, clipping, extreme and adjacent values" {
     const t = std.testing;
@@ -213,4 +327,102 @@ test "nonzero mask accepts signed depths and zero uses the default transparent p
         .{ 128, 128, 128, 255 },
         .{ 0, 0, 0, 0 },
     }, pixels);
+}
+
+test "optimized rows match independent scalar sampling across masks, padding and transfer boundaries" {
+    const t = std.testing;
+    const w = 4099;
+    const pitch = w + 5;
+    var input: [pitch * 3]f32 = undefined;
+    var flags: [pitch * 3]u8 = undefined;
+    var rng = std.Random.DefaultPrng.init(405);
+    for (&input, &flags, 0..) |*v, *flag, i| {
+        const k: f64 = @floatFromInt(i % pitch);
+        v.* = switch (i / pitch) {
+            0 => @floatCast(1 + 8 * (k + 0.5) / 4095),
+            1 => @bitCast(rng.random().int(u32)),
+            else => rng.random().float(f32) * 13 - 2,
+        };
+        flag.* = @intFromBool(i % 13 != 0);
+    }
+    input[1] = std.math.inf(f32);
+    input[2] = -std.math.inf(f32);
+    input[3] = std.math.nan(f32);
+    const depth = Depth{ .data = &input, .width = w, .height = 3, .stride = pitch };
+    const mask = Mask{ .data = &flags, .width = w, .height = 3, .stride = pitch };
+    const guard = Pixel{ 3, 4, 5, 6 };
+    var pixels = [_]Pixel{guard} ** input.len;
+    const dst = Target{ .data = &pixels, .width = w, .height = 3, .stride = pitch };
+    var palette: Palette = undefined;
+    // Encode unique palette indices so equal neighboring colors cannot hide an error.
+    for (&palette.table, 0..) |*rgb, i| rgb.* = .{ @truncate(i), @truncate(i >> 8), 42 };
+    var cdf: Cdf = undefined;
+    const hist = try equalize(depth, mask, .{ .fixed = .{ .near = 1, .far = 9 } }, &cdf);
+    for ([_]Transfer{ .linear, .{ .gamma = 2 }, .inverse_depth, .log_depth, hist.mapping.transfer }) |curve| {
+        for ([_]?Mask{ null, mask }) |selection| {
+            for ([_]bool{ false, true }) |reverse| {
+                const m = Mapping{ .near = 1, .far = 9, .transfer = curve, .reverse = reverse, .invalid = .{ 1, 2, 3, 4 } };
+                try renderInto(depth, selection, dst, m, &palette);
+                for (pixels, 0..) |actual, i| {
+                    const expected = if (i % pitch >= w) guard else if (selection != null and flags[i] == 0) m.invalid else palette.sample(m, input[i]);
+                    try t.expectEqual(expected, actual);
+                }
+            }
+        }
+    }
+}
+
+test "parallel slices join before return and respect pitched rows" {
+    const t = std.testing;
+    const w = 701;
+    const h = 303;
+    const pitch = w + 3;
+    const z = try t.allocator.alloc(f32, h * pitch);
+    defer t.allocator.free(z);
+    const output = try t.allocator.alloc(Pixel, z.len);
+    defer t.allocator.free(output);
+    const guard = Pixel{ 6, 7, 8, 9 };
+    @memset(output, guard);
+    for (z, 0..) |*v, i| v.* = @floatFromInt(i % 997);
+    const d = Depth{ .width = w, .height = h, .stride = pitch, .data = z };
+    const dst = Target{ .width = w, .height = h, .stride = pitch, .data = output };
+    const p = Palette.init(.turbo);
+    const m = Mapping{ .near = 0, .far = 997 };
+    try renderParallel(t.io, 3, d, null, dst, m, &p);
+    for (output, z, 0..) |pixel, v, i| try t.expectEqual(if (i % pitch >= w) guard else p.sample(m, v), pixel);
+}
+
+test "arbitrarily split tiles preserve scalar results and input bytes" {
+    const w = 139;
+    const h = 19;
+    var z: [w * h]f32 = undefined;
+    var flags: [(w + 2) * h]u8 = undefined;
+    var rng = std.Random.DefaultPrng.init(51);
+    const rand = rng.random();
+    for (&z) |*v| v.* = rand.float(f32);
+    rand.bytes(&flags);
+    const input_hash = std.hash.Wyhash.hash(0, std.mem.asBytes(&z));
+    const d = Depth{ .data = &z, .width = w, .height = h, .stride = w };
+    const mask = Mask{ .data = &flags, .width = w, .height = h, .stride = w + 2 };
+    const p = Palette.init(.magma);
+    var pixels: [w * h]Pixel = undefined;
+    const dst = Target{ .data = &pixels, .width = w, .height = h, .stride = w };
+    const m = Mapping{ .near = 0, .far = 1, .transfer = .{ .gamma = 2 }, .reverse = true };
+    var y: usize = 0;
+    while (y < h) {
+        const height = @min(h - y, 1 + rand.uintLessThan(usize, 5));
+        var x: usize = 0;
+        while (x < w) {
+            const width = @min(w - x, 1 + rand.uintLessThan(usize, 23));
+            const rect = Rect{ .x = x, .y = y, .width = width, .height = height };
+            try renderInto(try d.subview(rect), try mask.subview(rect), try dst.subview(rect), m, &p);
+            x += width;
+        }
+        y += height;
+    }
+    for (pixels, z, 0..) |actual, v, i| {
+        const ok = mask.row(i / w)[i % w] != 0;
+        try std.testing.expectEqual(if (ok) p.sample(m, v) else m.invalid, actual);
+    }
+    try std.testing.expectEqual(input_hash, std.hash.Wyhash.hash(0, std.mem.asBytes(&z)));
 }

@@ -23,17 +23,22 @@ pub fn build(b: *std.Build) void {
     report.stdio = .inherit;
     test_step.dependOn(&report.step);
 
-    const preview = b.addExecutable(.{
-        .name = "preview",
-        .root_module = b.createModule(.{
-            .root_source_file = b.path("examples/preview.zig"),
-            .target = target,
-            .optimize = optimize,
-            .imports = &.{.{ .name = "relief", .module = relief }},
-        }),
-    });
-    const run = b.addRunArtifact(preview);
-    run.setCwd(b.path("."));
-    run.stdio = .inherit;
-    b.step("preview", "Render the sailboat and depth previews under zig-out").dependOn(&run.step);
+    for ([_]struct { name: []const u8, path: []const u8, description: []const u8 }{
+        .{ .name = "preview", .path = "examples/preview.zig", .description = "Render the sailboat and depth previews under zig-out" },
+        .{ .name = "bench", .path = "bench/color.zig", .description = "Benchmark colorization and fitting (use -Doptimize=ReleaseFast)" },
+    }) |tool| {
+        const exe = b.addExecutable(.{
+            .name = tool.name,
+            .root_module = b.createModule(.{
+                .root_source_file = b.path(tool.path),
+                .target = target,
+                .optimize = optimize,
+                .imports = &.{.{ .name = "relief", .module = relief }},
+            }),
+        });
+        const run = b.addRunArtifact(exe);
+        run.setCwd(b.path("."));
+        run.stdio = .inherit;
+        b.step(tool.name, tool.description).dependOn(&run.step);
+    }
 }

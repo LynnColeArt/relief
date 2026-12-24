@@ -74,6 +74,22 @@ Strides count elements. Source and destination memory must be disjoint.
 Reuse the palette and mapping across calls. For a dirty rectangle, pass
 matching `.subview(rect)` results for depth, target and any mask.
 
+## Interactive rendering
+
+Use `renderInto` for brush rectangles. For large redraws, pass the host's
+Zig I/O runtime and a maximum task count including the caller.
+
+```zig
+try color.renderParallel(io, 6, depth, mask, target, mapping, &palette);
+```
+
+The call waits for all row partitions. Small views stay serial. Keep the
+mapping fixed during a stroke and discard a canceled frame. The existing
+single-threaded API uses vector kernels automatically on supported targets.
+
+Run `zig build bench -Doptimize=ReleaseFast` for CSV measurements on stderr.
+See [timings, verification and integration notes](docs/performance.md).
+
 ## Custom ramps
 
 ```zig

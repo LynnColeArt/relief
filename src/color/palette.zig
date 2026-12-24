@@ -81,7 +81,12 @@ pub const Palette = struct {
     /// Sample a validated mapping for a legend or an individual pixel.
     pub fn sample(self: *const Palette, mapping: color.Mapping, depth: f64) color.Pixel {
         if (!mapping.accepts(depth)) return mapping.invalid;
-        const i: usize = @intFromFloat(mapping.position(depth) * last + 0.5);
+        return self.at(mapping.position(depth));
+    }
+
+    /// Look up a normalized coordinate in [0, 1].
+    pub fn at(self: *const Palette, t: f64) color.Pixel {
+        const i: usize = @intFromFloat(t * last + 0.5);
         const rgb = self.table[i];
         return .{ rgb[0], rgb[1], rgb[2], 255 };
     }

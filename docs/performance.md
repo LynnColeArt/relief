@@ -1,0 +1,118 @@
+# CPU colorization performance
+
+The most effective editor optimization is to **keep the fitted mapping
+stable during a stroke**. A 91 × 37 update took 4.67 microseconds in this
+run. Fitting new 1st and 99th percentile bounds over a 4K image took 67 ms
+and would require recoloring the entire frame.
+
+## Measurements
+
+One Linux x86-64 host, AMD Ryzen 5 5600X, Zig 0.16.0, ReleaseFast,
+native CPU target, affinity CPUs 0–5 (one logical CPU per physical core).
+Values are milliseconds per call. The baseline is commit `e578a8d`.
+The last column measures the six-task call when available and the optimized
+single-threaded call otherwise. Times include validation and worker scheduling.
+They exclude image generation, storage allocation, hashing, I/O, compositing
+and display. These are CPU timings on synthetic data, not application frame rates.
+
+| Workload | Baseline median | Single median | Six-task median | Optimized p95 |
+|---|---:|---:|---:|---:|
+| 91 × 37 linear | 0.0165 | 0.0047 | — | 0.0058 |
+| 256² linear | 0.317 | 0.079 | — | 0.150 |
+| 1080p linear | 10.19 | 2.52 | 0.94 | 1.42 |
+| 4K linear | 51.05 | 11.67 | 5.17 | 6.46 |
+| 4K linear, masked and padded | 47.50 | 18.95 | 6.50 | 7.21 |
+| 4K min/max fit | 62.76 | 2.88 | — | 3.19 |
+| 4K percentile fit | 334.70 | 67.09 | — | 79.22 |
+| 1080p gamma 2 | 60.80 | 2.96 | — | 3.44 |
+| 1080p gamma 2.2 | 82.85 | 84.15 | 21.23 | 29.30 |
+| 1080p log depth | 54.66 | 26.11 | 9.02 | 12.59 |
+| 1080p inverse depth | 13.64 | 3.40 | — | 5.86 |
+| 1080p four-point curve | 28.90 | 31.16 | 9.51 | 11.90 |
+| 1080p frozen equalization | 22.17 | 6.52 | — | 8.14 |
+
+The dense 4K run processed 711 million pixels/s on one thread and 1.60
+billion pixels/s with up to six tasks. At least 63.3 MiB of pixel data
+moves per dense frame. Scaling depends on memory traffic and scheduling.
+A 16.67 ms budget leaves little room for a full 4K serial redraw at p95.
+Gamma 2.2 and custom curves remain scalar per task. The single-threaded
+measurements for those cases were slightly slower than baseline. Neither a
+general exponent nor an arbitrary curve is silently approximated.
+
+[Baseline CSV](../bench/baseline.csv) · [Optimized CSV](../bench/optimized.csv) ·
+[Benchmark source](../bench/color.zig)
+
+## Reproduce
+
+Run from the root with Zig 0.16.0 on an otherwise idle system. Example
+commands for the CPU layout above follow. Omit taskset on other platforms
+or select physical cores appropriate to the machine.
+
+```sh
+zig build test -Doptimize=ReleaseSafe
+taskset -c 0-5 zig build bench -Doptimize=ReleaseFast 2> results.csv
+```
+
+To compare the original implementation, use the current benchmark source
+against the original library, in a temporary directory. The harness detects
+the optional parallel API at compile time.
+
+```sh
+base=$(mktemp -d)
+git archive e578a8d src | tar -x -C "$base"
+zig build-exe -O ReleaseFast --dep relief -Mroot=bench/color.zig \
+    -Mrelief="$base/src/root.zig" -femit-bin="$base/before"
+taskset -c 0-5 "$base/before" 2> baseline.csv
+rm -r "$base"
+```
+
+Each row uses three warm-up batches followed by 21 timed batches. Sort the
+times, then report the 11th and 20th observations as median and p95. Batches
+contain one invocation except for palette construction and small brush
+rectangles, which use 32 calls per batch. The monotonic clock is
+`std.Io.Clock.awake`. Each scene resets the PRNG to seed 42. Depth samples
+are uniform in [1,9). Padded rows add 13 elements and reject about one
+sample in eight with a byte mask. The changing case alternates the far bound
+between 9 and 8. The equalization case freezes a CDF before timing. The
+palette case measures 4,096 Inlet entries. The parallel case at 256² uses the
+small-image fallback. CSV checksums cover the final output including padding,
+palette bytes or fitted bounds. All 34 optimized rows matched the corresponding
+26 baseline workloads, including parallel variants compared to serial results.
+
+## What changed
+
+- The renderer selects the kernel outside the pixel loop. Linear, square,
+  inverse and frozen CDF paths use target-sized vectors with double-precision
+  normalization. Invalid lanes are sanitized before conversion to table
+  indices. Scalar tails handle unaligned widths. Log depth computes its
+  denominator once per stripe.
+- Min/max fitting masks invalid lanes before reducing. Percentile fitting
+  traverses each row directly for the four exact radix passes. The two
+  histograms use 4 KiB on a 64-bit target. No frame-sized sort buffer is needed.
+- `renderInto` uses no heap, scratch image or scheduler. The caller owns the
+  12 KiB palette, pixel buffers and optional frozen CDF (32 KiB of counts
+  plus metadata on this host). Per-worker temporary vectors are fixed size.
+  `renderParallel` delegates task storage and execution to the supplied
+  `std.Io`. Runtime stack and scheduling memory depend on that implementation.
+- Scalar `Palette.sample` remains the reference. Tests encode each lookup
+  index uniquely so adjacent duplicate colors cannot hide errors. They cover
+  lookup boundaries, special floats, masks, reversal, independent row pitches,
+  random tile partitions and parallel completion. All 37 Stage 5 scene,
+  map and legend files matched their preceding SHA-256 hashes in ReleaseSafe.
+  Maximum observed channel difference on those images was zero.
+
+## Editor integration
+
+1. Validate and fit once. Keep the input, mask, palette, custom control points
+   and CDF alive and immutable for the duration of each render. Give the
+   renderer exclusive access to the target region.
+2. Use `renderInto` on matching subviews for dirty rectangles. If the host
+   already dispatches independent tiles, use one serial call per tile.
+3. Use `renderParallel` for an occasional full-frame redraw. The task limit
+   includes the caller. Zero or one requests serial execution. Task count
+   also depends on row count and a grain size of 65,536 pixels. The host
+   runtime may run tasks synchronously. The call joins all stripes before
+   returning. If canceled, discard the incomplete frame.
+4. A new palette, mapping or histogram invalidates the whole frame. Schedule
+   percentile refits after the stroke, then publish a completed frame with
+   the corresponding legend. Keep the previous frame until the new one is ready.
