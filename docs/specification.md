@@ -2,8 +2,8 @@
 
 The target is the visible surface over a masked image domain. The reference
 problem is a single linear exposure of a diffuse patch. The reference solver
-is a proposed baseline. Only the [controlled experiment](evaluation.md)
-has been implemented. Equations below are design choices and derivations
+is a proposed baseline. The [controlled experiment](evaluation.md)
+and [recoverability atlas](recoverability-atlas.md) exercise restricted models. Equations below are design choices and derivations
 for Relief. See the [evidence review](evidence.md) for their motivation.
 
 ## 1. Input contracts

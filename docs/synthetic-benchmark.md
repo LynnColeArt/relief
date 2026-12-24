@@ -1,9 +1,9 @@
 # Synthetic ground-truth benchmark suite
 
-**Proposed first milestone for the [reconstruction engine](reconstruction-plan.md).**
-This is a build and acceptance plan. The only existing reconstruction experiment
-is the [one-dimensional corrugation test](../experiments/corrugation.zig).
-The commands, paths and measurements below describe future work.
+**Status** — G0 is underway. The [recoverability atlas](recoverability-atlas.md)
+implements the periodic single-mode sweep, controls, scoring and replay.
+The broader suite and general reconstruction API remain planned.
+The following roadmap includes both current and future work.
 
 ## 1. First question and first result
 

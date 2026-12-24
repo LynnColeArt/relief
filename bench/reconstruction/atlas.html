@@ -1,0 +1,246 @@
+<title>Recoverability atlas · Relief</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#162f33;--green:#056659;--paper:#f5f5ef;--line:#d7ddd6;--muted:#526769;--orange:#c24c25}
+body{margin:0;color:var(--ink);font:15px/1.45 system-ui,sans-serif;background:var(--paper)}
+main{max-width:1370px;margin:auto;padding:24px 4vw 50px}
+nav,header,.row,.key,.pair{display:flex;justify-content:space-between;align-items:center;gap:12px}
+nav{border-bottom:1px solid #b9c5bd;padding-bottom:15px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:740;font-size:18px;letter-spacing:3px}
+.mono,label,small{font:600 11px/1.4 ui-monospace,monospace;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted)}
+h1{font:normal clamp(36px,4.2vw,62px)/1.06 Georgia,serif;letter-spacing:-.045em;margin:25px 0 10px}
+p{margin:5px 0;color:var(--muted)}
+header{align-items:end;margin-bottom:24px}
+header p{font-size:16px}
+#total{font:normal 28px Georgia;white-space:nowrap}
+.filters{display:grid;grid-template-columns:1.4fr 1fr 1.3fr 1fr;gap:18px;padding-bottom:22px}
+label{display:block}
+select,button{font:inherit;color:inherit;cursor:pointer}
+select{background:white;border:1px solid #c9d2cc;border-radius:7px;width:100%;padding:10px 8px;font:500 14px system-ui;color:var(--ink);margin-top:6px}
+article{display:grid;grid-template-columns:1.52fr 1fr;gap:18px;align-items:stretch}
+article+article{margin-top:18px}#save{border:1px solid #bdccc4;color:#065d53;background:white;border-radius:6px;padding:6px 12px;font-size:13px;margin-top:13px}#curve{display:block;width:100%}.strip{display:grid;grid-template-columns:auto 1fr;gap:10px;font-size:12px;color:var(--muted);margin-top:16px}.strip span{display:block;line-height:30px}canvas{width:100%;height:180px;image-rendering:pixelated}section,aside{border-radius:14px;background:#fff;border:1px solid var(--line);padding:22px;min-width:0}
+h2{font-size:19px;letter-spacing:-.4px;margin:0}
+#matrix{display:grid;gap:4px;margin:6px 0 14px;align-items:stretch}
+.axis,.column{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.column{text-align:center;align-self:end}
+.axis{justify-self:end;align-self:center;padding-right:6px}
+#matrix button{border:0;min-width:0;position:relative;font:600 15px ui-monospace,monospace;letter-spacing:-.04em;border-radius:5px;padding:0;height:clamp(37px,3.55vw,51px)}
+#matrix button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1px;z-index:1;box-shadow:inset 0 0 0 2px white}
+button:hover,button:focus-visible{box-shadow:inset 0 0 0 3px #f8be54!important}
+.null{background:repeating-linear-gradient(-45deg,#f0f2ef,#f0f2ef 4px,#dce2de 4px,#dce2de 6px)}
+.key{justify-content:start;flex-wrap:wrap;color:var(--muted);font-size:12px;margin:14px 0;gap:8px}
+.key i{display:inline-block;height:10px;width:12px;border-radius:2px}
+#ramp{height:10px;width:130px;border-radius:3px}
+.note{font-size:13px;margin-top:12px}
+.maphead{margin-top:18px;font-size:12px;color:var(--muted)}
+#verdict{font-size:12px;font-weight:650;border-radius:20px;padding:4px 10px;white-space:nowrap}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px 10px;margin:18px 0;border-top:1px solid var(--line);padding-top:14px}
+.stats b{font:normal 23px/1.3 Georgia;display:block}
+.stats span,.pair{font-size:12px;color:var(--muted)}
+.plot{background:#f6f8f5;padding:8px;border-radius:8px;margin:8px 0}
+#profile{width:100%;display:block}
+input{width:100%;accent-color:var(--green);margin:8px 0}
+#counter{font-variant-numeric:tabular-nums}
+#trial{font-size:13px;color:var(--ink)}
+aside .key{margin:8px 0}
+strong{color:var(--ink)}
+details{margin-top:18px;border-top:1px solid var(--line);padding:15px 0}
+summary{cursor:pointer;font-weight:600}
+details p{font-size:14px;max-width:95ch;margin:12px 0}
+@media(max-width:900px){article{grid-template-columns:1fr}.filters{grid-template-columns:1fr 1fr;gap:10px}#total{display:none}#matrix button{height:50px}#profile{max-height:200px}}
+@media(max-width:530px){main{padding:16px 10px}section,aside{padding:14px 10px}#matrix{gap:3px}#matrix button{font-size:11px;height:40px}select{font-size:12px;padding:9px 4px}small,.mono,label{font-size:10px}.column,.axis{font-size:11px}.maphead{font-size:11px}h2{font-size:16px}header p{font-size:14px}.brand{font-size:14px}nav span{text-align:right}}
+</style>
+<main>
+<nav><div class="brand"><svg width="36" height="30" viewBox="0 0 36 30" fill="none" stroke="#056659" stroke-width="2.3"><path d="M1 13 12 6l9 5 6-7 8 6M1 19l11-7 9 5 6-7 8 6M1 25l11-7 9 5 6-7 8 6"/></svg>RELIEF</div><span class="mono">G0 &nbsp; / &nbsp; Single-mode experiment</span></nav>
+<header><div><h1>Recoverability atlas</h1><p>When does a single image preserve the height and sign of a ridge?</p></div><div id="total"></div></header>
+<div class="filters">
+<label>Sensor<select id="sensor"></select></label>
+<label>Peak height<select id="amplitude"></select></label>
+<label>Estimator<select id="method"><option value="1">Known · compensated</option><option value="2">Search · compensated</option><option value="0">Known · uncorrected</option></select></label>
+<label>Map value<select id="metric"><option value="hits">Success rate</option><option value="found">Frequency match</option><option value="gain">Mean gain</option><option value="phase">Mean phase error</option><option value="false_rms">False height RMS</option></select></label>
+</div>
+<article><section>
+<div class="row"><h2 id="maptitle">Recovery by condition</h2><small id="trials"></small></div>
+<div class="row maphead"><span>Light angle ↓</span><span>Ridge period in pixels →</span></div>
+<div id="matrix"></div>
+<div class="key"><span id="low"></span><i id="ramp"></i><span id="high"></span> &nbsp;<i class="null"></i> Unavailable</div>
+<p class="note" id="reading"></p>
+<p class="note">Angles are measured from the direction of height change. At 90° the light runs along the ridges. A ridge and a groove cast identical diffuse shading here.</p>
+</section>
+<aside>
+<div class="row"><h2 id="location"></h2><span id="verdict"></span></div>
+<div class="stats" id="stats"></div>
+<div class="row"><small>Signed height · two periods</small><span class="pair" id="counter"></span></div>
+<div class="plot"><svg id="profile" viewBox="0 0 380 118" role="img" aria-label="Signed truth and estimate across two periods"></svg></div>
+<div class="key"><i style="background:#006753"></i>Truth <i style="background:#c24c25"></i>Estimate <i style="background:#adbab3"></i>Flat twin</div>
+<input type="range" min="0" value="0" id="pick" aria-label="Trial number">
+<div id="trial"></div>
+<p class="note" id="twin"></p><button id="save">Save trial for replay ↓</button>
+</aside></article>
+<article><section>
+<h2 id="cut"></h2>
+<div class="key"><i style="background:#006753"></i>Known · compensated <i style="background:#c24c25"></i><span id="other"></span> · 95% intervals</div>
+<svg id="curve" role="img" aria-label="Success rates with Wilson intervals at each tested period" viewBox="0 20 610 206"></svg>
+<div class="pair">Period in pixels · dashed line at 90%</div>
+<p id="band" class="note"></p>
+<p id="signal" class="note"></p>
+</section><aside>
+<h2>Across a detector row</h2>
+<div class="strip"><div><span>Observation</span><span>True depth</span><span>Estimate</span><span>Signed error</span><span>Normal error</span><span>Valid estimate</span></div><canvas id="strips" width="256" height="6"></canvas></div>
+<p id="scales" class="note"></p>
+</aside></article>
+<details open><summary>How to read these boundaries</summary>
+<p><strong>A hit</strong> requires amplitude within 20% of truth and absolute wrapped phase error at most 15°. At least 90 of 100 trials must hit for a cell to pass. Abstentions count as misses. Hatching marks unavailable values. The interval is a 95% Wilson interval on the observed proportion. Follow each row across all periods. A result at one period does not certify its neighbors.</p>
+<p><strong>What the diagnostic knows.</strong> All methods assume horizontal variation, calibrated light and constant albedo. Known mode receives the exact frequency. Search mode picks the strongest of 127 integer frequencies in the measured row average. It estimates both quadratures from one image. It never sees the true phase or height. Compensated mode divides by the modeled optical response, which also magnifies noise. All methods use identical exposures. A wrong frequency counts as a miss with zero target gain and undefined phase.</p>
+<p id="capture"></p>
+<p><strong>The flat twin.</strong> A painted plane can produce these same pixels. False height RMS measures the apparent topography that the identical estimate would invent on that sheet. The plot interpolates fitted coefficients, in pixel-pitch units. These are synthetic measurements of a single repeating mode. They do not establish a resolution limit for arbitrary photographs.</p>
+<p id="about"></p></details>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const unique=a=>Array.from(new Set(a));
+const periods=unique(cells.map(c=>c.m)).sort((a,b)=>b-a);
+const angles=unique(cells.map(c=>c.angle)).sort((a,b)=>a-b);
+const sensors={integrated:'Pixel averaging',noisy:'Blur + read noise',legacy:'Binomial filter'};
+for(const s of unique(cells.map(c=>c.sensor)))$('sensor').add(new Option(sensors[s],s));
+for(const a of unique(cells.map(c=>c.a)))$('amplitude').add(new Option(a+' pitch units',a));
+if(cells.some(c=>c.sensor==='noisy'))$('sensor').value='noisy';
+let active=cells.find(c=>c.sensor===$('sensor').value&&c.a===+$('amplitude').value&&c.angle===85&&c.m===32)||cells[0];
+$('total').textContent=(data.repeats*cells.length).toLocaleString('en-US')+' exposures';
+$('about').textContent='Suite '+data.suite+' · seed '+data.seed+' · '+cells.length+' conditions · '+data.repeats+' trial(s) per condition. Gain uses estimated trials. Phase uses trials with measurable target amplitude.';
+$('trials').textContent=data.repeats+' per cell';
+$('pick').max=data.repeats-1;
+$('pick').hidden=data.repeats===1;
+const period=c=>+(256/c.m).toFixed(2);
+const metric=()=>$('metric').value;
+const stats=c=>c.stats[+$('method').value];
+const percent=x=>Math.round(100*x)+'%';
+const num=(x,n)=>x===null?'—':x.toFixed(n);
+const vals={found:['0%','100%','Frequency match counts exact cycle-count matches. Only Search must discover the frequency.'],hits:['0%','90% pass · 100%','Each cell shows the fraction of successful trials. Dark green marks conditions meeting the 90% threshold.'],gain:['0','1.5× or more','Gain is recovered amplitude divided by true amplitude. The target is 1.00.'],phase:['0°','45° or more','Mean absolute phase error measures displacement and sign. A sign reversal gives 180°.'],false_rms:['0','1× peak height','False height on a painted flat surface, in pitch units. Color saturates at the true peak height.']};
+function fill(f){
+ const colors=['hits','found'].includes(metric())?['#f5d7bb','#f7e8cc','#e4ebdc','#bcd9ca','#8dc7b5','#62ad98','#3c9983','#238570','#0d7461','#075044']:['#eef3ed','#d7e8df','#bddccf','#a6d3c2','#83c4ae','#5ab199','#31987f','#158369','#086856','#07483e'];
+ return colors[Math.min(9,Math.max(0,Math.floor(f*10)))];
+}
+function draw(){
+ const available=cells.filter(c=>c.sensor===$('sensor').value&&c.a===+$('amplitude').value);
+ active=available.find(c=>c.m===active.m&&c.angle===active.angle)||available[0];
+ const map=$('matrix');map.replaceChildren();
+ map.style.gridTemplateColumns='auto repeat('+periods.length+',1fr)';
+ function text(v,k){const el=document.createElement('div');el.className=k;el.textContent=v;map.append(el)}
+ text('','column');periods.forEach(m=>text(period({m}),'column'));
+ for(const angle of angles){
+  text(angle+'°','axis');
+  for(const m of periods){
+   const c=available.find(v=>v.angle===angle&&v.m===m);
+   const s=stats(c),key=metric(),b=document.createElement('button');
+   const missing=s.gain===null||(key==="phase"&&s.phase===null);
+   const ratio={found:s.found/data.repeats,hits:s.hits/data.repeats,gain:s.gain/1.5,phase:s.phase/45,false_rms:s.false_rms/c.a}[key];
+   b.textContent=missing?'—':['hits','found'].includes(key)?percent(ratio):key==='gain'?s.gain.toFixed(2):key==='phase'?s.phase.toFixed(1)+'°':s.false_rms.toFixed(3);
+   if(missing)b.className='null';
+   else {b.style.background=fill(ratio);b.style.color=ratio>=0.7?'white':'#102f32'}
+   b.title=period(c)+' px · '+angle+'° · '+b.textContent;
+   b.setAttribute('aria-label',b.title);
+   b.setAttribute('aria-pressed',String(c===active));
+   b.onclick=()=>{active=c;map.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));inspect()};
+   map.append(b);
+  }
+ }
+ const key=metric();
+ $('low').textContent=vals[key][0];$('high').textContent=vals[key][1];
+ $('ramp').style.background='linear-gradient(to right,'+Array.from({length:10},(_,i)=>fill(i/10)).join(',')+')';
+ $('reading').textContent= data.repeats<100&&key==='hits'?'Diagnostic sample only. Fewer than 100 trials cannot establish a passing cell.':vals[key][2];
+ $('capture').textContent=active.sensor==='legacy'?'The regression fixture repeats a 256-sample row eight times with binomial blur and no random noise.':'Each 256 × 256 image contains a repeated horizontal profile, sampled at 32 subpixels per pixel before integration. Tilt is 45°, albedo is 0.6. '+(active.sensor==='noisy'?'A Gaussian blur of 0.8 px precedes integration. Independent Gaussian read noise has standard deviation 0.005.':'No optical blur or read noise is added.');
+ inspect();
+}
+function inspect(){
+ const c=active,s=stats(c),rate=s.hits/data.repeats;
+ $('location').textContent=period(c)+' px · '+c.angle+'°';
+ const tag=$('verdict');
+ tag.textContent=s.gain===null?'Ambiguous':data.repeats<100?'Diagnostic':rate>=0.9?'Resolved':'Below 90%';
+ tag.style.background=rate>=0.9?'#d5eee5':'#f6e2ce';
+ const rows=[['Successful trials',s.hits+' / '+data.repeats],['95% interval',s.ci.map(percent).join(' – ')],['Mean gain',num(s.gain,3)],['Mean |phase error|',s.phase===null?'—':num(s.phase,2)+'°']];
+ $('stats').innerHTML=rows.map(([l,v])=>'<div><span>'+l+'</span><b>'+v+'</b></div>').join('');
+ $('twin').textContent=s.gain===null?'The instrument abstains on every trial. No signed height is available.':'On the painted twin this estimate invents '+s.false_rms.toFixed(5)+' pitch units of RMS height on average.';
+ curves();strips();plot();
+}
+function coefficients(c,i){
+ const [phase,x,y,k,p,q]=c.trials[i];
+ const method=+$('method').value;
+ if(method===2)return {phase,a:p,b:q,k};
+ const h=method===1?c.response:1;
+ return {phase,a:x/h,b:y/h,k:c.m};
+}
+function plot(){
+ const c=active,i=+$('pick').value,{phase,a,b,k}=coefficients(c,i);
+ const amp=Math.hypot(a,b),scale=50/Math.max(amp,c.a);
+ const gain=amp/c.a,delta=Math.atan2(-b,a)-phase;
+ const error=Math.abs(Math.atan2(Math.sin(delta),Math.cos(delta))*180/Math.PI);
+ $('counter').textContent='Trial '+(i+data.first+1);
+ const steps=Math.max(240,Math.ceil(24*k/c.m));
+ const path=(fn,col,dash)=>'<path fill="none" stroke="'+col+'" stroke-width="2.5" stroke-dasharray="'+dash+'" d="'+Array.from({length:steps+1},(_,i)=>(i?'L':'M')+(i*380/steps)+','+(59-scale*fn(i*4*Math.PI/steps))).join(' ')+'"/>';
+ $('profile').innerHTML='<path d="M0 59H380" stroke="#adbab3" stroke-width="1.6"/>'+path(t=>c.a*Math.cos(t+phase),'#006753','none')+(c.angle===90?'':path(t=>a*Math.cos(t*k/c.m)+b*Math.sin(t*k/c.m),'#c24c25','6 4'));
+ $('trial').textContent=c.angle===90?'Sign unavailable':k!==c.m?'Miss · Found '+k+' cycles instead of '+c.m:('Gain '+gain.toFixed(3)+'  ·  Phase error '+error.toFixed(2)+'°  ·  '+(gain>=0.8&&gain<=1.2&&error<=15?'Hit':'Miss'));
+}
+function curves(){
+ const selected=active;
+ const row=cells.filter(c=>c.angle===selected.angle&&c.a===selected.a&&c.sensor===selected.sensor);
+ const svg=$('curve'), w=610, h=195;
+ const x=i=>45+(row.length===1?260:535*i/(row.length-1)), y=p=>h-155*p;
+ const line=(x1,y1,x2,y2,col,extra='')=>'<line x1="'+x1+'" x2="'+x2+'" y1="'+y1+'" y2="'+y2+'" stroke="'+col+'" '+extra+'/>';
+ const txt=(x,y,str)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" font-size="12" fill="#42565b">'+str+'</text>';
+ let s='';
+ for(const q of [0,0.5,0.9,1]){
+  s+=line(39,y(q),598,y(q),q===.9?'#435952':'#e2e6df',q===.9?'stroke-dasharray="3 3"':'')+txt(17,y(q)+4,percent(q));
+ }
+ row.forEach((c,i)=>{s+=txt(x(i),216,period(c));if(c===selected)s+=line(x(i),32,x(i),198,'#748b7e','stroke-dasharray="2 3"')});
+ const searching=$('method').value==='2';
+ $('other').textContent=searching?'Search · compensated':'Known · uncorrected';
+ for(const method of [searching?2:0,1]){
+  const col=method===1?'#006753':'#c24c25';
+  row.forEach((c,i)=>{
+   const st=c.stats[method],v=st.hits/data.repeats,dx=method===1?3:-3;
+   if(i)s+=line(x(i-1)+dx,y(row[i-1].stats[method].hits/data.repeats),x(i)+dx,y(v),col,'stroke-width="2"');
+   const xx=x(i)+dx;
+   s+=line(xx,y(st.ci[0]),xx,y(st.ci[1]),col,'stroke-width="2" opacity=".6"');
+   for(const q of st.ci)s+=line(xx-3,y(q),xx+3,y(q),col);
+   s+='<circle cx="'+xx+'" cy="'+y(v)+'" r="4" fill="'+col+'"/>';
+  });
+ }
+ svg.innerHTML=s;
+ $('cut').textContent='Success by period at '+active.angle+'°';
+ // One standard deviation of a Fourier coefficient from 256² independent pixels.
+ const noise=0.005*Math.SQRT2/256;
+ const omega=2*Math.PI*selected.m/256;
+ const lx=Math.cos(selected.angle*Math.PI/180)/Math.SQRT2;
+ const snr=selected.a*0.6*lx*omega*selected.response/noise;
+ $('signal').textContent=selected.angle===90?'The signed signal cancels exactly at this angle.':selected.sensor==='noisy'?
+  'At '+period(selected)+' px the linear model predicts a fundamental amplitude of '+snr.toFixed(2)+' times the noise SD in one Fourier coefficient. This assumes the correct frequency.':'';
+ const pass=row.filter(c=>stats(c).hits>=90);
+ $('band').textContent=data.repeats<100?'Fewer than 100 trials in this cell.':pass.length?'Passing periods in the selected mode: '+pass.map(period).join(', ')+' px.':'No tested period meets the threshold at this angle.';
+}
+function strips(){
+ const c=active,{phase,a,b,k}=coefficients(c,0),v=2*Math.PI*k/256;
+ const w=2*Math.PI*c.m/256,can=$('strips'),ctx=can.getContext('2d');
+ const clamp=a=>Math.min(1,Math.max(0,a));
+ const out=ctx.createImageData(256,6);
+ for(let i=0;i<256;i++){
+  const z=c.a*Math.cos(w*i+phase),estimate=a*Math.cos(v*i)+b*Math.sin(v*i);
+  const slope=-c.a*w*Math.sin(w*i+phase),estimatedSlope=v*(b*Math.cos(v*i)-a*Math.sin(v*i));
+  const norm=Math.abs(Math.atan(slope)-Math.atan(estimatedSlope))*180/Math.PI;
+  const t=clamp(0.5+(c.exposure[i]-.6/Math.sqrt(2))*12);
+  const diverge=v=>v<0?[244+199*v,246+149*v,239+96*v]:[244-35*v,246-161*v,239-191*v];
+  const rgb=[ [255*t,255*t,255*t],diverge(z/c.a),diverge(estimate/c.a),diverge((estimate-z)/c.a),[245,247-153*clamp(norm/2),235-183*clamp(norm/2)],[14,107,91]];
+  for(let j=0;j<6;j++)out.data.set([...(c.angle===90&&j>=2?[183,190,188]:rgb[j]),255],4*(j*256+i));
+ }
+ ctx.putImageData(out,0,0);
+ $('scales').textContent='First trial in this cell. One detector row, contrast ×12 around the flat intensity. Depth and error use ±'+c.a+' pitch units. Normal error saturates at 2°. Gray marks abstention.';
+}
+$('save').onclick=()=>{
+ const req={case:{cycles:active.m,azimuth:active.angle,amplitude:active.a,sensor:active.sensor,split:data.split},seed:data.seed,trial:data.first+Number($('pick').value)};
+ const json='{"schema":1,"source":'+data.revision+',"request":'+JSON.stringify(req)+'}';
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));a.download='trial.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+};
+for(const id of ['sensor','amplitude','method','metric'])$(id).onchange=draw;
+$('pick').oninput=plot;draw();
+</script>

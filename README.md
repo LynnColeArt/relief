@@ -2,8 +2,8 @@
 
 Relief is a Zig library for visualizing depth and a research project in
 training-free surface reconstruction. The current API colorizes an existing
-depth field. Single-image reconstruction is at the planning and controlled
-experiment stage.
+depth field. The [recoverability atlas](docs/recoverability-atlas.md) measures
+which signed surface details survive a simulated single exposure.
 
 ![A sunset sailboat, its Inlet depth map and grayscale depth map](docs/sailboat.png)
 
@@ -191,6 +191,16 @@ contrast even when its height is a fraction of a pixel pitch. Rotate the light
 and the same ridge can become indistinguishable from a groove. Allow arbitrary
 paint and a flat sheet can reproduce both images individually. Resolution alone
 cannot answer the question.
+
+Generate the **[recoverability atlas](docs/recoverability-atlas.md)** with Zig 0.16.
+Open the printed HTML path to inspect individual trials, switch estimators
+and download a case for replay. The report works offline.
+
+```sh
+zig build synthetic -Doptimize=ReleaseFast -- --suite atlas --seed 41
+```
+
+![Success by illumination angle and period with a trial profile](docs/atlas.png)
 
 - [Reconstruction implementation plan](docs/reconstruction-plan.md) sequences the numerical engine and its review gates.
 - [Synthetic ground-truth suite](docs/synthetic-benchmark.md) defines the first milestone, controls and resolution sweep.

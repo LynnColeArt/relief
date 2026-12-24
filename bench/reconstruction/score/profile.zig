@@ -18,7 +18,7 @@ pub const Basis = struct {
 };
 
 pub const Field = struct { height: []const f64, slope: []const f64, valid: ?[]const u8 = null };
-pub const Reason = enum { complete, missing, flat_truth, flat_estimate, rank_loss };
+pub const Reason = enum { complete, missing, flat_truth, no_target_mode, rank_loss };
 pub const Metrics = struct {
     eligible: usize = 0,
     covered: usize = 0,
@@ -126,7 +126,7 @@ pub fn measure(basis: *const Basis, truth: Field, prediction: Field, anchored: b
     }
     r.gain = pred / amp;
     if (pred < 1e-12) {
-        r.reason = .flat_estimate;
+        r.reason = .no_target_mode;
         return r;
     }
     r.reason = .complete;
@@ -163,7 +163,7 @@ test "scorer detects sign, gain, phase, leakage, offsets, flat controls, missing
     try t.expectApproxEqAbs(0.0002, mixed.leakage.?, 1e-10);
     @memset(&b, 0);
     const miss = try measure(&basis, truth, pred, false);
-    try t.expect(miss.reason == .flat_estimate and miss.phase_deg == null and !miss.resolved);
+    try t.expect(miss.reason == .no_target_mode and miss.phase_deg == null and !miss.resolved);
     const fake = try measure(&basis, pred, truth, false);
     try t.expect(fake.gain == null);
     try t.expectApproxEqAbs(0.05 / @sqrt(2.0), fake.rms_height.?, 1e-10);

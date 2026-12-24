@@ -1,8 +1,9 @@
 # Implementation plan for geometric reconstruction
 
-**Status** — Proposed work after the [colorization and performance stages](performance.md).
-No general reconstruction API or synthetic benchmark runner exists yet.
-The starting point is the [synthetic ground-truth suite](synthetic-benchmark.md).
+**Status** — G0 is underway. The [recoverability atlas](recoverability-atlas.md)
+implements the periodic single-mode sweep, controls, scoring and replay.
+The broader suite and general reconstruction API remain planned.
+The following roadmap includes both current and future work.
 
 **First scientific deliverable.** Given a single linear exposure of a diffuse
 surface, recover a signed height field without access to its frequency or
