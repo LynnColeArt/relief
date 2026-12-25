@@ -1,0 +1,80 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Relief · Reconstruction experiments</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1350px;padding:26px 3%;background:#f5f4ee;color:#15313b;font:15px/1.45 system-ui,sans-serif}
+header,.line{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+header,small,label{font:600 12px ui-monospace,monospace;letter-spacing:.07em;text-transform:uppercase;color:#14635d}
+header{padding-bottom:14px;border-bottom:1px solid #bfcac6}
+h1{font:clamp(34px,4.2vw,58px)/1.07 Georgia,serif;letter-spacing:-.032em;margin:22px 0 8px}
+h2{font:26px Georgia,serif;margin:0}p{color:#425d65;margin:8px 0 14px}
+select{background:white;padding:7px 12px;border-radius:6px;border:1px solid #a9bdb7;color:#113840;font:15px system-ui}input{accent-color:#047461}
+#maps,.pair{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}
+.pair{grid-template-columns:1.25fr 1fr}section,article{border:1px solid #ccd9d3;background:white;border-radius:12px;padding:15px;min-width:0}
+canvas{display:block;width:100%;border-radius:5px;margin:12px 0}
+strong{font:27px Georgia,serif;color:#006857}
+table{width:100%;font-size:14px;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid #e2ebe6;padding:8px 3px;text-align:right}th{font-size:12px;color:#436474}td:first-child,th:first-child{text-align:left}
+#anchor tr:last-child{background:#dff5ed;font-weight:600;color:#035447}
+.note{font-size:13px;margin-bottom:0}#summary{background:#103c3d;color:white;padding:12px 16px;border-radius:8px}
+#summary b{color:#9ce5c6}section{overflow:auto}.red{color:#b02d17}.green{color:#007560}
+@media(max-width:850px){#maps{grid-template-columns:repeat(2,1fr)}.pair{grid-template-columns:1fr}article{padding:9px}table{font-size:12px}}
+</style>
+<header><span>≋ &nbsp; Relief</span><span>Reconstruction &nbsp; / &nbsp; G4 – G8</span></header>
+<h1>Same sample count, different shape</h1>
+<p>At 90°, the dominant wave runs across the light. Compare one exposure alone with two ways of adding 64 noisy depth measurements on the same 32 × 32 tile.</p>
+<div class=line><div><select aria-label="Phase group" id=group><option value=1>Independent repeat · phases 100–199</option><option value=0>Initial test · phases 0–99</option></select></div>
+<label><input type=checkbox id=dots checked> Show anchors</label></div>
+<div id=maps></div>
+<div class=line id=summary></div>
+<div class=pair>
+<section><div class=line><h2>Signed height error</h2><label>Row <span id=y></span> <input type=range id=row min=0 max=31 value=14></label></div>
+<canvas id=chart width=1200 height=380></canvas>
+<div class=line><b style="color:#c64525">━ Image alone</b><b style="color:#4766c0">━ Grid</b><b class=green>━ Jittered</b></div>
+<p class=note>The maps and profile show the first phase of the selected group. All maps share a scale. Warm is near. Height error is estimate minus truth.</p></section>
+<section><h2>Measured and withheld sites</h2>
+<table><thead><tr><th>Estimator</th><th>Measured</th><th>Withheld</th><th>Hits</th></tr></thead><tbody id=anchor></tbody></table>
+<p class=note>Mean per-trial RMSE, in pixel pitches. “Geometry” interpolates from the same anchors with the image term disabled. “Refined” also uses the exposure. A hit requires gain within 20% and phase error within 15°.</p></section>
+</div>
+<section><div class=line><h2>One exposure without anchors</h2><select id=angle aria-label="Light azimuth"><option>0°</option><option selected>60°</option><option>90°</option></select></div>
+<div class=pair><div><canvas id=profile width=1200 height=380></canvas><div class=line><b>━ Truth</b><b class=red>━ G2</b><b style="color:#4766c0">━ G3 hybrid</b><b class=green>━ G4 dense</b></div></div><div>
+<table><thead><tr><th>Azimuth</th><th>R²</th><th>Gain</th><th>Normal error</th><th>Hits</th></tr></thead><tbody id=cal></tbody></table>
+<p class=note>Signed height on row 14 of the original G2 tile appears at left. The table covers 100 fresh phases per angle using dense fitting from a damped linear start. Negative R² means a flat estimate has lower squared error.</p></div></div></section>
+<div class=pair><section><h2>Real captures</h2><p>One object crop per frame, one measured direction per fit. Each reference is reserved for scoring. Lower angular error is better.</p>
+<select aria-label="Real capture collection" id=collection><option value=captures>Harvard · Xiong et al.</option><option value=diligent>DiLiGenT · Shi et al.</option></select>
+<table><thead><tr><th>Object</th><th>Flat</th><th>Dense</th><th>Termination</th></tr></thead><tbody id=real></tbody></table></section>
+<section><h2>What is identifiable?</h2><p>One light constrains a slope direction. Under orthography, reversing both lateral light components and the height sign gives exactly the same diffuse image. Every nonflat example in the blind bank test triggered a sign conflict.</p>
+<h2>What changed with anchors?</h2><p>Regular samples are spaced at half the eight-pixel wavelength. They see only two opposite phases of the dominant wave. Jitter selects one pixel in each 4 × 4 cell and samples additional phases. The paired tests reuse the same noise per cell.</p>
+<p>All synthetic tests use known constant paint and illumination here. Neither the synthetic nor the capture experiment establishes a physical resolution limit.</p></section></div>
+<script>
+const d=/* DATA */, $=id=>document.getElementById(id),mean=(a,k)=>a.reduce((v,s)=>v+Number(s[k]),0)/a.length, pct=v=>(100*v).toFixed(2)+'%',hits=a=>a.filter(s=>s.hit==='True').length;
+function plot(id,lines,colors){
+ const c=$(id).getContext('2d'),scale=Math.max(.001,...lines.flat().map(Math.abs));
+ c.clearRect(0,0,1200,380);c.font='24px monospace';
+ for(let j=-2;j<=2;j++){const y=190-j*81;c.fillStyle='#466370';c.fillText((scale*j/2).toFixed(3),0,y+8);c.fillStyle=j?'#dfe9e6':'#869d99';c.fillRect(100,y,1085,2)}
+ lines.forEach((z,j)=>{c.strokeStyle=colors[j];c.lineWidth=5;c.beginPath();z.forEach((u,i)=>c.lineTo(100+i*35,190-u/scale*162));c.stroke()})
+}
+const cal=a=>d.frozen.filter(r=>+r.angle===a&&r.mode==='fused');
+function draw(){
+ const g=+$('group').value,r=+$('row').value,[a,b]=d.maps[g],fields=[a.truth,a.unaided,a.z,b.z];
+ const mx=Math.max(...fields.flat(2).map(Math.abs)),trials=d.transverse.filter(t=>Math.floor(+t.trial/100)===g);
+ const samples=(l,m='refined')=>trials.filter(t=>t.layout===l&&t.method===m);
+ const sets=[null,samples('none','single'),samples('grid'),samples('jitter')];
+ $('maps').innerHTML=['Truth','Image alone','Regular grid','Jittered grid'].map((name,i)=>'<article><b>'+name+'</b><canvas width=320 height=320></canvas><div class=line><small>'+(sets[i]?'Mean R²':'Scale ±')+'</small><strong>'+(sets[i]?pct(mean(sets[i],'r2')):mx.toFixed(3))+'</strong></div></article>').join('');
+ $('y').textContent=r;
+ document.querySelectorAll('article canvas').forEach((canvas,j)=>{
+ const c=canvas.getContext('2d'),t=document.createElement('canvas');t.width=t.height=32;const ct=t.getContext('2d');
+ fields[j].flat().forEach((u,i)=>{const w=Math.abs(u)/mx;ct.fillStyle='rgb('+[250,243,220].map((v,k)=>Math.round(v*(1-w)+w*(u<0?[198,62,16]:[15,76,140])[k])).join(',')+')';ct.fillRect(i%32,i>>5,1,1)});
+ c.drawImage(t,0,0,320,320);c.setLineDash([4,4]);c.strokeStyle='#16323a';c.beginPath();c.moveTo(0,10*r+5);c.lineTo(320,10*r+5);c.stroke();
+ if(j>=2&&$('dots').checked)(j===2?a:b).mask.flat().forEach((v,i)=>{if(v){c.fillStyle='#142f3c';c.fillRect(i%32*10+2,(i>>5)*10+2,6,6);c.fillStyle='white';c.fillRect(i%32*10+4,(i>>5)*10+4,2,2)}})
+ });
+ $('summary').innerHTML='<span>Primary wave hits &nbsp; <b>'+hits(sets[2])+' → '+hits(sets[3])+' of 100</b></span><span>Withheld RMSE &nbsp; <b>'+mean(sets[2],'withheld').toFixed(4)+' → '+mean(sets[3],'withheld').toFixed(4)+'</b></span><span>Anchor coverage &nbsp; <b>6.25%</b></span>';
+ plot('chart',fields.slice(1).map(z=>z[r].map((v,i)=>v-a.truth[r][i])),['#c64525','#4766c0','#007560']);
+ $('anchor').innerHTML=['grid','jitter'].map(l=>['seed','geometry','refined'].map(m=>{const s=samples(l,m);return '<tr><td>'+l+' · '+m+'</td><td>'+mean(s,'measured').toFixed(4)+'</td><td>'+mean(s,'withheld').toFixed(4)+'</td><td>'+hits(s)+'</td></tr>'}).join('')).join('');
+}
+function profile(){
+ const p=d.profiles[$('angle').selectedIndex];plot('profile',[p.truth,p.G2,p.hybrid,p.dense_linear],['#132d37','#c64525','#4766c0','#007560']);
+ $('cal').innerHTML=[0,60,90].map(a=>{const s=cal(a);return '<tr><td>'+a+'°</td><td>'+pct(mean(s,'r2'))+'</td><td>'+mean(s,'gain').toFixed(3)+'</td><td>'+mean(s,'normal_deg').toFixed(2)+'°</td><td>'+hits(s)+'</td></tr>'}).join('')
+}
+function real(){$('real').innerHTML=d[$('collection').value].map(o=>'<tr><td>'+o.object.replace('PNG','')+'</td><td>'+Number(o.flat_deg).toFixed(2)+'°</td><td class='+(+o.normal_deg<+o.flat_deg?'green':'red')+'>'+Number(o.normal_deg).toFixed(2)+'°</td><td>'+o.status.replace('_',' ')+'</td></tr>').join('')}
+$('group').onchange=$('dots').onchange=$('row').oninput=draw;$('angle').onchange=profile;$('collection').onchange=real;draw();profile();real();
+</script>

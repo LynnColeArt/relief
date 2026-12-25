@@ -45,6 +45,8 @@ pub fn build(b: *std.Build) void {
 
     for ([_]struct { name: []const u8, path: []const u8, description: []const u8 }{
         .{ .name = "reconstruct", .path = "bench/reconstruction/recover.zig", .description = "Compare recovery from normals and calibrated intensities" },
+        .{ .name = "dense", .path = "examples/dense.zig", .description = "Reconstruct from request.json into results.json" },
+        .{ .name = "dense-bench", .path = "bench/reconstruction/timing.zig", .description = "Measure bounded dense reconstruction passes" },
         .{ .name = "patches", .path = "bench/reconstruction/patches.zig", .description = "Compare G3 local quadratics with G2 on paired exposures" },
         .{ .name = "recover-cut", .path = "examples/recover_cut.zig", .description = "Compare the two G2 solvers on the cut G1 fixture" },
         .{ .name = "geometry", .path = "examples/geometry.zig", .description = "Explore normals and graph cuts on a signed surface" },
@@ -61,6 +63,14 @@ pub fn build(b: *std.Build) void {
             }),
         });
         const run = b.addRunArtifact(exe);
+        if (std.mem.eql(u8, tool.name, "dense-bench")) {
+            if (b.args) |args| run.addArgs(args);
+        }
+        if (std.mem.eql(u8, tool.name, "dense")) {
+            const install = b.addInstallArtifact(exe, .{});
+            b.step("install-dense", "Install the headless estimator").dependOn(&install.step);
+            if (b.args) |args| run.addArgs(args);
+        }
         run.setCwd(b.path("."));
         run.stdio = .inherit;
         b.step(tool.name, tool.description).dependOn(&run.step);

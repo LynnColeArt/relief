@@ -3,7 +3,7 @@
 Relief is a Zig library for visualizing depth and a research project in
 training-free surface reconstruction. On main, the Zig API colorizes depth, computes
 orthographic normals, integrates measured normals and reconstructs
-small height variations from calibrated diffuse intensities. The [recoverability atlas](docs/recoverability-atlas.md) measures
+relief from calibrated diffuse intensities and optional sparse anchors. The [recoverability atlas](docs/recoverability-atlas.md) measures
 which signed surface details survive a simulated single exposure.
 
 ![A sunset sailboat, its Inlet depth map and grayscale depth map](docs/sailboat.png)
@@ -14,6 +14,19 @@ The mast, sails and rigging have their own depth. Inlet maps near to red
 and far to blue. Grayscale runs from black to white.
 
 ## Reconstruction on main
+
+The [G4–G8 report](docs/dense.md) covers dense nonlinear fitting,
+sparse depth refinement, blind hypotheses, pinhole geometry,
+[real captures](docs/captures.md) and full-resolution timings. These
+are experimental APIs. The release tag predates the reconstruction engine.
+
+```sh
+zig build dense -Doptimize=ReleaseFast -- examples/observation.json result.json
+```
+
+![Transverse recovery with and without independent depth anchors](docs/dense.png)
+
+### Linear baselines
 
 `@import("relief").reconstruction` exposes weighted normal integration
 and a linearized calibrated image solver. Both use caller-owned scratch

@@ -7,6 +7,7 @@ const operators = @import("geometry/operators.zig");
 const gauge = @import("geometry/gauge.zig");
 
 pub const Camera = camera.Camera;
+pub const perspective = @import("geometry/pinhole.zig");
 pub const Normal = camera.Normal;
 pub const Slope = camera.Slope;
 pub const Domain = domain.Domain;
@@ -89,5 +90,6 @@ pub fn normalsInto(cam: Camera, dom: Domain, z: Height, out: Normals) !usize {
 }
 
 test {
+    _ = perspective;
     _ = @import("geometry/tests.zig");
 }

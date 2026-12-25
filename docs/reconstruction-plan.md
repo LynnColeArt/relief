@@ -2,7 +2,9 @@
 
 **Status** — [G1 geometry](geometry.md), [G2 integration and linear
 reconstruction](recovery.md) and [G3 local quadratic alternatives](patches.md)
-are implemented on main. G4 dense nonlinear fitting is next. The G0
+are implemented on main. [G4 through G8](dense.md) have experimental
+implementations and measured results. The blind sign, physical resolution
+and production performance claims remain unvalidated. The G0
 benchmark covers periodic surfaces through [Atlas VII](signed.md).
 Broader G0 fixtures and general image-to-depth inference remain open.
 
@@ -73,9 +75,10 @@ synthetic generation and the benchmark scorer.
 | `src/geometry/operators.zig` | Differences, curvature and exact transpose products |
 | `src/solver/pcg.zig` | Projected preconditioned conjugate gradients with explicit workspace |
 | `src/solver/integrate.zig` | Weighted normal integration and linear directional inversion |
-| `src/solver/patch.zig` | Small local least-squares problems, rank and candidate selection |
-| `src/solver/photometric.zig` | Image prediction, linearized forward and transpose actions |
-| `src/solver/gauss_newton.zig` | Damping, step acceptance, stopping and numerical diagnostics |
+| `src/solver/patches.zig` | Small local least-squares problems, rank and candidate selection |
+| `src/solver/dense.zig` | Image prediction, linearized forward and transpose actions |
+| `src/solver/hypotheses.zig` | Alternative starts, light bank, sign ambiguity and nuisance projection |
+| `src/geometry/pinhole.zig` | Log depth, normalized rays and anchor conversion |
 | `src/reconstruction.zig` | Typed inputs, settings, workspace queries and result views |
 | `bench/reconstruction/` | Independent fixtures, method adapters, metrics and reports |
 

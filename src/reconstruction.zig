@@ -4,6 +4,8 @@ pub const MeasuredNormals = solver.MeasuredNormals;
 pub const Anchors = solver.Anchors;
 pub const Image = solver.Image;
 pub const patches = @import("solver/patches.zig");
+pub const dense = @import("solver/dense.zig");
+pub const hypotheses = @import("solver/hypotheses.zig");
 pub const Problem = solver.Problem;
 pub const Stencil = solver.Stencil;
 pub const Options = solver.Options;
@@ -16,4 +18,6 @@ pub const linearInto = solver.linearInto;
 test {
     _ = @import("solver/tests.zig");
     _ = patches;
+    _ = dense;
+    _ = hypotheses;
 }

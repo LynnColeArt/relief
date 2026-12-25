@@ -1,0 +1,18 @@
+256x256 bytes=10092544 hash=8a94c1325337b5ec accepted=1 pcg=3 applications=4 status=iteration_limit rmse=0.006913
+generate median=1.068 p95=1.180 ms
+estimate median=116.252 p95=125.764 ms
+score median=1.032 p95=1.099 ms
+color median=0.085 p95=0.124 ms
+write median=0.037 p95=0.048 ms
+1920x1080 bytes=319334400 hash=a68e9a8e6f04dae1 accepted=1 pcg=3 applications=4 status=iteration_limit rmse=0.006913
+generate median=36.356 p95=39.523 ms
+estimate median=3796.098 p95=3850.718 ms
+score median=36.962 p95=38.210 ms
+color median=3.161 p95=3.983 ms
+write median=1.117 p95=1.223 ms
+3840x2160 bytes=1277337600 hash=a0ba1b47ecee00f1 accepted=1 pcg=3 applications=4 status=iteration_limit rmse=0.006913
+generate median=146.804 p95=151.084 ms
+estimate median=15598.866 p95=15964.719 ms
+score median=148.386 p95=149.813 ms
+color median=10.062 p95=12.607 ms
+write median=4.222 p95=15.145 ms

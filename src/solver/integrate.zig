@@ -86,10 +86,10 @@ const Response = struct {
 
 // The first tap is always the measurement site. The two axis rows
 // intersect only there, so the image diagonal needs one cross term.
-const Derivative = struct {
+pub const Derivative = struct {
     ids: [4]usize,
     c: [4]f64,
-    fn init(dom: g.Domain, i: usize, axis: g.Axis, edge: [2]usize, scale: f64, scheme: Stencil) Derivative {
+    pub fn init(dom: g.Domain, i: usize, axis: g.Axis, edge: [2]usize, scale: f64, scheme: Stencil) Derivative {
         if (scheme == .forward) {
             const d = if (edge[0] == i) scale else -scale;
             return .{ .ids = .{ i, if (edge[0] == i) edge[1] else edge[0], i, i }, .c = .{ -d, d, 0, 0 } };
@@ -99,20 +99,20 @@ const Derivative = struct {
         const prev = if ((i / step) % len == 0) i + (len - 1) * step else i - step;
         return .{ .ids = .{ i, prev, edge[1], dom.next(edge[1], axis).? }, .c = .{ -scale / 2, -scale / 3, scale, -scale / 6 } };
     }
-    fn value(self: Derivative, z: []const f64) f64 {
+    pub fn value(self: Derivative, z: []const f64) f64 {
         const center = z[self.ids[0]];
         var sum = self.c[1] * (z[self.ids[1]] - center);
         if (self.c[2] != 0) sum += self.c[2] * (z[self.ids[2]] - center) + self.c[3] * (z[self.ids[3]] - center);
         return sum;
     }
-    fn scatter(self: Derivative, v: f64, out: []f64) void {
+    pub fn scatter(self: Derivative, v: f64, out: []f64) void {
         out[self.ids[0]] += self.c[0] * v;
         out[self.ids[1]] += self.c[1] * v;
         if (self.c[2] != 0) inline for (2..4) |j| {
             out[self.ids[j]] += self.c[j] * v;
         };
     }
-    fn diagonal(self: Derivative, w: f64, diag: []f64) void {
+    pub fn diagonal(self: Derivative, w: f64, diag: []f64) void {
         for (self.ids, self.c) |j, c| diag[j] += w * c * c;
     }
 };
@@ -228,11 +228,11 @@ const System = struct {
     }
 };
 
-fn penalty(op: g.Operator, multiplier: f64, z: []const f64, out: []f64) void {
+pub fn penalty(op: g.Operator, multiplier: f64, z: []const f64, out: []f64) void {
     var it = op.iterator();
     while (it.next()) |r| r.scatter(multiplier * r.value(z), out);
 }
-fn penaltyDiagonal(op: g.Operator, multiplier: f64, diag: []f64) void {
+pub fn penaltyDiagonal(op: g.Operator, multiplier: f64, diag: []f64) void {
     var it = op.iterator();
     while (it.next()) |r| {
         const scale = multiplier * r.scale * r.scale;
