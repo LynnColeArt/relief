@@ -1,8 +1,8 @@
 # relief
 
 Relief is a Zig library for visualizing depth and a research project in
-training-free surface reconstruction. The current API colorizes an existing
-depth field. The [recoverability atlas](docs/recoverability-atlas.md) measures
+training-free surface reconstruction. On main, the Zig API colorizes depth, computes
+orthographic normals and operates on masked height fields. The [recoverability atlas](docs/recoverability-atlas.md) measures
 which signed surface details survive a simulated single exposure.
 
 ![A sunset sailboat, its Inlet depth map and grayscale depth map](docs/sailboat.png)
@@ -11,6 +11,19 @@ The example generates a lake scene and its depth together. The sun and
 reflections change the illustration without adding bumps to the water.
 The mast, sails and rigging have their own depth. Inlet maps near to red
 and far to blue. Grayscale runs from black to white.
+
+## Geometry on main
+
+`@import("relief").geometry` provides camera-facing normals, graph cuts,
+matrix-free derivatives and component-wise height projection. These
+primitives take known geometry. General image-to-depth inference remains
+research work. The published 0.1.0 package predates this module.
+
+Run `zig build geometry` and open `zig-out/geometry.html` offline. Toggle
+the cut to see how crossing a depth discontinuity changes the lighting.
+See [G1 geometry](docs/geometry.md) for the API, conventions and tests.
+
+![A three-wave height field with a hole, its normals and a relit view](docs/geometry.png)
 
 ## Use Relief 0.1.0
 

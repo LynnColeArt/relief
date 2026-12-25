@@ -44,6 +44,7 @@ pub fn build(b: *std.Build) void {
     }
 
     for ([_]struct { name: []const u8, path: []const u8, description: []const u8 }{
+        .{ .name = "geometry", .path = "examples/geometry.zig", .description = "Explore normals and graph cuts on a signed surface" },
         .{ .name = "preview", .path = "examples/preview.zig", .description = "Render the sailboat and depth previews under zig-out" },
         .{ .name = "bench", .path = "bench/color.zig", .description = "Benchmark colorization and fitting (use -Doptimize=ReleaseFast)" },
     }) |tool| {

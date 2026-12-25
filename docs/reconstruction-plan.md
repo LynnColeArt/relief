@@ -1,10 +1,9 @@
 # Implementation plan for geometric reconstruction
 
-**Status** — G0 is underway. The [recoverability atlas](recoverability-atlas.md)
-implements the periodic single-mode sweep, controls, scoring and replay.
-The [2D extension](crossed-waves.md) measures paired wave mixtures.
-The broader suite and general reconstruction API remain planned.
-The following roadmap includes both current and future work.
+**Status** — [G1 geometry](geometry.md) is implemented on main and
+passes the geometry gate. G2 normal integration and the linear baseline
+are next. The G0 benchmark covers periodic surfaces through [Atlas VII](signed.md).
+Broader G0 fixtures and general image-to-depth inference remain open.
 
 **First scientific deliverable.** Given a single linear exposure of a diffuse
 surface, recover a signed height field without access to its frequency or

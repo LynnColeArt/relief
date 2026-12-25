@@ -1,0 +1,70 @@
+<title>Relief · Orthographic geometry</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ef;color:#122f36;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1320px;padding:26px 36px;margin:auto}
+header,section,footer,.bar{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+header{border-bottom:1px solid #bbcfc8;padding-bottom:16px}
+header b{display:flex;align-items:center;gap:12px;font-size:17px;letter-spacing:.18em}
+small,header span{font:600 12px monospace;text-transform:uppercase;letter-spacing:.1em}
+h1{font:normal clamp(34px,5vw,58px)/1.1 Georgia;letter-spacing:-.04em;margin:22px 0 8px}
+p{color:#486169;margin:8px 0 20px;max-width:90ch}
+section{background:#103d3b;color:white;border-radius:12px;padding:17px 23px}
+label{display:flex;gap:12px;align-items:center;flex:1;font-size:14px}
+label:first-child{flex:none}input{accent-color:#93edcd;min-width:0;flex:1}
+input[type=checkbox]{width:20px;height:20px;flex:none}
+output{color:#a1f5d5;font:18px monospace;min-width:52px}
+article{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:18px 0}
+figure{background:white;border-radius:15px;border:1px solid #cedad5;margin:0;padding:14px}
+figcaption{display:flex;align-items:center;gap:12px;margin:0 0 12px;font-weight:650}
+small{color:#00715c}canvas{width:100%;display:block;border-radius:7px;background:#142b36}
+figure p{font-size:13px;margin:10px 0 0}
+footer{border-block:1px solid #bbcfc8;padding:14px 0;color:#486169;font-size:14px}
+footer b{font:24px Georgia;color:#122f36;margin-right:6px}
+#note{max-width:none;font-size:14px}
+@media(max-width:820px){main{padding:18px}article{grid-template-columns:1fr}label{flex-basis:100%}section{gap:12px}header span{font-size:10px}footer{display:grid;grid-template-columns:1fr 1fr}}
+</style>
+<main>
+<header><b><svg width="35" height="24" viewBox="0 0 35 24" fill="none" stroke="#006958" stroke-width="2"><path d="M1 12L12 3L23 11L29 6L34 10M1 17L12 8L23 16L29 11L34 15M1 22L12 13L23 21L29 16L34 20"/></svg> RELIEF</b><span>Geometry &nbsp; / &nbsp; G1</span></header>
+<h1>Where should a surface end?</h1>
+<p>Three overlapping waves cross a depth step. Toggle the cut to see how a single boundary changes the normals and the light. The circular hole has no surface samples.</p>
+<section>
+<label><input type="checkbox" id="cut" checked>Respect the cut</label>
+<label>Azimuth <input type="range" id="angle" min="0" max="360" value="215"><output id="az"></output></label>
+<label>Elevation <input type="range" id="tilt" min="1" max="90" value="27"><output id="el"></output></label>
+</section>
+<article>
+<figure><figcaption><small>01</small> Known depth</figcaption><canvas aria-label="Synthetic depth"></canvas><p>Warm is near, blue is far. Each side carries the same waves at a different depth offset.</p></figure>
+<figure><figcaption><small>02</small> Camera-facing normals</figcaption><canvas aria-label="Encoded normals"></canvas><p>Red and green encode the right and down components. Blue points toward the camera.</p></figure>
+<figure><figcaption><small>03</small> Relit surface</figcaption><canvas aria-label="Shaded geometry"></canvas><p>Move the light to compare ridges and valleys under diffuse shading.</p></figure>
+</article>
+<footer></footer><p id="note"></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const unpack=hex=>Uint8Array.from(hex.match(/../g),s=>parseInt(s,16));
+const heights=unpack(depth),colors=cases.map(c=>unpack(c.rgb));
+const ctx=Array.from(document.querySelectorAll('canvas'),c=>{c.width=c.height=side;return c.getContext('2d')});
+const frames=ctx.map(c=>c.createImageData(side,side));
+const stops=[[125,39,53],[237,114,73],[255,225,153],[139,211,203],[53,133,167],[34,49,99]];
+function draw(){
+ const id=+$('cut').checked,c=cases[id],rgb=colors[id];
+ const a=$('angle').value*Math.PI/180,t=$('tilt').value*Math.PI/180;
+ $('az').textContent=$('angle').value+'°';$('el').textContent=$('tilt').value+'°';
+ const lx=Math.cos(a)*Math.cos(t),ly=Math.sin(a)*Math.cos(t),lz=Math.sin(t);
+ for(let i=0;i<heights.length;i++){
+   const r=rgb[3*i],g=rgb[3*i+1],b=rgb[3*i+2];
+   const dot=((r/127.5-1)*lx+(g/127.5-1)*ly+(b/127.5-1)*lz);
+   const h=Math.max(0,dot)**.76;
+   const j=i*4,u=heights[i]*5/255,k=Math.min(4,Math.floor(u));
+   for(let ch=0;ch<3;ch++)frames[0].data[j+ch]=stops[k][ch]+(u-k)*(stops[k+1][ch]-stops[k][ch]);
+   frames[0].data[j+3]=heights[i]?255:0;
+   frames[1].data.set([r,g,b,b?255:0],j);
+   frames[2].data.set([27+233*h,47+201*h,61+153*h,b?255:0],j);
+ }
+ ctx.forEach((c,i)=>c.putImageData(frames[i],0,0));
+ document.querySelector('footer').innerHTML=[['surface components',c.parts],['valid normals',c.valid],['gradient edges',c.edges],['curvature rows',c.curvature]].map(([name,v])=>'<div><b>'+v.toLocaleString('en-US')+'</b>'+name+'</div>').join('');
+ $('note').textContent=id?'The cut removes '+(cases[0].edges-c.edges)+' edges. Changing the height offset on either side leaves its normals unchanged.':'The two sheets are joined. The derivative crosses the depth step and produces an artificial steep slope along the seam.';
+}
+for(const el of document.querySelectorAll('input'))el.oninput=draw;
+draw();
+</script>
