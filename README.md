@@ -12,6 +12,28 @@ reflections change the illustration without adding bumps to the water.
 The mast, sails and rigging have their own depth. Inlet maps near to red
 and far to blue. Grayscale runs from black to white.
 
+## Use Relief 0.1.0
+
+Unpack the source archive and run `zig build test` with Zig 0.16.0.
+To use Relief in another project, place the extracted directory at
+`vendor/relief` inside that project. Add the following entry under
+`.dependencies` in its `build.zig.zon`.
+
+```zig
+.relief = .{ .path = "vendor/relief" },
+```
+
+In your build function, add the module to the consuming compile step.
+Here `exe` is the executable, and `target` and `optimize` are its build options.
+
+```zig
+const relief = b.dependency("relief", .{ .target = target, .optimize = optimize });
+exe.root_module.addImport("relief", relief.module("relief"));
+```
+
+See the [release notes](docs/release-0.1.0.md) for research tools,
+experimental results and limitations.
+
 ## Run the preview
 
 With Zig 0.16.0 in the repository root, run

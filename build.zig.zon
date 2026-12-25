@@ -1,6 +1,6 @@
 .{
     .name = .relief,
-    .version = "0.1.0-dev",
+    .version = "0.1.0",
     .fingerprint = 0x2c5716cf5559c857,
     .minimum_zig_version = "0.16.0",
     .paths = .{ ".gitattributes", "build.zig", "build.zig.zon", "src", "bench", "examples", "experiments", "README.md", "docs" },
