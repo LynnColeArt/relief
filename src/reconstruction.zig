@@ -1,0 +1,17 @@
+//! Calibrated, orthographic least-squares reconstruction.
+const solver = @import("solver/integrate.zig");
+pub const MeasuredNormals = solver.MeasuredNormals;
+pub const Anchors = solver.Anchors;
+pub const Image = solver.Image;
+pub const Problem = solver.Problem;
+pub const Stencil = solver.Stencil;
+pub const Options = solver.Options;
+pub const Summary = solver.Summary;
+pub const Requirements = solver.Requirements;
+pub const workspaceRequirements = solver.workspaceRequirements;
+pub const solveInto = solver.solveInto;
+pub const integrateInto = solver.integrateInto;
+pub const linearInto = solver.linearInto;
+test {
+    _ = @import("solver/tests.zig");
+}

@@ -7,11 +7,15 @@ pub const Axis = enum { x, y };
 pub const Domain = struct {
     width: usize,
     height: usize,
+    /// Full rectangular torus for controlled periodic experiments.
+    periodic: bool = false,
     support: ?Mask = null,
     right: ?Mask = null,
     down: ?Mask = null,
 
     pub fn validate(self: Domain) !usize {
+        if (self.periodic and (self.width < 3 or self.height < 3 or
+            self.support != null or self.right != null or self.down != null)) return error.InvalidPeriodicDomain;
         const n = try std.math.mul(usize, self.width, self.height);
         for ([_]?Mask{ self.support, self.right, self.down }) |maybe| if (maybe) |v| try self.checkShape(v);
         return n;
@@ -39,6 +43,10 @@ pub const Domain = struct {
 
     /// Both endpoints must be supported. Permissions are stored at the origin.
     pub fn next(self: Domain, i: usize, axis: Axis) ?usize {
+        if (self.periodic) return switch (axis) {
+            .x => if (i % self.width == self.width - 1) i - (self.width - 1) else i + 1,
+            .y => if (i >= self.width * (self.height - 1)) i % self.width else i + self.width,
+        };
         if (!self.contains(i)) return null;
         const j = switch (axis) {
             .x => if (i % self.width + 1 < self.width and self.allows(self.right, i)) i + 1 else return null,

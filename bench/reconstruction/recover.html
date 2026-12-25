@@ -1,0 +1,136 @@
+<title>Relief · From normals and light</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ef;color:#122f36;font:15px/1.5 system-ui,sans-serif}
+main{max-width:1330px;padding:24px 34px;margin:auto}header,.row,figcaption{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #bdcec8;padding-bottom:14px}
+header b{display:flex;gap:12px;align-items:center;letter-spacing:.16em;font-size:18px}
+small,label,header span{color:#46616a;letter-spacing:.09em;font:600 12px monospace;text-transform:uppercase}
+h1{font:normal clamp(34px,5vw,57px)/1.1 Georgia;letter-spacing:-.04em;margin:21px 0 9px}
+h2{margin:0;font-size:19px}p{color:#46616a;margin:6px 0 16px}
+.controls,.fields,.split{display:grid;gap:15px;margin:16px 0}
+.controls{grid-template-columns:1.5fr 1fr 1fr 1fr;align-items:end}
+select,input{display:block;width:100%;accent-color:#00735c;margin:7px 0 0}
+select{border:1px solid #b4cac4;background:white;border-radius:7px;padding:9px;color:#14343d;font-size:14px}
+input{height:37px}.fields{grid-template-columns:repeat(4,1fr)}
+figure,section{background:white;margin:0;border-radius:14px;border:1px solid #cedad5;min-width:0;padding:15px}
+figcaption{font-weight:650;margin-bottom:11px}canvas{display:block;width:100%;border-radius:6px}
+figure p,section p{font-size:13px;margin:10px 0 0}
+.split{grid-template-columns:1.15fr 1fr}
+svg{display:block;width:100%;overflow:visible}
+header svg{width:35px}
+#results{color:white;background:#103d3b;border-radius:10px;padding:13px 19px}
+#results b{color:#abf9d9;font:25px Georgia;margin-left:9px}#results small{color:#d9ede7}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums;margin-top:10px}
+td,th{border-bottom:1px solid #d6e2de;text-align:right;padding:6px}
+td:first-child,th:first-child{text-align:left}
+tr.live{background:#e5f4ef;color:#005747;font-weight:600}
+#key span{font-weight:600;white-space:nowrap}#key{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0;font-size:13px}
+details{max-width:960px}summary{font-weight:bold;cursor:pointer}
+@media(max-width:980px){.controls,.fields{grid-template-columns:1fr 1fr}.split{grid-template-columns:1fr}}
+@media(max-width:570px){main{padding:14px 9px}.fields,.controls{gap:6px}figure,section{padding:9px}figure p,small,label,header span,table{font-size:11px}td,th{padding:5px 2px}figcaption{font-size:13px}#results{font-size:13px;padding:12px}#results b{font-size:20px}select{font-size:12px;padding:8px 2px}h2{font-size:16px}}
+</style>
+<main>
+<header><b><svg viewBox="0 0 35 24" fill="none" stroke="#006958" stroke-width="2"><path d="M1 12L12 3L23 11L29 6L34 10M1 17L12 8L23 16L29 11L34 15M1 22L12 13L23 21L29 16L34 20"/></svg>RELIEF</b><span>Reconstruction &nbsp; / &nbsp; G2</span></header>
+<h1>How much shape survives?</h1>
+<p>One surface, two measurements. Compare full surface normals with a single calibrated grayscale image. Rotate the light to see which details disappear.</p>
+<div class="controls">
+<label>Surface<select id="scene"><option value="relief_tile">Three waves · G1 amplitudes</option><option value="shallow">Three waves · shallow</option><option value="long">16 px period</option><option value="medium">8 px period</option><option value="short">4 px period</option><option value="fine">2.67 px period</option><option value="paint">Flat painted twin</option><option value="flat">Flat uniform sheet</option></select></label>
+<label>Light azimuth<select id="angle"><option value="0">0°</option><option value="30">30°</option><option value="60">60°</option><option value="85">85°</option><option value="90" selected>90° · transverse</option><option value="-1">Frontal light</option></select></label>
+<label>Derivative<select id="stencil"><option value="cubic_">Cubic · four taps</option><option value="">Forward · two taps</option></select></label>
+<label>Profile row <output id="which"></output><input type="range" id="line" min="0" max="31" value="14"></label>
+</div>
+<div class="row" id="results"></div>
+<div class="fields">
+<figure><figcaption>True surface<small>Height</small></figcaption><canvas></canvas><p>Warm is near. Blue is far.</p></figure>
+<figure><figcaption>One exposure<small>Light</small></figcaption><canvas></canvas><p>Linear intensity, stretched for display.</p></figure>
+<figure><figcaption>From normals<small>Height</small></figcaption><canvas></canvas><p id="normalnote"></p></figure>
+<figure><figcaption>From intensity<small>Height</small></figcaption><canvas></canvas><p id="imagenote"></p></figure>
+</div>
+<div class="split">
+<section><div class="row"><h2>Signed height across one row</h2><small>First phase</small></div>
+<div id="key"><span style="color:#1a3642">━ Truth</span><span style="color:#007b65">┄ Normals</span><span style="color:#cc501f">━ Intensity</span></div>
+<svg viewBox="0 0 550 220" id="chart" role="img" aria-label="Comparison of signed height profiles"></svg>
+<p id="hint"></p></section>
+<section><div class="row"><h2>Recovery across phases</h2><small>12 trials</small></div><table id="table"></table>
+<p>R² scores the full height field after removing the constant offset. Negative means worse than flat. A hit checks only the true primary frequency, with amplitude within 20% and phase within 15°. Other waves can still be wrong.</p></section>
+</div>
+<section id="harmonics" style="margin:14px 0">
+<div class="row"><h2>Is the solver inventing a wave?</h2><small>First phase · Fourier amplitudes</small></div>
+<table id="modes"></table>
+<p>The true waves at (4, 0) and (−6, 1) can interact in the shading at their sum (−2, 1). This last frequency is absent from the geometry. Try 60° with the larger waves, then switch to the shallow surface.</p>
+</section>
+<details open><summary>What the solver knows</summary>
+<p>Each 32 × 32 tile wraps at its edges. Both solvers know the pixel pitch. Normal integration uses the analytic camera-facing normal at each sample. The image solver receives the full nonlinear diffuse exposure, uniform albedo 0.6 and the light direction. It linearizes shading at a flat surface. Both use noiseless point samples. No frequency, phase or height is supplied.</p>
+<p>The round trip uses normals generated by the same forward stencil as the inverse. It tests the algebra. The other normal estimates use independently differentiated surfaces. Embossing uses one fixed scale derived from a separate 16-pixel wave. The painted twin reproduces the 8-pixel exposure with varying albedo on a flat sheet.</p>
+<p>The three height maps share a symmetric scale across the current comparison. RMSE is in pixel pitches. Flat controls have no height variance or dominant wave. With frontal light the image solver abstains and returns its reference plane. A transverse wave can still go undetected under oblique light without triggering abstention.</p>
+</details>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const canvases=[...document.querySelectorAll('canvas')];
+const fmt=x=>x==null?'—':Math.abs(x)<1e-10?'0':x.toFixed(5);
+const pct=x=>x==null?'—':(x*100).toFixed(2)+'%';
+const labels={matched:'G1 round trip',normals:'Normals · forward',cubic_normals:'Normals · cubic',intensity:'Light · forward',cubic_intensity:'Light · cubic',emboss:'Emboss',flat:'Flat'};
+function paint(canvas,data,radius,gray,row){
+ canvas.width=canvas.height=384;
+ const ctx=canvas.getContext('2d'),temp=document.createElement('canvas');
+ temp.width=temp.height=side;
+ const small=temp.getContext('2d'),im=small.createImageData(side,side);
+ const lo=Math.min(...data),hi=Math.max(...data);
+ const stops=gray?[[20,26,30],[242,243,240]]:[[143,46,46],[244,137,71],[248,239,205],[72,170,177],[25,49,101]];
+ data.forEach((v,i)=>{
+  const u=(gray?(lo===hi ? .5 :(v-lo)/(hi-lo)):.5+.5*v/radius)*(stops.length-1),j=Math.min(stops.length-2,Math.max(0,Math.floor(u)));
+  for(let k=0;k<3;k++)im.data[4*i+k]=stops[j][k]+(u-j)*(stops[j+1][k]-stops[j][k]);
+  im.data[4*i+3]=255;
+ });
+ small.putImageData(im,0,0);
+ ctx.drawImage(temp,0,0,384,384);
+ ctx.strokeStyle='#153648';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,12*row+6);ctx.lineTo(384,12*row+6);ctx.stroke();
+ ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.setLineDash([6,5]);ctx.stroke();
+}
+function amplitude(z,x,y){
+ let re=0,im=0;
+ for(let i=0;i<z.length;i++){
+  const a=2*Math.PI*(x*(i%side)+y*Math.floor(i/side))/side;
+  re+=z[i]*Math.cos(a);im+=z[i]*Math.sin(a);
+ }
+ return 2*Math.hypot(re,im)/z.length;
+}
+function draw(){
+ const a=samples.find(v=>v.scene===$('scene').value&&v.angle===+$('angle').value),row=+$('line').value;
+ const nk=$('stencil').value+'normals',ik=$('stencil').value+'intensity',truth=a.truth,n=a.fields[nk],y=a.fields[ik];
+ const stats={};
+ for(const [name,trials] of Object.entries(a.stats)){
+  const avg=k=>trials[0].score[k]===null?null:trials.reduce((s,t)=>s+t.score[k],0)/trials.length;
+  stats[name]={rmse:avg('rmse'),energy:avg('energy'),hits:trials[0].score.hit===null?'—':trials.filter(t=>t.score.hit).length+'/12',skip:trials.filter(t=>t.abstained).length};
+ }
+ $('harmonics').hidden=!['shallow','relief_tile'].includes(a.scene);
+ $('modes').innerHTML='<tr><th>Cycles per tile</th><th>Truth</th><th>Normals</th><th>Intensity</th></tr>'+[[4,0],[1,3],[-6,1],[-2,1]].map(([x,y])=>'<tr class="'+(x===-2?'live':'')+'"><td>('+x+', '+y+')</td>'+[truth,n,a.fields[ik]].map((z,i)=>'<td>'+(i===2&&stats[ik].skip?'—':fmt(amplitude(z,x,y)))+'</td>').join('')+'</tr>').join('');
+ const flat=stats[nk].energy===null;
+ const score=k=>stats[k].skip?'Abstained':flat?fmt(stats[k].rmse):pct(stats[k].energy);
+ $('which').textContent=row+' / 31';
+ $('results').innerHTML='<small>'+(flat?'Mean height RMSE':'Mean explained height variance')+'</small><span>From normals <b>'+score(nk)+'</b></span><span>From intensity <b>'+score(ik)+'</b></span>';
+ const radius=Math.max(.001,...[...truth,...n,...y].map(Math.abs));
+ [truth,a.image,n,y].forEach((v,i)=>paint(canvases[i],v,radius,i===1,row));
+ $('normalnote').textContent='Mean RMSE '+fmt(stats[nk].rmse);
+ $('imagenote').textContent=stats[ik].skip?'No linear response · reference shown':'Mean RMSE '+fmt(stats[ik].rmse);
+ $('table').innerHTML='<tr><th>Method</th><th>R²</th><th>RMSE</th><th>Hits</th></tr>'+Object.entries(labels).map(([k,text])=>{
+  const v=stats[k];return '<tr class="'+([nk,ik].includes(k)?'live':'')+'"><td>'+text+'</td>'+(v.skip?'<td colspan="3">Abstained '+v.skip+'/12</td>':'<td>'+pct(v.energy)+'</td><td>'+fmt(v.rmse)+'</td><td>'+v.hits+'</td>')+'</tr>';
+ }).join('');
+ const X=i=>52+480*i/31,Y=v=>100-89*v/radius;
+ let svg='';
+ for(const m of [-1,-.5,0,.5,1]){
+  const v=m*radius;
+  svg+='<path d="M52 '+Y(v)+'H532" stroke="'+(m?'#dee5e3':'#89a6a4')+'"/><text x="45" y="'+(Y(v)+4)+'" text-anchor="end" fill="#42606a" font-size="11">'+v.toFixed(3)+'</text>';
+ }
+ for(const i of [0,8,16,24,31])svg+='<text x="'+X(i)+'" y="211" text-anchor="middle" fill="#42606a" font-size="11">'+i+'</text>';
+ [truth,n,y].forEach((z,i)=>{
+  const points=z.slice(side*row,side*(row+1)).map((v,j)=>X(j)+','+Y(v)).join(' ');
+  svg+='<polyline fill="none" stroke="'+['#1a3642','#00a880','#cc501f'][i]+'" stroke-width="'+[4,3,2.5][i]+'" stroke-dasharray="'+(i===1?'6 4':'none')+'" points="'+points+'"/>';
+ });
+ $('chart').innerHTML=svg;
+ $('hint').textContent=a.scene==='paint'?'The flat sheet and the 8-pixel wave yield the same image. The normals tell them apart.':a.angle===-1?'Frontal lighting at a flat reference gives no first-order slope signal.':a.scene==='relief_tile'&&a.angle===60?'Inspect (−2, 1) below. The primary can pass while a false wave dominates the surface.':a.angle===90?'This light is perpendicular to the main wave vector. Its linear response vanishes.':'The lines compare heights in pixel pitches. The horizontal axis is the column index.';
+}
+for(const e of document.querySelectorAll('select,input'))e.oninput=draw;
+draw();
+</script>

@@ -44,6 +44,8 @@ pub fn build(b: *std.Build) void {
     }
 
     for ([_]struct { name: []const u8, path: []const u8, description: []const u8 }{
+        .{ .name = "reconstruct", .path = "bench/reconstruction/recover.zig", .description = "Compare recovery from normals and calibrated intensities" },
+        .{ .name = "recover-cut", .path = "examples/recover_cut.zig", .description = "Compare the two G2 solvers on the cut G1 fixture" },
         .{ .name = "geometry", .path = "examples/geometry.zig", .description = "Explore normals and graph cuts on a signed surface" },
         .{ .name = "preview", .path = "examples/preview.zig", .description = "Render the sailboat and depth previews under zig-out" },
         .{ .name = "bench", .path = "bench/color.zig", .description = "Benchmark colorization and fitting (use -Doptimize=ReleaseFast)" },

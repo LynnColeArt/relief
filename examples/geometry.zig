@@ -14,10 +14,10 @@ fn coord(i: usize) f64 {
 fn plane(comptime T: type, data: anytype) T {
     return .{ .data = data, .width = side, .height = side, .stride = side };
 }
-fn sheet(x: f64, y: f64) bool {
+pub fn sheet(x: f64, y: f64) bool {
     return x > 0.56 + 0.12 * @sin(5 * y + 0.6) - 0.14 * (y - 0.5);
 }
-fn wave(x: f64, y: f64) f64 {
+pub fn wave(x: f64, y: f64) f64 {
     const tau = 2 * std.math.pi;
     return 0.36 * @cos(tau * 4 * x + 0.72) + 0.19 * @cos(tau * (x + 3 * y) + 0.1) + 0.11 * @cos(tau * (-6 * x + y) + 1.3);
 }

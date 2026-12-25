@@ -33,7 +33,7 @@ pub const Row = struct {
         };
     }
 
-    fn scatter(r: Row, v: f64, z: []f64) void {
+    pub fn scatter(r: Row, v: f64, z: []f64) void {
         const a, const b, const c, const d = r.indices;
         const s = r.scale * v;
         switch (r.term) {

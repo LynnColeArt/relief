@@ -17,6 +17,7 @@ pub const Row = operators.Row;
 pub const Term = operators.Term;
 pub const Kind = operators.Kind;
 pub const Gauge = gauge.Gauge;
+pub const integrateInto = @import("solver/integrate.zig").integrateInto;
 pub const Component = gauge.Component;
 pub const absent = gauge.absent;
 
