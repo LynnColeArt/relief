@@ -225,6 +225,10 @@ single calibrated tile can tell us when to trust its tallest recovered wave.
 Run `zig build confidence -Doptimize=ReleaseFast -- --seed 46` for the
 interactive maps, reliability diagrams and coverage curves.
 
+[Atlas VI · Competing hypotheses](docs/competing.md) compares alternate
+wave configurations on the same tiles and tracks corrected, withheld and
+newly introduced errors. Append `--compete` to the Atlas V command.
+
 - [Reconstruction implementation plan](docs/reconstruction-plan.md) sequences the numerical engine and its review gates.
 - [Synthetic ground-truth suite](docs/synthetic-benchmark.md) defines the first milestone, controls and resolution sweep.
 - [Evidence and literature](docs/evidence.md) examines what published results establish.

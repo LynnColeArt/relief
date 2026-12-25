@@ -57,6 +57,13 @@ details{max-width:920px;padding:6px 0 26px}
 #fisher div{display:flex;justify-content:space-between;gap:6px}
 #fisher b{font-weight:600;font-variant-numeric:tabular-nums}
 @media(max-width:850px){#fit{grid-template-columns:1fr}#accuracy{font-size:12px}}
+#paired{margin-bottom:16px}
+#paired table{width:100%;text-align:right;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#paired td,#paired th{padding:7px 4px;border-bottom:1px solid var(--rule)}
+#paired tr>*:first-child{text-align:left}
+#paired tr.focus{background:#e7f4ef;font-weight:bold;color:#005347}
+#paired h2{margin:0}
+@media(max-width:620px){#paired table{font-size:11px}}
 </style>
 <main>
 <header><b><svg width="35" height="24" viewBox="0 0 35 24" fill="none" stroke="#006958" stroke-width="2"><path d="M1 12L12 3L23 11L29 6L34 10M1 17L12 8L23 16L29 11L34 15M1 22L12 13L23 21L29 16L34 20"/></svg> RELIEF</b><span>Recoverability atlas &nbsp; / &nbsp; 05</span></header>
@@ -72,9 +79,14 @@ details{max-width:920px;padding:6px 0 26px}
 <label>Map value<select id="metric"><option value="mean">Confidence</option><option value="hits">Hit rate</option><option value="error">Overconfidence</option><option value="coverage">Coverage</option><option value="accuracy">Trusted hits %</option><option value="bins">Right frequency</option><option value="orders">Right count</option><option value="brier">Brier score</option></select></label>
 </div>
 <div id="compare"></div>
+<section hidden id="paired">
+<div class="row"><h2>Where did the errors go?</h2><label>Both methods ≥90% <select id="pool" style="width:auto;display:inline-block;margin:0"><option value="all">Entire sweep</option><option value="map">Selected map</option></select></label></div>
+<table><thead><tr><th>Atlas V ↓</th><th>Withheld</th><th>Wrong</th><th>Correct</th><th>Original total</th></tr></thead><tbody id="changes"></tbody></table>
+<p class="caption" id="balance"></p>
+</section>
 <div class="panels">
 <section>
-<div class="row"><h2 id="title"></h2><small>100 images per cell</small></div>
+<div class="row"><h2 id="title"></h2><small>Selected map · 100 images per cell</small></div>
 <div class="row" id="axes"><span>↑ Vertical cycles</span><span>Added wave · horizontal cycles →</span></div>
 <div id="grid"></div>
 <div class="key"><span id="low"></span><i id="ramp"></i><span id="high"></span><span id="legend"></span></div>
@@ -124,6 +136,36 @@ const signed=v=>(v>0?'+':'')+v.toFixed(1);
 const match=(a,b)=>a.x===b.x&&a.y===b.y;
 const cutoff=()=>+$('threshold').value;
 let selected={x:5,y:2};
+if(meta.competition){
+ document.title='Relief · Competing hypotheses';
+ document.querySelector('header span').textContent='Recoverability atlas  /  06';
+ document.querySelector('h1').textContent='Which wave explains the image?';
+ $('intro').textContent='Compare competing frequency sets with the original single fit on identical noisy tiles. Each cell contains 100 trials.';
+ $('paired').hidden=false;
+ $('about').insertAdjacentHTML('beforebegin','<p>Atlas VI tests the best visible candidate and up to two strong even harmonics alongside the original fit. Each candidate gets its own companions and nonlinear fit. Relative weights use a BIC penalty for wave count. The winning weight scales the sign and local confidence. Paired counts use a fixed 90% cutoff. The trust selector adjusts the other coverage and accuracy views.</p>');
+ $('anchor').value='3';
+ selected={x:-2,y:3};
+ $('budget').value='add';
+ for(const [value,name] of [['fixed','Corrected'],['before','Old errors'],['after','New total errors'],['held','Errors withheld']].reverse()){
+   $('metric').prepend(new Option(name+' ≥90%',value));
+ }
+ $('metric').value='fixed';
+}
+function pool(cells){
+ const m=Array.from({length:3},()=>[0,0,0]);
+ for(const {score} of cells)score.transitions.forEach((row,i)=>row.forEach((v,j)=>m[i][j]+=v));
+ return m;
+}
+const pooled=meta.competition?pool(panels.flatMap(p=>p.cells)):null;
+function paired(cells){
+ const m=$('pool').value==='all'?pooled:pool(cells);
+ $('changes').innerHTML=m.map((row,i)=>'<tr class="'+(i===1?'focus':'')+'"><th>'+['Withheld','Wrong','Correct'][i]+'</th>'+[...row,row.reduce((a,b)=>a+b)].map(v=>'<td>'+v.toLocaleString('en-US')+'</td>').join('')+'</tr>').join('');
+ const [[,fresh],[held,left,fixed],[lost,broken]]=m;
+ const before=held+left+fixed,after=fresh+left+broken;
+ const fmt=v=>v.toLocaleString('en-US');
+ const change=before&&before>after?' ('+percent(1-after/before)+' fewer)':'';
+ $('balance').textContent='Accepted errors changed from '+fmt(before)+' to '+fmt(after)+change+'. '+fmt(fixed)+' corrected, '+fmt(held)+' withheld, '+fmt(fresh+broken)+' newly wrong. '+fmt(lost)+' previously correct estimates were withheld. Columns show the competing fit.';
+}
 function aggregate(cells){
  const hist=Array.from({length:20},()=>[0,0,0]);
  let brier=0;
@@ -147,6 +189,8 @@ function color(value,error){
 function draw(){
  const panel=panels.find(({config:c,target:t})=>t.k.x===+$('anchor').value&&c.before===+$('count').value&&c.azimuth===parseInt($('light').value)&&c.b.x===+$('base').value&&c.budget===$('budget').value);
  const c=panel.config,key=$('metric').value,error=key==='error';
+ if(meta.competition)paired(panel.cells);
+ const pairedMetric=['fixed','before','after','held'].includes(key);
  const active=panel.cells.find(r=>match(r.k,selected))||panel.cells[0];
  selected=active.k;
  $('title').textContent=$('metric').selectedOptions[0].text;
@@ -161,11 +205,12 @@ function draw(){
    const cell=panel.cells.find(r=>match(r.k,{x,y}));
    if(!cell){const el=mark(match(c.b,{x,y})?'B':'D');el.style.background='#dae1df';el.style.lineHeight='2';continue}
    const s=cell.score,kept=rates(s.hist,cutoff());
-   const v={mean:s.mean,hits:s.hits/100,error:s.mean-s.hits/100,accuracy:kept.accuracy,coverage:kept.n/100,bins:s.bins/100,orders:s.orders/100,brier:s.brier}[key];
+   const m=s.transitions;
+   const v=pairedMetric?({fixed:m[1][2],before:m[1].reduce((a,b)=>a+b),after:m[0][1]+m[1][1]+m[2][1],held:m[1][0]})[key]/100:{mean:s.mean,hits:s.hits/100,error:s.mean-s.hits/100,accuracy:kept.accuracy,coverage:kept.n/100,bins:s.bins/100,orders:s.orders/100,brier:s.brier}[key];
    const b=document.createElement('button');
    b.textContent=v===null?'—':key==='brier'?v.toFixed(2):error?signed(100*v):Math.round(100*v);
-   b.style.background=v===null?'#ebece9':color(v,error);
-   b.style.color=v!==null&&(error?Math.abs(v)*4:v)>.58?'white':'#102f32';
+   b.style.background=v===null?'#ebece9':color(pairedMetric?Math.min(1,20*v):v,error);
+   b.style.color=v!==null&&(error?Math.abs(v)*4:pairedMetric?20*v:v)>.58?'white':'#102f32';
    b.title=label(cell.k)+' · '+b.textContent;
    b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',cell===active);
    b.onclick=()=>{
@@ -179,6 +224,7 @@ function draw(){
  $('ramp').style.background='linear-gradient(to right,'+Array.from({length:21},(_,i)=>color(error?(i-10)/40:i/20,error)).join(',')+')';
  $('low').textContent=error?'−25':key==='brier'?'0':'0%';$('high').textContent=error?'+25':key==='brier'?'1':'100%';
  $('legend').textContent=error?'Confidence − hit rate · points':key==='brier'?'Lower is better':'Darker = higher rate';
+ if(pairedMetric){$('low').textContent='0';$('high').textContent='5+';$('legend').textContent='Trials per 100 · fixed 90% cutoff'}
  calibration(a,panel);inspect(panel,active);
 }
 function calibration(a,panel){
@@ -209,6 +255,10 @@ function inspect(panel,cell){
  $('bars').innerHTML=bars.map(([l,v])=>'<div class="meter">'+l+'<div><i style="width:'+v+'%"></i></div><b>'+v+'%</b></div>').join('');
  $('note').textContent='At '+cutoff()*5+'% confidence, retain '+kept.n+' estimates. '+kept.y+' correct, '+(kept.n-kept.y)+' incorrect. '+(100-s.offered)+' images produced no estimate.';
  $('detail').textContent='Compared with the starting surface, mean confidence changed by '+signed(100*(s.mean-panel.base.mean))+' points. The hit rate changed by '+signed(s.hits-panel.base.hits)+' points.';
+ if(meta.competition){
+   const [[,fresh],[held,left,fixed],[lost,broken]]=s.transitions;
+   $('detail').textContent='At ≥90% this cell had '+(held+left+fixed)+' original errors. '+fixed+' corrected, '+held+' withheld and '+left+' still wrong. '+(fresh+broken)+' new errors.';
+ }
  const t=panel.target,e=cell.first.estimate,truth=t.amplitude,phi=phases[0][0];
  const c=panel.config,companions=[c.b];if(c.before===3)companions.push(meta.extra);
  companions.push(k);
@@ -230,6 +280,10 @@ function inspect(panel,cell){
   ctx.putImageData(im,0,0);fig.append(can,caption);tiles.append(fig);
  });
  $('sampleInfo').innerHTML=e?'<b>'+percent(e.confidence)+' confidence · '+(cell.first.hit?'Hit':'Miss')+'</b><p>Detected '+label(e.vector)+' with '+e.count+' fitted waves. The tile contains '+(c.before+1)+'.</p><p>Local score '+percent(e.local)+' · sign weight '+percent(e.sign)+'.</p>':'No viable estimate.';
+ if(meta.competition){
+    const old=cell.first.previous;
+    $('sampleInfo').insertAdjacentHTML('beforeend','<p>Original fit '+(old.estimate?label(old.estimate.vector)+' · '+percent(old.estimate.confidence)+' · '+(old.hit?'Hit':'Miss'):'unavailable')+'. Winning weight '+percent(old.weight)+' with '+old.alternatives+' other viable fits.</p>');
+ }
 }
 $('about').textContent='Evaluation seed '+meta.seed+' · '+panels.length+' panels · '+(panels.reduce((s,p)=>s+p.cells.length,0)*100).toLocaleString('en-US')+' test tiles plus paired baselines.';
 for(const select of document.querySelectorAll('select'))select.onchange=draw;

@@ -18,7 +18,14 @@ const targets = [_]Target{
     .{ .k = .{ .x = 3, .y = 0 }, .amplitude = 0.16 },
     .{ .k = .{ .x = 5, .y = 0 }, .amplitude = 0.24 },
 };
+const Previous = struct {
+    estimate: ?estimator.Estimate,
+    hit: bool,
+    alternatives: u8,
+    weight: f64,
+};
 const Result = struct {
+    previous: ?Previous = null,
     estimate: ?estimator.Estimate,
     hit: bool,
     fn probability(self: Result) f64 {
@@ -26,7 +33,7 @@ const Result = struct {
     }
 };
 
-fn measure(comptime count: usize, c: Config, target: Target, added: ?K, draw: *const Draw) Result {
+fn measure(comptime count: usize, c: Config, target: Target, added: ?K, draw: *const Draw, competition: bool) Result {
     var truth = [_]K{ target.k, c.b, experiment.extra, undefined };
     var phases = draw.phase;
     if (added) |k| {
@@ -35,14 +42,21 @@ fn measure(comptime count: usize, c: Config, target: Target, added: ?K, draw: *c
     }
     const light = Light.tilted(c.azimuth);
     const image = experiment.capture(count, truth[0..count].*, phases[0..count].*, target.amplitude, c.height(added), light, draw);
-    const prediction = estimator.estimate(&image, light, sd);
+    const pair = if (competition) estimator.compete(&image, light, sd) else null;
+    const prediction = if (pair) |r| r.winner else estimator.estimate(&image, light, sd);
     const hit = if (prediction) |e| e.vector.eql(target.k) and periodic.hit(e.height, target.amplitude, phases[0]) else false;
-    return .{ .estimate = prediction, .hit = hit };
+    return .{ .estimate = prediction, .hit = hit, .previous = if (pair) |r| .{
+        .estimate = r.original,
+        .alternatives = r.alternatives,
+        .weight = r.weight,
+        .hit = if (r.original) |e| e.vector.eql(target.k) and periodic.hit(e.height, target.amplitude, phases[0]) else false,
+    } else null };
 }
 
 const Trials = [repeats]Result;
 const Cell = struct { added: K, trials: Trials };
 const Panel = struct {
+    competition: bool,
     config: Config,
     target: Target,
     baseline: Trials = undefined,
@@ -50,14 +64,14 @@ const Panel = struct {
     len: usize = 0,
     fn run(self: *Panel, draws: *const [repeats]Draw) void {
         const c = self.config;
-        for (draws, &self.baseline) |*d, *out| out.* = if (c.before == 2) measure(2, c, self.target, null, d) else measure(3, c, self.target, null, d);
+        for (draws, &self.baseline) |*d, *out| out.* = if (c.before == 2) measure(2, c, self.target, null, d, self.competition) else measure(3, c, self.target, null, d, self.competition);
         for (1..7) |y| for (0..13) |i| {
             const k = K{ .x = @as(i32, @intCast(i)) - 6, .y = @intCast(y) };
             if (k.eql(c.b) or (c.before == 3 and k.eql(experiment.extra))) continue;
             const cell = &self.cells[self.len];
             self.len += 1;
             cell.added = k;
-            for (draws, &cell.trials) |*d, *out| out.* = if (c.before == 2) measure(3, c, self.target, k, d) else measure(4, c, self.target, k, d);
+            for (draws, &cell.trials) |*d, *out| out.* = if (c.before == 2) measure(3, c, self.target, k, d, self.competition) else measure(4, c, self.target, k, d, self.competition);
         };
     }
 };
@@ -76,7 +90,12 @@ fn compute(panels: []Panel, draws: *const [repeats]Draw) !void {
     }
 }
 
+fn state(e: ?estimator.Estimate, hit: bool) usize {
+    if (e == null or e.?.confidence < 0.9) return 0;
+    return if (hit) 2 else 1;
+}
 const Score = struct {
+    transitions: [3][3]usize = @splat(@splat(0)),
     hits: usize = 0,
     offered: usize = 0,
     bins: usize = 0,
@@ -90,6 +109,7 @@ const Score = struct {
     fn summarize(trials: *const Trials, target: Target, count: usize) Score {
         var s = Score{};
         for (trials) |r| {
+            if (r.previous) |old| s.transitions[state(old.estimate, old.hit)][state(r.estimate, r.hit)] += 1;
             const p = r.probability();
             const y: f64 = if (r.hit) 1 else 0;
             s.hits += @intFromBool(r.hit);
@@ -130,7 +150,11 @@ fn writePanel(p: *const Panel, web: *Writer, csv: *Writer, raw: *Writer) !void {
         try std.json.Stringify.value(.{ .config = c, .target = p.target, .added = cell.added, .trials = &cell.trials }, .{}, raw);
         try raw.writeByte('\n');
         try csv.print("{d},{d},{d},{d},{d},{s},{d},{d},{d},", .{ p.target.k.x, p.target.amplitude, c.azimuth, c.b.x, c.before, @tagName(c.budget), cell.added.x, cell.added.y, repeats });
-        try csv.print("{d},{d},{d},{d},{d},{d},{d},{d},{d},{d}\n", .{ base.mean, base.hits, s.mean, s.hits, s.brier, s.kept, s.correct, s.offered, s.bins, s.orders });
+        try csv.print("{d},{d},{d},{d},{d},{d},{d},{d},{d},{d}", .{ base.mean, base.hits, s.mean, s.hits, s.brier, s.kept, s.correct, s.offered, s.bins, s.orders });
+        if (p.competition) {
+            for (s.transitions) |row| for (row) |v| try csv.print(",{d}", .{v});
+        }
+        try csv.writeByte('\n');
         try std.json.Stringify.value(.{ .k = cell.added, .score = s, .first = cell.trials[0] }, .{}, web);
         try web.writeByte(',');
     }
@@ -141,14 +165,16 @@ pub fn main(init: std.process.Init) !void {
     const io = init.io;
     const alloc = init.arena.allocator();
     const args = try init.minimal.args.toSlice(alloc);
-    const seed = if (args.len == 1) @as(u32, 45) else if (args.len == 3 and std.mem.eql(u8, args[1], "--seed")) try std.fmt.parseInt(u32, args[2], 10) else return error.ExpectedSeed;
+    const competition = std.mem.eql(u8, args[args.len - 1], "--compete");
+    const argc = args.len - @as(usize, @intFromBool(competition));
+    const seed = if (argc == 1) @as(u32, 45) else if (argc == 3 and std.mem.eql(u8, args[1], "--seed")) try std.fmt.parseInt(u32, args[2], 10) else return error.ExpectedSeed;
     const draws = try alloc.create([repeats]Draw);
     for (draws, 0..) |*d, i| d.* = Draw.init(seed, i);
     const panels = try alloc.alloc(Panel, 36 * targets.len);
     var index: usize = 0;
     for (targets) |target| for ([_]i32{ 0, 1, 5 }) |bx| for ([_]usize{ 2, 3 }) |before| {
         for ([_]u8{ 90, 85 }) |az| for (std.enums.values(experiment.Budget)) |budget| {
-            panels[index] = .{ .target = target, .config = .{ .azimuth = az, .b = .{ .x = bx, .y = 3 }, .before = before, .budget = budget }, .cells = undefined, .baseline = undefined };
+            panels[index] = .{ .competition = competition, .target = target, .config = .{ .azimuth = az, .b = .{ .x = bx, .y = 3 }, .before = before, .budget = budget }, .cells = undefined, .baseline = undefined };
             index += 1;
         };
     };
@@ -157,7 +183,7 @@ pub fn main(init: std.process.Init) !void {
     try compute(panels, draws);
     const root = std.Io.Dir.cwd();
     try root.createDirPath(io, "zig-out/reconstruction");
-    const path = try std.fmt.allocPrint(alloc, "zig-out/reconstruction/confidence-{d}", .{std.Io.Clock.real.now(io).toNanoseconds()});
+    const path = try std.fmt.allocPrint(alloc, "zig-out/reconstruction/{s}-{d}", .{ if (competition) "competing" else "confidence", std.Io.Clock.real.now(io).toNanoseconds() });
     try root.createDir(io, path, .default_dir);
     var dir = try root.openDir(io, path, .{});
     defer dir.close(io);
@@ -177,11 +203,13 @@ pub fn main(init: std.process.Init) !void {
     var web = report.writer(io, &a);
     var csv = table.writer(io, &b);
     var raw = data.writer(io, &d);
-    const manifest = .{ .schema = 1, .seed = seed, .repeats = repeats, .targets = targets, .extra = experiment.extra, .read_sd = sd, .tile = spec.n, .albedo = 0.6, .tilt = 45, .phase_order = .{ "A", "B", "D", "added" }, .zig = @import("builtin").zig_version_string };
+    const manifest = .{ .schema = 2, .competition = competition, .seed = seed, .repeats = repeats, .targets = targets, .extra = experiment.extra, .read_sd = sd, .tile = spec.n, .albedo = 0.6, .tilt = 45, .phase_order = .{ "A", "B", "D", "added" }, .zig = @import("builtin").zig_version_string };
     const meta = try std.json.Stringify.valueAlloc(alloc, manifest, .{});
     try dir.writeFile(io, .{ .sub_path = "manifest.json", .data = meta });
     try web.interface.print("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width, initial-scale=1'><script>const meta={s},phases={s},panels=[\n", .{ meta, phase_data });
-    try csv.interface.writeAll("target_x,amplitude,azimuth,bx,waves_before,budget,added_x,added_y,trials,baseline_confidence,baseline_hits,mean_confidence,hits,brier,kept_90,correct_90,offered,target_bin_correct,order_correct\n");
+    try csv.interface.writeAll("target_x,amplitude,azimuth,bx,waves_before,budget,added_x,added_y,trials,baseline_confidence,baseline_hits,mean_confidence,hits,brier,kept_90,correct_90,offered,target_bin_correct,order_correct");
+    if (competition) try csv.interface.writeAll(",low_low,low_miss,low_hit,miss_low,miss_miss,miss_hit,hit_low,hit_miss,hit_hit");
+    try csv.interface.writeByte('\n');
     for (panels) |*p| try writePanel(p, &web.interface, &csv.interface, &raw.interface);
     try web.interface.writeAll("];</script>\n");
     try web.interface.writeAll(@embedFile("blind.html"));
@@ -196,10 +224,10 @@ test "a sensor tile alone recovers different frequencies and model orders" {
     draw.read = @splat(@splat(0));
     const c = Config{ .before = 2, .b = .{ .x = 0, .y = 3 }, .budget = .add, .azimuth = 90 };
     for (targets) |target| {
-        const alone = measure(2, c, target, null, &draw);
+        const alone = measure(2, c, target, null, &draw, false);
         try std.testing.expectApproxEqAbs(0.5, alone.estimate.?.sign, 1e-9);
         try std.testing.expect(alone.probability() <= 0.500001);
-        const crossing = measure(3, c, target, .{ .x = 4, .y = 2 }, &draw);
+        const crossing = measure(3, c, target, .{ .x = 4, .y = 2 }, &draw, false);
         try std.testing.expect(crossing.hit);
         try std.testing.expect(crossing.probability() > 0.9);
         try std.testing.expectEqual(3, crossing.estimate.?.count);
@@ -228,4 +256,29 @@ test "confidence buckets include endpoints and count abstentions" {
     try std.testing.expectEqual(1, s.hist[19][0]);
     try std.testing.expectEqual(0, s.brier);
     try std.testing.expectEqual(1, s.kept);
+}
+
+test "paired outcomes separate corrections from withheld and newly accepted errors" {
+    const target = targets[0];
+    const e = estimator.Estimate{ .vector = target.k, .height = .init(0.2, 0), .count = 1, .confidence = 0.9, .local = 0.9, .sign = 1, .gap = null, .residual = 1 };
+    var trials: Trials = @splat(.{ .estimate = null, .hit = false });
+    for (0..3) |i| for (0..3) |j| {
+        trials[3 * i + j] = .{ .estimate = if (j == 0) null else e, .hit = j == 2, .previous = .{ .estimate = if (i == 0) null else e, .hit = i == 2, .weight = 1, .alternatives = 0 } };
+    };
+    const scores = Score.summarize(&trials, target, 1);
+    for (scores.transitions) |row| for (row) |v| try std.testing.expectEqual(1, v);
+}
+
+test "a faint second harmonic challenges an overconfident companion" {
+    const draw = Draw.init(46, 4);
+    const c = Config{ .before = 2, .b = .{ .x = 0, .y = 3 }, .budget = .add, .azimuth = 90 };
+    const k = K{ .x = -5, .y = 1 };
+    const target = targets[1];
+    const old = measure(3, c, target, k, &draw, false);
+    const r = measure(3, c, target, k, &draw, true);
+    try std.testing.expectEqualDeep(old.estimate, r.previous.?.estimate);
+    try std.testing.expect(!old.hit and old.probability() > 0.99);
+    try std.testing.expect(r.previous.?.alternatives > 0);
+    try std.testing.expect(r.estimate.?.vector.eql(target.k));
+    try std.testing.expect(r.hit or r.probability() < 0.9);
 }
