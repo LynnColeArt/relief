@@ -83,6 +83,11 @@ details{max-width:920px;padding:6px 0 26px}
 <div class="row"><h2>Where did the errors go?</h2><label>Both methods ≥90% <select id="pool" style="width:auto;display:inline-block;margin:0"><option value="all">Entire sweep</option><option value="map">Selected map</option></select></label></div>
 <table><thead><tr><th>Atlas V ↓</th><th>Withheld</th><th>Wrong</th><th>Correct</th><th>Original total</th></tr></thead><tbody id="changes"></tbody></table>
 <p class="caption" id="balance"></p>
+<div hidden id="ablation">
+ <div class="row"><h2>What did each step change?</h2><small>Fixed 90% threshold</small></div>
+ <table><thead><tr><th>Method</th><th>Kept</th><th>Errors</th><th>Accuracy</th><th>Coverage</th></tr></thead><tbody id="stages"></tbody></table>
+ <p class="caption">The sign fit compares both signs across plausible companion sets. The repeatability check can withhold a result but never changes its geometry. The paired table and paired counts on the map follow the chosen comparison. The map statistics use the screened estimates.</p>
+</div>
 </section>
 <div class="panels">
 <section>
@@ -151,20 +156,54 @@ if(meta.competition){
  }
  $('metric').value='fixed';
 }
-function pool(cells){
+if(meta.signed){
+ document.title='Relief · Signed geometry';
+ document.querySelector('header span').textContent='Recoverability atlas  /  07';
+ document.querySelector('h1').textContent='Ridge or valley?';
+ $('intro').textContent='Can one noisy exposure resolve the sign of an otherwise invisible wave? Follow the same estimates from Atlas VI through sign fitting and a repeatability check.';
+ $('ablation').hidden=false;
+ document.querySelector('#paired .row').style.flexWrap='wrap';
+ document.querySelector('#paired .row label').insertAdjacentHTML('beforebegin','<label>Compare VI with <select id="policy" style="width:auto;display:inline-block;margin:0"><option value="uncapped">VII · sign fit</option><option value="transitions">VII · screened</option></select></label>');
+ document.querySelector('#paired th').textContent='Atlas VI ↓';
+ $('metric').prepend(new Option('Sign reversals','flips'),new Option('Correct lost ≥90%','lost'),new Option('New errors ≥90%','fresh'));
+ $('metric').value='fixed';
+ $('base').value='0';
+ selected={x:-6,y:1};
+ document.querySelector('#fields h2').textContent='The same wave, opposite signs?';
+ $('about').insertAdjacentHTML('beforebegin','<p>For each cell, the example shows the first accepted correction when one exists, otherwise trial 1. Selection occurs after scoring. The images show the true primary and both estimated primary waves, with the same height scale.</p>');
+ $('anchor').value='4';
+ $('budget').value='add';
+ $('about').insertAdjacentHTML('beforebegin','<p>Atlas VII holds the dominant frequency fixed. Both signs compete using the original fit and refits that omit one weak companion. The winning sign uses summed evidence. Its confidence is limited by the estimated chance of distinguishing the signs in fresh noise. A reversal counts any change of sign regardless of acceptance. Corrected means a previously accepted miss became an accepted hit. The paired table and maps labeled ≥90% always use 90%.</p>');
+}
+function pool(cells,field='transitions'){
  const m=Array.from({length:3},()=>[0,0,0]);
- for(const {score} of cells)score.transitions.forEach((row,i)=>row.forEach((v,j)=>m[i][j]+=v));
+ for(const {score} of cells)score[field].forEach((row,i)=>row.forEach((v,j)=>m[i][j]+=v));
  return m;
 }
 const pooled=meta.competition?pool(panels.flatMap(p=>p.cells)):null;
+const uncapped=meta.signed?pool(panels.flatMap(p=>p.cells),'uncapped'):null;
+function stages(m,u){
+ const initial=m.map(row=>row.reduce((a,b)=>a+b));
+ const final=x=>x[0].map((_,i)=>x.reduce((a,row)=>a+row[i],0));
+ const rows=[['VI · original',initial],['VII · sign fit',final(u)],['VII · repeatability',final(m)]];
+ $('stages').innerHTML=rows.map(([label,[low,wrong,right]])=>{
+    const kept=wrong+right;
+    return '<tr><th>'+label+'</th><td>'+kept.toLocaleString('en-US')+'</td><td>'+wrong.toLocaleString('en-US')+'</td><td>'+(kept?(100*right/kept).toFixed(3)+'%':'—')+'</td><td>'+percent(kept/(low+kept))+'</td></tr>';
+ }).join('');
+}
+const signOnly=()=>meta.signed&&$('policy').value==='uncapped';
+const changesFor=s=>signOnly()?s.uncapped:s.transitions;
 function paired(cells){
- const m=$('pool').value==='all'?pooled:pool(cells);
+ const screened=$('pool').value==='all'?pooled:pool(cells);
+ const raw=meta.signed?($('pool').value==='all'?uncapped:pool(cells,'uncapped')):null;
+ if(meta.signed)stages(screened,raw);
+ const m=signOnly()?raw:screened;
  $('changes').innerHTML=m.map((row,i)=>'<tr class="'+(i===1?'focus':'')+'"><th>'+['Withheld','Wrong','Correct'][i]+'</th>'+[...row,row.reduce((a,b)=>a+b)].map(v=>'<td>'+v.toLocaleString('en-US')+'</td>').join('')+'</tr>').join('');
  const [[,fresh],[held,left,fixed],[lost,broken]]=m;
  const before=held+left+fixed,after=fresh+left+broken;
  const fmt=v=>v.toLocaleString('en-US');
  const change=before&&before>after?' ('+percent(1-after/before)+' fewer)':'';
- $('balance').textContent='Accepted errors changed from '+fmt(before)+' to '+fmt(after)+change+'. '+fmt(fixed)+' corrected, '+fmt(held)+' withheld, '+fmt(fresh+broken)+' newly wrong. '+fmt(lost)+' previously correct estimates were withheld. Columns show the competing fit.';
+ $('balance').textContent='Accepted errors changed from '+fmt(before)+' to '+fmt(after)+change+'. '+fmt(fixed)+' corrected, '+fmt(held)+' withheld, '+fmt(fresh+broken)+' newly wrong. '+fmt(lost)+' previously correct estimates were withheld. Columns show the '+(signOnly()?'sign fit.':meta.signed?'screened sign fit.':'competing fit.');
 }
 function aggregate(cells){
  const hist=Array.from({length:20},()=>[0,0,0]);
@@ -190,12 +229,12 @@ function draw(){
  const panel=panels.find(({config:c,target:t})=>t.k.x===+$('anchor').value&&c.before===+$('count').value&&c.azimuth===parseInt($('light').value)&&c.b.x===+$('base').value&&c.budget===$('budget').value);
  const c=panel.config,key=$('metric').value,error=key==='error';
  if(meta.competition)paired(panel.cells);
- const pairedMetric=['fixed','before','after','held'].includes(key);
+ const pairedMetric=['fixed','before','after','held','flips','fresh','lost'].includes(key);
  const active=panel.cells.find(r=>match(r.k,selected))||panel.cells[0];
  selected=active.k;
  $('title').textContent=$('metric').selectedOptions[0].text;
  const a=aggregate(panel.cells),r=rates(a.hist,cutoff()),all=rates(a.hist,0);
- $('compare').innerHTML='<small>'+a.n.toLocaleString('en-US')+' images in this map</small>'+[['Confidence',percent(all.mean)],['Hit rate',percent(all.accuracy)],['Coverage',percent(r.n/a.n)],['Trusted accuracy',percent(r.accuracy)]].map(([l,v])=>'<span>'+l+'<b>'+v+'</b></span>').join('');
+ $('compare').innerHTML='<small>'+a.n.toLocaleString('en-US')+(meta.signed?' images · screened':' images in this map')+'</small>'+[['Confidence',percent(all.mean)],['Hit rate',percent(all.accuracy)],['Coverage',percent(r.n/a.n)],['Trusted accuracy',percent(r.accuracy)]].map(([l,v])=>'<span>'+l+'<b>'+v+'</b></span>').join('');
  $('setup').textContent='Tallest wave '+label(panel.target.k)+' at height '+panel.target.amplitude+'. Starting companions '+label(c.b)+(c.before===3?' and '+label(meta.extra):'')+'. These values are hidden during inference.';
  const grid=$('grid');grid.replaceChildren();
  const mark=t=>{const el=document.createElement('span');el.textContent=t;grid.append(el);return el};
@@ -205,8 +244,8 @@ function draw(){
    const cell=panel.cells.find(r=>match(r.k,{x,y}));
    if(!cell){const el=mark(match(c.b,{x,y})?'B':'D');el.style.background='#dae1df';el.style.lineHeight='2';continue}
    const s=cell.score,kept=rates(s.hist,cutoff());
-   const m=s.transitions;
-   const v=pairedMetric?({fixed:m[1][2],before:m[1].reduce((a,b)=>a+b),after:m[0][1]+m[1][1]+m[2][1],held:m[1][0]})[key]/100:{mean:s.mean,hits:s.hits/100,error:s.mean-s.hits/100,accuracy:kept.accuracy,coverage:kept.n/100,bins:s.bins/100,orders:s.orders/100,brier:s.brier}[key];
+   const m=changesFor(s);
+   const v=pairedMetric?({flips:s.reversals,fresh:m[0][1]+m[2][1],lost:m[2][0]+m[2][1],fixed:m[1][2],before:m[1].reduce((a,b)=>a+b),after:m[0][1]+m[1][1]+m[2][1],held:m[1][0]})[key]/100:{mean:s.mean,hits:s.hits/100,error:s.mean-s.hits/100,accuracy:kept.accuracy,coverage:kept.n/100,bins:s.bins/100,orders:s.orders/100,brier:s.brier}[key];
    const b=document.createElement('button');
    b.textContent=v===null?'—':key==='brier'?v.toFixed(2):error?signed(100*v):Math.round(100*v);
    b.style.background=v===null?'#ebece9':color(pairedMetric?Math.min(1,20*v):v,error);
@@ -224,7 +263,7 @@ function draw(){
  $('ramp').style.background='linear-gradient(to right,'+Array.from({length:21},(_,i)=>color(error?(i-10)/40:i/20,error)).join(',')+')';
  $('low').textContent=error?'−25':key==='brier'?'0':'0%';$('high').textContent=error?'+25':key==='brier'?'1':'100%';
  $('legend').textContent=error?'Confidence − hit rate · points':key==='brier'?'Lower is better':'Darker = higher rate';
- if(pairedMetric){$('low').textContent='0';$('high').textContent='5+';$('legend').textContent='Trials per 100 · fixed 90% cutoff'}
+ if(pairedMetric){$('low').textContent='0';$('high').textContent='5+';$('legend').textContent=key==='flips'?'All reversals per 100':'Trials per 100 · fixed 90% cutoff'}
  calibration(a,panel);inspect(panel,active);
 }
 function calibration(a,panel){
@@ -253,36 +292,48 @@ function inspect(panel,cell){
  $('stats').innerHTML=[['Mean confidence',percent(s.mean)],['Measured hits',s.hits+' / 100'],['Retained',kept.n+' / 100'],['Retained accuracy',percent(kept.accuracy)]].map(([l,v])=>'<div>'+l+'<b>'+v+'</b></div>').join('');
  const bars=[['Right frequency',s.bins],['Right wave count',s.orders],['Right signed height',s.hits]];
  $('bars').innerHTML=bars.map(([l,v])=>'<div class="meter">'+l+'<div><i style="width:'+v+'%"></i></div><b>'+v+'%</b></div>').join('');
- $('note').textContent='At '+cutoff()*5+'% confidence, retain '+kept.n+' estimates. '+kept.y+' correct, '+(kept.n-kept.y)+' incorrect. '+(100-s.offered)+' images produced no estimate.';
+ $('note').textContent=(meta.signed?'Screened at ':'At ')+cutoff()*5+'% confidence, retain '+kept.n+' estimates. '+kept.y+' correct, '+(kept.n-kept.y)+' incorrect. '+(100-s.offered)+' images produced no estimate.';
  $('detail').textContent='Compared with the starting surface, mean confidence changed by '+signed(100*(s.mean-panel.base.mean))+' points. The hit rate changed by '+signed(s.hits-panel.base.hits)+' points.';
  if(meta.competition){
-   const [[,fresh],[held,left,fixed],[lost,broken]]=s.transitions;
+   const [[,fresh],[held,left,fixed],[lost,broken]]=changesFor(s);
    $('detail').textContent='At ≥90% this cell had '+(held+left+fixed)+' original errors. '+fixed+' corrected, '+held+' withheld and '+left+' still wrong. '+(fresh+broken)+' new errors.';
  }
- const t=panel.target,e=cell.first.estimate,truth=t.amplitude,phi=phases[0][0];
+ if(meta.signed){
+   const m=changesFor(s);
+   $('detail').textContent+=' '+s.reversals+' sign reversals across all trials. '+(m[2][0]+m[2][1])+' accepted hits lost.';
+ }
+ const t=panel.target,e=cell.sample.estimate,truth=t.amplitude,phase=phases[cell.index],phi=phase[0];
+ if(meta.signed)document.querySelector('#fields small').textContent='Trial '+(cell.index+1)+(s.transitions[1][2]?' · First accepted correction':' · No accepted correction');
  const c=panel.config,companions=[c.b];if(c.before===3)companions.push(meta.extra);
  companions.push(k);
  const sum=companions.reduce((v,q)=>v+q.x*q.x+q.y*q.y,0);
  const h=c.budget==='matched'?.01/Math.sqrt(c.before):c.budget==='slope'?.01*Math.hypot(c.b.x,c.b.y)/Math.sqrt(sum):.01;
  const tiles=document.querySelector('.tiles');tiles.replaceChildren();
- ['Full truth','Tallest wave','Estimated wave'].forEach((name,j)=>{
+ const names=meta.signed?['True wave','Atlas VI','Atlas VII']:['Full truth','Tallest wave','Estimated wave'];
+ names.forEach((name,j)=>{
+  const fit=meta.signed&&j===1?cell.sample.previous.estimate:e;
   const fig=document.createElement('figure'),can=document.createElement('canvas'),caption=document.createElement('figcaption');
   can.width=can.height=32;caption.textContent=name;can.setAttribute('role','img');can.setAttribute('aria-label',name);
   const ctx=can.getContext('2d'),im=ctx.createImageData(32,32);
   for(let i=0;i<1024;i++){
    const angle=v=>Math.PI/16*(v.x*(i%32)+v.y*Math.floor(i/32));
    const a=truth*Math.cos(angle(t.k)+phi);
-   const z=j===0?a+companions.reduce((v,q,l)=>v+h*Math.cos(angle(q)+phases[0][l===companions.length-1?3:l+1]),0):j===1?a:e?e.height.re*Math.cos(angle(e.vector))-e.height.im*Math.sin(angle(e.vector)):0;
+   let z=a;
+   if(j===0&&!meta.signed)z+=companions.reduce((v,q,l)=>v+h*Math.cos(angle(q)+phase[l===companions.length-1?3:l+1]),0);
+   const estimated=j===2||(meta.signed&&j===1);
+   if(estimated&&fit)z=fit.height.re*Math.cos(angle(fit.vector))-fit.height.im*Math.sin(angle(fit.vector));
    const u=Math.max(-1,Math.min(1,z/truth));
-   const color=j===2&&!e?[198,206,204]:u<0?[245+215*u,244+139*u,233+109*u]:[245-34*u,244-165*u,233-191*u];
+   const color=estimated&&!fit?[198,206,204]:u<0?[245+215*u,244+139*u,233+109*u]:[245-34*u,244-165*u,233-191*u];
    im.data.set([...color,255],i*4);
   }
   ctx.putImageData(im,0,0);fig.append(can,caption);tiles.append(fig);
  });
- $('sampleInfo').innerHTML=e?'<b>'+percent(e.confidence)+' confidence · '+(cell.first.hit?'Hit':'Miss')+'</b><p>Detected '+label(e.vector)+' with '+e.count+' fitted waves. The tile contains '+(c.before+1)+'.</p><p>Local score '+percent(e.local)+' · sign weight '+percent(e.sign)+'.</p>':'No viable estimate.';
+ $('sampleInfo').innerHTML=e?'<b>'+percent(e.confidence)+' confidence · '+(cell.sample.hit?'Hit':'Miss')+'</b><p>Detected '+label(e.vector)+' with '+e.count+' fitted waves. The tile contains '+(c.before+1)+'.</p><p>Local score '+percent(e.local)+' · sign weight '+percent(e.sign)+'.</p>':'No viable estimate.';
  if(meta.competition){
-    const old=cell.first.previous;
-    $('sampleInfo').insertAdjacentHTML('beforeend','<p>Original fit '+(old.estimate?label(old.estimate.vector)+' · '+percent(old.estimate.confidence)+' · '+(old.hit?'Hit':'Miss'):'unavailable')+'. Winning weight '+percent(old.weight)+' with '+old.alternatives+' other viable fits.</p>');
+    const old=cell.sample.previous;
+    const audit=cell.sample.audit;
+    if(audit)$('sampleInfo').insertAdjacentHTML('beforeend','<p>'+audit.supports+' companion set'+(audit.supports===1?'':'s')+' · '+(audit.reversed?'Sign reversed':'Sign retained')+' · repeatability '+percent(audit.repeatability)+'. Confidence before screening '+percent(audit.uncapped)+'.</p>');
+    $('sampleInfo').insertAdjacentHTML('beforeend','<p>Original fit '+(old.estimate?label(old.estimate.vector)+' · '+percent(old.estimate.confidence)+' · '+(old.hit?'Hit':'Miss'):'unavailable')+'. Winning weight '+percent(old.weight)+' with '+old.alternatives+' other viable fit'+(old.alternatives===1?'':'s')+'.</p>');
  }
 }
 $('about').textContent='Evaluation seed '+meta.seed+' · '+panels.length+' panels · '+(panels.reduce((s,p)=>s+p.cells.length,0)*100).toLocaleString('en-US')+' test tiles plus paired baselines.';

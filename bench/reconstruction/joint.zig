@@ -93,6 +93,15 @@ pub fn Fitter(comptime count: usize) type {
             }
             return .{ .value = r * t, .jac = jac };
         }
+        pub fn predict(m: Model, z: V) Image {
+            var image: Image = undefined;
+            for (&image, 0..) |*row, y| for (row, 0..) |*value, x| {
+                value.* = m.pixel(z, x, y).value;
+            };
+            @import("periodic.zig").blur(&image);
+            return image;
+        }
+
         pub fn evaluate(m: Model, z: V, image: *const Image) Normal {
             var rows: [n][n]Pixel = undefined;
             for (&rows, 0..) |*row, y| {

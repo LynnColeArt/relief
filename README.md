@@ -251,6 +251,10 @@ interactive maps, reliability diagrams and coverage curves.
 wave configurations on the same tiles and tracks corrected, withheld and
 newly introduced errors. Append `--compete` to the Atlas V command.
 
+[Atlas VII · Signed geometry](docs/signed.md) revisits the two possible
+signs of the dominant wave. Compare corrections with abstentions using
+`zig build confidence -Doptimize=ReleaseFast -- --seed 46 --signed`.
+
 - [Reconstruction implementation plan](docs/reconstruction-plan.md) sequences the numerical engine and its review gates.
 - [Synthetic ground-truth suite](docs/synthetic-benchmark.md) defines the first milestone, controls and resolution sweep.
 - [Evidence and literature](docs/evidence.md) examines what published results establish.

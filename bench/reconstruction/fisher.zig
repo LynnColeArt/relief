@@ -82,7 +82,7 @@ fn project(comptime n: usize, comptime keep: usize, input: Matrix(n), rhs: [n]f6
     return .{ .matrix = a, .residual = @max(0, residual) };
 }
 
-fn cdf(x: f64) f64 {
+pub fn cdf(x: f64) f64 {
     if (x >= 9) return 1;
     if (x <= -9) return 0;
     // Composite Simpson integration of the standard normal density.
@@ -115,6 +115,13 @@ pub fn targetInformation(comptime count: usize, normal: anytype, sd: f64) ?f64 {
     return minimum(2, .{ .{ a[0][0], a[0][1] }, .{ a[1][0], a[1][1] } }) / (sd * sd);
 }
 
+/// Whitened distance to the alternative after linearized nuisance refitting.
+pub fn projectedDistance(comptime count: usize, normal: anytype, sd: f64) ?f64 {
+    const n = 2 * count;
+    const profiled = project(n, 0, gram(n, normal), normal.rhs, normal.sse) orelse return null;
+    return @sqrt(profiled.residual) / sd;
+}
+
 pub fn analyze(comptime count: usize, ks: [count]spec.Vector, phases: [count]f64, target_height: f64, h: f64, light: Light, sd: f64, clean: *const spec.Image) Summary {
     const n = 2 * count;
     const model = joint.Fitter(count).init(ks, light);
@@ -136,8 +143,7 @@ pub fn analyze(comptime count: usize, ks: [count]spec.Vector, phases: [count]f64
         z[0] = -z[0];
         z[1] = -z[1];
         const flipped = model.evaluate(z, clean);
-        const profiled = project(n, 0, gram(n, flipped), flipped.rhs, flipped.sse) orelse @panic("rank-deficient alternate fit");
-        out.distance = @sqrt(profiled.residual) / sd;
+        out.distance = projectedDistance(count, flipped, sd) orelse @panic("rank-deficient alternate fit");
         out.forecast = local * signChance(out.distance);
     }
     return out;

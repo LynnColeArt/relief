@@ -4,6 +4,7 @@ const std = @import("std");
 const spec = @import("spectrum.zig");
 const cancel = @import("cancellation.zig");
 const joint = @import("joint.zig");
+const signs = @import("signs.zig");
 const fisher = @import("fisher.zig");
 const Light = @import("reference/light.zig").Light;
 const K = spec.Vector;
@@ -49,7 +50,7 @@ fn candidate(s: *const spec.Spectrum, light: Light, sd: f64, primary: ?K, visibl
     return best;
 }
 
-fn fit(comptime count: usize, modes: [count]Mode, image: *const spec.Image, light: Light, sd: f64) ?Estimate {
+fn fit(comptime count: usize, modes: [count]Mode, audit: ?*signs.Pair, image: *const spec.Image, light: Light, sd: f64) ?Estimate {
     var ks: [count]K = undefined;
     var seed: @Vector(2 * count, f64) = undefined;
     inline for (modes, 0..) |m, i| {
@@ -66,6 +67,11 @@ fn fit(comptime count: usize, modes: [count]Mode, image: *const spec.Image, ligh
         seed[1] = -seed[1];
         const reverse = model.fit(image, seed);
         const d = @abs(best.sse - reverse.sse) / (sd * sd);
+        if (audit) |pair| {
+            const left = signs.Branch.init(count, ks, best);
+            const right = signs.Branch.init(count, ks, reverse);
+            pair.* = if (reverse.sse < best.sse) .{ .best = right, .other = left } else .{ .best = left, .other = right };
+        }
         if (reverse.sse < best.sse) best = reverse;
         gap = d;
         sign = 1 / (1 + @exp(-0.5 * d));
@@ -87,7 +93,7 @@ fn fit(comptime count: usize, modes: [count]Mode, image: *const spec.Image, ligh
         if (weakest) |skip| {
             var reduced: [count - 1]Mode = undefined;
             for (&reduced, 0..) |*mode, i| mode.* = modes[if (i < skip) i else i + 1];
-            return fit(count - 1, reduced, image, light, sd);
+            return fit(count - 1, reduced, audit, image, light, sd);
         }
     }
     // Reject a fit whose first candidate is no longer the largest wave.
@@ -108,10 +114,10 @@ pub fn estimate(image: *const spec.Image, light: Light, sd: f64) ?Estimate {
     };
     const s = spec.Spectrum.from(image);
     const main = candidate(&s, light, sd, null, false) orelse return null;
-    return reconstruct(&s, main, image, light, sd);
+    return reconstruct(&s, main, null, image, light, sd);
 }
 
-fn reconstruct(original: *const spec.Spectrum, main: Mode, image: *const spec.Image, light: Light, sd: f64) ?Estimate {
+fn reconstruct(original: *const spec.Spectrum, main: Mode, audit: ?*signs.Pair, image: *const spec.Image, light: Light, sd: f64) ?Estimate {
     var s = original.*;
     var modes: [4]Mode = undefined;
     modes[0] = main;
@@ -122,7 +128,7 @@ fn reconstruct(original: *const spec.Spectrum, main: Mode, image: *const spec.Im
         modes[count] = next;
         s.bins[@intCast(next.k.y)][@intCast(@mod(next.k.x, n))] = .init(0, 0);
     }
-    inline for (1..5) |size| if (count == size) return fit(size, modes[0..size].*, image, light, sd);
+    inline for (1..5) |size| if (count == size) return fit(size, modes[0..size].*, audit, image, light, sd);
     unreachable;
 }
 
@@ -133,7 +139,14 @@ test "constant exposure and nonfinite data provide no estimate" {
     try std.testing.expect(estimate(&image, Light.tilted(85), 0.00125) == null);
 }
 
+pub const Audit = struct {
+    repeatability: f64,
+    supports: u8,
+    reversed: bool,
+    uncapped: f64,
+};
 pub const Comparison = struct {
+    audit: ?Audit = null,
     original: ?Estimate,
     winner: ?Estimate,
     alternatives: u8,
@@ -165,6 +178,15 @@ fn combine(original: ?Estimate, fits: []const Estimate) Comparison {
 /// explanation and the two strongest distinct even-harmonic explanations.
 /// Each support is rebuilt from the same untouched image spectrum.
 pub fn compete(image: *const spec.Image, light: Light, sd: f64) Comparison {
+    return compare(image, light, sd, false);
+}
+
+/// Compare Atlas VI with signed inference on the exact same exposure.
+pub fn signedComparison(image: *const spec.Image, light: Light, sd: f64) Comparison {
+    return compare(image, light, sd, true);
+}
+
+fn compare(image: *const spec.Image, light: Light, sd: f64, signed: bool) Comparison {
     const empty = combine(null, &.{});
     if (!(sd > 0 and std.math.isFinite(sd))) return empty;
     for (image) |row| for (row) |v| {
@@ -200,16 +222,33 @@ pub fn compete(image: *const spec.Image, light: Light, sd: f64) Comparison {
         list[len] = m;
         len += 1;
     };
+    var branches: [4]signs.Pair = undefined;
     var fits: [4]Estimate = undefined;
     var used: usize = 0;
     var original: ?Estimate = null;
     for (list[0..len], 0..) |m, i| {
-        const e = reconstruct(&s, m, image, light, sd) orelse continue;
+        const e = reconstruct(&s, m, if (signed) &branches[used] else null, image, light, sd) orelse continue;
         if (i == 0) original = e;
         fits[used] = e;
         used += 1;
     }
-    return combine(original, fits[0..used]);
+    var result = combine(original, fits[0..used]);
+    if (!signed) return result;
+    result.original = result.winner;
+    const e = result.winner orelse return result;
+    if (e.gap == null) return result;
+    for (fits[0..used], 0..) |f, i| {
+        if (!f.vector.eql(e.vector)) continue;
+        const d = signs.resolve(branches[i], image, light, sd) orelse {
+            result.winner = null;
+            return result;
+        };
+        const base = d.local * result.weight;
+        result.audit = .{ .repeatability = d.repeatability, .supports = d.supports, .reversed = d.reversed, .uncapped = base * d.sign };
+        result.winner = .{ .vector = e.vector, .height = d.height, .count = d.count, .residual = d.residual, .sign = d.sign, .local = d.local, .gap = d.gap, .confidence = base * @min(d.sign, d.repeatability) };
+        return result;
+    }
+    unreachable;
 }
 
 test "distinct frequencies split equal evidence and extreme odds stay finite" {
