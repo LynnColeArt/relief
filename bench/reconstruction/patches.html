@@ -1,0 +1,97 @@
+<title>Relief · Quadratic patches</title>
+<style>
+*{box-sizing:border-box}body{background:#f5f4ed;color:#132f3a;margin:0 auto;padding:28px 3%;max-width:1380px;font:15px/1.45 system-ui,sans-serif}
+header,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header,label,small{font:bold 12px ui-monospace,monospace;letter-spacing:1px;text-transform:uppercase}
+header{border-bottom:1px solid #abc0b9;padding-bottom:15px;color:#00695c}
+h1{font:clamp(34px,4.3vw,59px)/1.05 Georgia,serif;letter-spacing:-.035em;margin:24px 0 8px}
+p{margin:8px 0 18px;color:#415e67}select{background:white;border:1px solid #adbfba;padding:10px;border-radius:6px;color:inherit;font:15px system-ui;width:100%;margin-top:6px}
+#controls,.tiles{display:grid;gap:12px;grid-template-columns:2fr 1fr 1fr}
+.tiles{grid-template-columns:repeat(5,1fr);margin:16px 0}
+article,section{background:white;border:1px solid #d0dcd6;border-radius:12px;padding:14px;min-width:0}
+canvas{width:100%;display:block;margin:10px auto;border-radius:5px}
+b{font-size:16px}em{font:26px Georgia,serif;color:#006b59}small{color:#4e717c;font-size:11px}
+#result{color:white;background:#0b403e;border-radius:9px;padding:15px 18px;margin:16px 0}
+#result strong{color:#96f0cd;font-size:18px}
+.grid{display:grid;grid-template-columns:1.15fr 1fr;gap:14px}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+th,td{text-align:right;border-bottom:1px solid #e4eae6;padding:7px 5px}th:first-child,td:first-child{text-align:left}
+th{font-size:12px;color:#536e76}tr.active{background:#d9f4ea;color:#035747;font-weight:600}
+.scroll{overflow:auto}section p{font-size:13px;margin:12px 0 0}
+#bars{display:flex;height:14px;margin:16px 0 7px;border-radius:4px;overflow:hidden}
+footer{margin:18px 0;color:#435e65;font-size:14px}
+input{accent-color:#057662;width:130px;vertical-align:middle}
+@media(max-width:940px){.grid,#controls{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,1fr)}article{padding:9px}b{font-size:14px}}
+</style>
+<header><span>≋ &nbsp; Relief</span><span>Reconstruction &nbsp; / &nbsp; G3</span></header>
+<h1>Where did the false wave go?</h1>
+<p>Compare local shape estimates with a single directional inverse. Each experiment uses one calibrated exposure per phase.</p>
+<div id=controls>
+<label>Surface and light<select id=scene></select></label>
+<label>Patch experiment<select id=run></select></label>
+<label>Local estimate<select id=local><option value=5>Sign consensus</option><option value=4>Selected scale</option><option value=1>9 × 9</option><option value=2>17 × 17</option><option value=3>33 × 33</option></select></label>
+</div>
+<div id=result class=line></div>
+<div class=tiles id=maps></div>
+<div class=grid>
+<section>
+<div class=line><b>Recovery across phases</b><small>12 paired trials</small></div>
+<div class=scroll><table><thead><tr><th>Estimate</th><th>Height R²</th><th>False amp.</th><th>Gain</th><th>Hits</th><th>Slope error</th></tr></thead><tbody id=metrics></tbody></table></div>
+<p>False amplitude measures (−2, 1), absent from every true height field. Gain compares the primary amplitude with truth. Hits require amplitude within 20% and phase within 15°. Slope error is vector RMSE after integration.</p>
+</section>
+<section>
+<div class=line><b>Signed height profile</b><label>Row <span id=rowid></span> <input id=row type=range min=0 max=31 value=14></label></div>
+<canvas id=profile width=1040 height=390></canvas>
+<div id=legend class=line></div>
+<p>Maps and profiles show the first phase on shared height scales. Warm is near, blue is far. The hybrid always uses consensus. Adjust the local estimate to inspect each ingredient.</p>
+</section>
+</div>
+<section style="margin-top:14px">
+<div class=line><b>Which patches survived?</b><small id=budget></small></div>
+<div id=bars></div><div id=counts class=line></div>
+<p id=diagnostics></p>
+</section>
+<footer>Each patch fits two slopes and three curvatures from opposite starts. Held-out brightness and conditioning determine the scale. The 33-pixel window uses each site once on the 32-pixel torus. Damped G2 and the hybrid use the same correction penalty. Negative R² means a flat estimate has lower error. The painted twin has zero true height variation, so its R² is undefined.</footer>
+<script>
+const $=id=>document.getElementById(id), labels=['G2','9 × 9','17 × 17','33 × 33','Selected','Consensus','Damped G2','Hybrid'],
+names={relief_tile:'Three waves',shallow:'Shallow mixture',long:'16 px wave',medium:'8 px wave',short:'4 px wave',fine:'2⅔ px wave',paint:'Painted twin',flat:'Flat control'},
+colors=['#102f43','#ce4f28','#9460ab','#3479bc','#008261'],pct=x=>x==null?'—':(100*x).toFixed(2)+'%',fmt=x=>x==null?'—':x.toFixed(4);
+const cases=[...new Set(data.map(c=>names[c.case.scene]+' · '+c.case.angle+'°'))];
+cases.forEach((c,i)=>$('scene').add(new Option(c,i)));
+function change(){
+ $('run').length=0;
+ data.forEach((c,i)=>{
+ if(names[c.case.scene]+' · '+c.case.angle+'°'===cases[+$('scene').value])
+ $('run').add(new Option(c.first?'Fresh phases':c.budget===48?'48 steps':c.penalty?'Regularized':'No patch penalty',i));
+ });draw();
+}
+function draw(){
+ const c=data[+$('run').value],v=c.preview,t=c.trials,k=+$('local').value,row=+$('row').value;
+ const mean=f=>t.reduce((a,b)=>a+f(b),0)/t.length;
+ const metric=(i,f)=>f(t[0].stats[i])==null?null:mean(u=>f(u.stats[i]));
+ const energy=i=>metric(i,s=>s.score.energy),amp=i=>metric(i,s=>s.ghost);
+ const indices=[-1,0,k,6,7],fields=indices.map(i=>i<0?v.truth:v.fields[i]),titles=indices.map(i=>labels[i]||'Truth');
+ const scale=Math.max(1e-12,...fields.flat().map(Math.abs));
+ $('rowid').textContent=row;
+ $('result').innerHTML=energy(7)==null?'<span>Flat surface · compare height RMSE below</span>':
+ '<span>Hybrid vs damped G2 &nbsp; <strong>'+((energy(7)-energy(6))*100).toFixed(2)+' pp</strong></span><span>False amplitude &nbsp; '+fmt(amp(0))+' → <strong>'+fmt(amp(7))+'</strong></span><span>Hybrid wins &nbsp; <strong>'+t.filter(u=>u.stats[7].score.energy>u.stats[6].score.energy).length+' / 12</strong></span>';
+ $('maps').innerHTML=indices.map((i,j)=>'<article><b style="color:'+colors[j]+'">'+titles[j]+'</b><canvas width=320 height=320></canvas><div class=line><small>'+(i<0?'Height ±':energy(i)==null?'RMSE':'Mean R²')+'</small><em>'+(i<0?fmt(scale):energy(i)==null?fmt(metric(i,s=>s.score.rmse)):pct(energy(i)))+'</em></div></article>').join('');
+ document.querySelectorAll('article canvas').forEach((e,j)=>{
+ const x=e.getContext('2d'),buf=document.createElement('canvas');buf.width=buf.height=32;
+ const b=buf.getContext('2d');
+ fields[j].forEach((u,i)=>{const q=Math.abs(u)/scale;b.fillStyle='rgb('+[250,243,220].map((a,h)=>Math.round(a*(1-q)+q*(u<0?[193,54,11]:[16,79,145])[h])).join(',')+')';b.fillRect(i%32,Math.floor(i/32),1,1)});
+ x.drawImage(buf,0,0,320,320);x.setLineDash([5,5]);x.strokeStyle='#102f43';x.beginPath();x.moveTo(0,10*row+5);x.lineTo(320,10*row+5);x.stroke();
+ });
+ $('metrics').innerHTML=labels.map((l,i)=>'<tr class="'+(i===k||i===7?'active':'')+'"><td>'+l+'</td><td>'+pct(energy(i))+'</td><td>'+fmt(amp(i))+'</td><td>'+fmt(metric(i,s=>s.score.gain))+'</td><td>'+(energy(i)==null?'—':t.filter(u=>u.stats[i].score.hit).length+'/12')+'</td><td>'+fmt(metric(i,s=>s.integrated_slope))+'</td></tr>').join('');
+ const x=$('profile').getContext('2d');x.clearRect(0,0,1040,390);x.font='23px monospace';
+ for(let j=-2;j<=2;j++){const y=195-j*84;x.fillStyle='#536e76';x.fillText((scale*j/2).toFixed(3),0,y+8);x.fillStyle=j?'#e5eeeb':'#98aaa9';x.fillRect(98,y,930,2)}
+ fields.forEach((z,j)=>{x.strokeStyle=colors[j];x.lineWidth=j?4:9;x.beginPath();z.slice(row*32,row*32+32).forEach((u,i)=>x.lineTo(98+i*30,195-u/scale*168));x.stroke()});
+ $('legend').innerHTML=titles.map((l,j)=>'<span style="color:'+colors[j]+'">━ '+l+'</span>').join('');
+ const counts=[0,1,2].map(i=>mean(u=>u.counts[i])/1024);
+ $('bars').innerHTML=counts.map((v,i)=>'<div style="width:'+100*v+'%;background:'+colors[4-i]+'"></div>').join('');
+ $('counts').innerHTML=counts.map((v,i)=>'<span style="color:'+colors[4-i]+'">'+labels[i+1]+' &nbsp; '+pct(v)+'</span>').join('');
+ $('budget').textContent='Phases '+c.first+'–'+(c.first+11)+' · '+c.budget+' steps · penalty '+c.penalty;
+ $('diagnostics').textContent=['Ambiguous','Rank deficient','At iteration cap','Conflicting neighbors'].map((l,i)=>l+' '+pct(mean(u=>u[['ambiguous','deficient','capped','conflicts'][i]])/1024)).join('   ·   ')+'   ·   Consensus slope RMSE '+fmt(metric(5,s=>s.raw_slope))+' → '+fmt(metric(5,s=>s.integrated_slope))+' after integration.';
+}
+$('scene').onchange=change; $('run').onchange=$('local').onchange=$('row').oninput=draw;change();
+</script>

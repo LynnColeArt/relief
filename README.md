@@ -27,6 +27,16 @@ for the surface with a hole and two independent offsets.
 
 ![True height, diffuse exposure and two recovered surfaces](docs/recovery.png)
 
+### Local quadratic alternatives
+
+Use `relief.reconstruction.patches` to fit local slopes and curvature
+under calibrated diffuse lighting. Run `zig build patches -Doptimize=ReleaseFast`
+for the interactive comparison in `zig-out/patches.html` and paired
+trials in `zig-out/patches.json`. The [G3 results](docs/patches.md)
+separate the contribution of the patch prior from stronger regularization.
+
+![G3 comparison of a three-wave surface at 60 degrees](docs/patches.png)
+
 ## Geometry on main
 
 `@import("relief").geometry` provides camera-facing normals, graph cuts,

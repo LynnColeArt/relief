@@ -3,6 +3,7 @@ const solver = @import("solver/integrate.zig");
 pub const MeasuredNormals = solver.MeasuredNormals;
 pub const Anchors = solver.Anchors;
 pub const Image = solver.Image;
+pub const patches = @import("solver/patches.zig");
 pub const Problem = solver.Problem;
 pub const Stencil = solver.Stencil;
 pub const Options = solver.Options;
@@ -14,4 +15,5 @@ pub const integrateInto = solver.integrateInto;
 pub const linearInto = solver.linearInto;
 test {
     _ = @import("solver/tests.zig");
+    _ = patches;
 }

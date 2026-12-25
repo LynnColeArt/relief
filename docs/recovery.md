@@ -135,6 +135,9 @@ pub fn integrate(allocator: std.mem.Allocator, cam: g.Camera, dom: g.Domain,
   slopes, defaulting to flat. The observation operator is identity. A data
   row requires both slopes. Missing measurements can have zero weight.
   Positive edge regularization still connects supported neighbors.
+  G3 adds an optional packed [height prior](patches.md) relative to
+  this plane. The solver then regularizes the correction to the prior
+  and preserves its component means. The equations below use zero prior.
 - `r.solveInto` accepts the tagged union of both problems. The default
   stencil is G1 forward with backward fallback. For periodic comparisons
   set `domain.periodic = true` on an unmasked rectangle of at least 3 × 3.

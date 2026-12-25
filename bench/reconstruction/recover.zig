@@ -7,17 +7,17 @@ const r = relief.reconstruction;
 const geo = @import("reference/surface.zig");
 const Light = @import("reference/light.zig").Light;
 const noise = @import("reference/noise.zig");
-const side = 32;
-const n = side * side;
-const Tile = [n]f64;
-const camera = g.Camera{ .pitch_x = 1, .pitch_y = 1 };
-const domain = g.Domain{ .width = side, .height = side, .periodic = true };
-const rho = 0.6;
-const repeats = 12;
+pub const side = 32;
+pub const n = side * side;
+pub const Tile = [n]f64;
+pub const camera = g.Camera{ .pitch_x = 1, .pitch_y = 1 };
+pub const domain = g.Domain{ .width = side, .height = side, .periodic = true };
+pub const rho = 0.6;
+pub const repeats = 12;
 const seed = 71;
-const Scene = enum { long, medium, short, fine, shallow, relief_tile, paint, flat };
+pub const Scene = enum { long, medium, short, fine, shallow, relief_tile, paint, flat };
 const Method = enum { matched, normals, cubic_normals, intensity, cubic_intensity, emboss, flat };
-const Fixture = struct {
+pub const Fixture = struct {
     z: Tile = undefined,
     x: Tile = undefined,
     y: Tile = undefined,
@@ -35,7 +35,7 @@ fn cycles(s: Scene) i32 {
 fn phase(trial: usize, k: usize) f64 {
     return 2 * std.math.pi * noise.uniform(noise.key(seed, trial, .phase), k);
 }
-fn fixture(scene: Scene, light: Light, trial: usize) Fixture {
+pub fn fixture(scene: Scene, light: Light, trial: usize) Fixture {
     const grid = geo.Grid{ .width = side, .height = side };
     const large = scene == .relief_tile;
     const waves = [_]geo.Surface{
@@ -69,7 +69,7 @@ fn fixture(scene: Scene, light: Light, trial: usize) Fixture {
     }
     return f;
 }
-fn view(a: *const Tile) g.Height {
+pub fn view(a: *const Tile) g.Height {
     return .{ .data = a, .stride = side, .width = side, .height = side };
 }
 fn field(a: *Tile) g.Field {
@@ -99,14 +99,14 @@ fn rms(a: *const Tile) f64 {
     for (a) |v| sum += square(v - m);
     return @sqrt(sum / n);
 }
-const Score = struct {
+pub const Score = struct {
     rmse: f64,
     energy: ?f64,
     gain: ?f64,
     phase_deg: ?f64,
     hit: ?bool,
 };
-fn score(scene: Scene, trial: usize, truth: *const Tile, z: *const Tile) Score {
+pub fn score(scene: Scene, trial: usize, truth: *const Tile, z: *const Tile) Score {
     var error2: f64 = 0;
     var re: f64 = 0;
     var im: f64 = 0;

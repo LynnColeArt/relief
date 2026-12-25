@@ -1,8 +1,9 @@
 # Implementation plan for geometric reconstruction
 
-**Status** — [G1 geometry](geometry.md) and [G2 integration and linear
-reconstruction](recovery.md) are implemented on main. G3 local patches and
-G4 dense nonlinear fitting can now be compared with these baselines. The G0 benchmark covers periodic surfaces through [Atlas VII](signed.md).
+**Status** — [G1 geometry](geometry.md), [G2 integration and linear
+reconstruction](recovery.md) and [G3 local quadratic alternatives](patches.md)
+are implemented on main. G4 dense nonlinear fitting is next. The G0
+benchmark covers periodic surfaces through [Atlas VII](signed.md).
 Broader G0 fixtures and general image-to-depth inference remain open.
 
 **First scientific deliverable.** Given a single linear exposure of a diffuse

@@ -27,6 +27,9 @@ pub const Image = struct {
     ambient: f64 = 0,
     weights: ?g.Height = null,
     reference: g.Slope = .{ .x = 0, .y = 0 },
+    /// Packed relief relative to the reference plane. Penalize corrections
+    /// to this prior, preserving its mean on each connected component.
+    prior: ?[]const f64 = null,
     eta: f64 = 1e-4,
     lambda: f64 = 1e-5,
     stencil: Stencil = .forward,
@@ -186,8 +189,10 @@ const System = struct {
             if (self.response.x == 0 and self.response.y == 0) continue;
             v.* = precision;
             obs += 1;
+            var residual = y - self.response.base;
+            if (im.prior) |h| residual -= pair[0].value(h) + pair[1].value(h);
             for (pair) |r| {
-                r.scatter(precision * (y - self.response.base), w.rhs);
+                r.scatter(precision * residual, w.rhs);
                 r.diagonal(precision, w.diag);
             }
             w.diag[i] += 2 * precision * pair[0].c[0] * pair[1].c[0];
@@ -275,6 +280,11 @@ pub fn solveInto(cam: g.Camera, dom: g.Domain, problem: Problem, options: Option
         },
         .image => |p| {
             try field(dom, p.intensity, out, scratch);
+            if (p.prior) |h| {
+                if (h.len != n) return error.ShapeMismatch;
+                try check(h, out, scratch);
+                for (h, 0..) |v, i| if (dom.contains(i) and !finite(v)) return error.NonFinite;
+            }
             if (dom.periodic and (p.reference.x != 0 or p.reference.y != 0)) return error.NonPeriodicReference;
         },
     }
@@ -305,6 +315,7 @@ pub fn solveInto(cam: g.Camera, dom: g.Domain, problem: Problem, options: Option
     const summary = try pcg.solve(&system, gauge, work, options, observations);
     if (system.image) |im| for (work.x, 0..) |*v, i| {
         if (!dom.contains(i)) continue;
+        if (im.prior) |h| v.* += h[i];
         v.* += im.reference.x * cam.pitch_x * @as(f64, @floatFromInt(i % dom.width)) + im.reference.y * cam.pitch_y * @as(f64, @floatFromInt(i / dom.width));
         if (!finite(v.*)) return error.NumericalBreakdown;
     };

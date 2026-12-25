@@ -225,3 +225,20 @@ test "an iteration budget is a status, not a successful solve" {
     try t.expect(info.status == .iteration_limit and info.iterations == 1);
     try t.expect(info.relativeResidual() > 1e-9);
 }
+
+test "prior predicts the exposure, unconstrained DC survives and bad input is atomic" {
+    const dom = g.Domain{ .width = 3, .height = 3 };
+    const prior = [_]f64{ 1, 1.25, 1.5 } ** 3;
+    const image = [_]f64{0.95} ** 9;
+    var im = r.Image{ .intensity = view(&image, 3), .light = .{ 0.6, 0, -0.8 }, .albedo = 1, .prior = &prior, .eta = 1 };
+    var buf: workspace(9) align(8) = undefined;
+    var out: [9]f64 = undefined;
+    const info = try r.linearInto(cam, dom, im, strict, &out, &buf);
+    try t.expectEqual(@as(usize, 0), info.iterations);
+    try t.expectEqualSlices(f64, &prior, &out);
+    im.prior = prior[0..8];
+    try t.expectError(error.ShapeMismatch, r.linearInto(cam, dom, im, strict, &out, &buf));
+    im.prior = &out;
+    try t.expectError(error.OverlappingBuffers, r.linearInto(cam, dom, im, strict, &out, &buf));
+    try t.expectEqualSlices(f64, &prior, &out);
+}
