@@ -275,3 +275,9 @@ For a period of eight samples and true amplitude 0.05 in pixel-pitch units,
 the favorable case gives an expected estimate of 0.049971 and a noise standard
 deviation of 0.001820. This is a known-pattern measurement over 256 samples.
 It establishes neither subpixel lateral resolution nor accuracy on photographs.
+
+## License
+
+Relief is available under the [MIT License](LICENSE), including version
+0.1.0. The vendored palette data retains its [third-party licenses and
+notices](src/color/data/README.md).

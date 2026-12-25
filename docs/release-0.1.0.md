@@ -4,6 +4,14 @@ This first source release includes the Zig depth visualization library
 and six recoverability atlases for single-image surface reconstruction.
 It targets Zig 0.16.0 and requires no external Zig dependencies.
 
+## MIT license
+
+Relief 0.1.0 is licensed under the [MIT License](https://github.com/LynnColeArt/relief/releases/download/v0.1.0/LICENSE). Vendored palette data retains its [third-party licenses and notices](https://github.com/LynnColeArt/relief/blob/v0.1.0/src/color/data/README.md).
+
+Use **relief-0.1.0-mit.tar.gz** or **relief-0.1.0-mit.zip** for the source with the license included. These archives add the license, its Zig package entry and documentation. The implementation is identical to the original tag. The original archives and GitHub-generated tag downloads predate the license file. If you already downloaded one, keep the attached LICENSE with it.
+
+Verify the two MIT archives and LICENSE with `sha256sum -c SHA256SUMS-MIT`. The original SHA256SUMS covers the original archives and both HTML reports.
+
 ## Public API
 
 - Render an existing depth plane to caller-owned RGBA storage with
@@ -33,8 +41,7 @@ research work.
 
 ## Verify and run
 
-Run `sha256sum -c SHA256SUMS` in the directory containing both archives,
-both HTML reports and the checksum file. Unpack either source archive.
+After checking the appropriate checksums, unpack one source archive.
 From the extracted directory, run
 
 ```sh
