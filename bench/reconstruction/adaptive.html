@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1">
+<title>Relief · Adaptive depth atlas</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:1170px;padding:4vw 3vw;color:#162f39;background:#f9f8f3;font:16px/1.5 system-ui}
+header{border-top:4px solid #16323e;padding-top:18px;color:#156e68;font: bold 13px monospace;letter-spacing:2px}
+h1{font:normal clamp(36px,5vw,65px)/1.1 Georgia;margin:20px 0 10px;letter-spacing:-1px}h2{font:normal 27px Georgia;margin:5px 0 12px}
+p{max-width:810px;margin:10px 0 25px}aside{color:#516168;font-size:14px}
+nav,.row,.split{display:flex;gap:6px;align-items:center}nav{flex-wrap:wrap;margin:10px 0 24px}
+button,select{font:inherit;color:inherit;border:1px solid #cccfca;border-radius:5px;background:white;padding:6px;cursor:pointer}
+nav button{flex:1;font-size:15px;min-width:63px}button.on{background:#183643;color:white}
+.row{display:grid;grid-template-columns:135px repeat(13,1fr);gap:4px;margin:4px 0;font-size:14px}
+.row button{font:bold 15px monospace;border:0;height:48px;padding:0}
+.row button:hover,.row button.pick{outline:2px solid #e27637;outline-offset:1px}
+.row span{text-align:center}.grid{overflow:auto;padding:4px}.row{min-width:680px}
+section{background:white;border:1px solid #dddeda;padding:22px;border-radius:12px;margin:14px 0}
+.split{gap:30px;align-items:flex-start}.split section{flex:1}
+canvas{width:100%;max-width:265px;display:block}strong{color:#087870}small{display:block;color:#516168}
+input{width:100%;accent-color:#14776c}b{font-family:monospace}#result{margin-top:15px}
+@media(max-width:740px){.split{display:block}section{padding:12px}.row{grid-template-columns:100px repeat(13,1fr);font-size:12px;min-width:560px}.row button{font-size:12px}}
+</style>
+<header>RELIEF &nbsp; / &nbsp; RECOVERABILITY ATLAS &nbsp; + &nbsp; 90°</header>
+<h1>How many depths do we need?</h1>
+<p>One calibrated image, three overlapping waves and 1,024 possible depth sites. Each cell counts the trials that recovered at least <strong>99% of height variance</strong> after removing a constant offset.</p>
+<b>IMAGE NOISE σ</b><nav id=levels></nav>
+<section><h2>Recovery across 100 phase trials</h2>
+<aside>Choose a cell to inspect the acquisition path. Dark teal marks 100 passes. Dashes indicate untested budgets.</aside>
+<div class=grid id=matrix></div>
+<div id=result></div></section>
+<div class=split><section><h2>Where the sampler looked</h2>
+<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center">
+<canvas width=640 height=640 id=map></canvas>
+<label style="flex:1;min-width:104px">Phase trial <b id=idx></b>
+<input id=trial type=range min=0 max=99 value=0>
+<small id=sites></small></label></div></section>
+<section><h2>When to trust the estimate</h2>
+<p id=stop></p>
+<aside>The stopping rule uses the 16 original hypotheses. Reopening the search rescored 3,143 possible frequency combinations using the same depth readings and image. It never changes the sampled locations.</aside>
+<p>With a fourth wave added, the rule stopped incorrectly in all 60 control trials. Confidence depends on the proposed surfaces covering the actual geometry.</p>
+</section></div>
+<aside>32 × 32 periodic tile · Known lighting and albedo · Independent Gaussian depth noise σ = 0.005 · One depth fixes the unknown offset, leaving relative shape unchanged. The same phase and noise draws recur across image noise levels.</aside>
+<script>
+const data=__DATA__, el=id=>document.getElementById(id),methods=['adaptive','random','winding'];
+let level=7, budget=4,method=0,expanded=false;
+function draw(){
+ const d=data[level],i=+el('trial').value,sites=d.paths[method][i].slice(0,budget);
+ el('idx').textContent=i+1;
+ el('sites').textContent=sites.map(s=>'('+s%32+', '+Math.floor(s/32)+')').join('  ')||'Image only';
+ const c=el('map').getContext('2d');c.fillStyle='#183643';c.fillRect(0,0,640,640);
+ for(let j=0;j<1024;j++){c.fillStyle='#284652';c.fillRect(20*(j%32),20*Math.floor(j/32),18,18)}
+ sites.forEach((s,j)=>{let x=20*(s%32)+9,y=20*Math.floor(s/32)+9;c.fillStyle=j===sites.length-1?'#ffb574':'#91f3ce';c.beginPath();c.arc(x,y,10,0,7);c.fill()})
+}
+function render(){
+ const d=data[level],rows=d.curves;
+ el('levels').replaceChildren(...data.map((r,i)=>{const b=document.createElement('button');b.textContent=r.sigma;b.className=i===level?'on':'';b.onclick=()=>{level=i;if(i<6)expanded=false;render()};return b}));
+ const panel=el('matrix');panel.innerHTML='<div class=row>Depth readings'+Array.from({length:13},(_,n)=>'<span>'+n+'</span>').join('')+'</div>';
+ for(const more of [false,true]){
+ if(more&&rows.length===3)break;
+ if(more)panel.insertAdjacentHTML('beforeend','<small>After reopening the frequency search</small>');
+ methods.forEach((name,j)=>{
+ const r=rows.find(x=>x.method===name+(more?'-expand':''));
+ const row=document.createElement('div');row.className='row';row.textContent=['Adaptive','Random','Winding'][j];
+ for(let n=0;n<=12;n++){
+ const h=r['n'+n],b=document.createElement('button');b.textContent=h??'–';b.disabled=h==null;
+ if(h!=null){b.style.background=h===100?'#09594f':'hsl(171 42% '+(96-h*.54)+'%)';if(h>78)b.style.color='white'}
+ b.onclick=()=>{method=j;budget=n;expanded=more;render()};
+ if(j===method&&budget===n&&more===expanded){
+ b.className='pick';el('result').innerHTML='<strong>'+h+'/100 passes</strong> with '+n+' readings ('+(100*n/1024).toFixed(3)+'% coverage). '+(r.first_all==null?'No tested budget reached 100/100.':'First 100/100 in this row at '+r.first_all+' readings.');
+ }
+ row.append(b)
+ }
+ panel.append(row)
+ })
+ }
+ const s=rows.find(r=>r.method===methods[method]);
+ el('stop').textContent='At σ = '+d.sigma+', the '+methods[method]+' path used '+s.mean_cost.toFixed(2)+' readings on average to reach a predicted relative error variance of 0.25% or less. '+s.correct+' of '+s.stops+' stops cleared the actual 99% target.';
+ draw()
+}
+el('trial').oninput=draw;render()
+</script></html>

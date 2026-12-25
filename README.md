@@ -41,6 +41,18 @@ zig build dense -Doptimize=ReleaseFast -- examples/transverse.json result.json
 
 Open `zig-out/sampling.html` for the layout explorer and failure controls.
 
+### Adaptive depth acquisition
+
+The [adaptive atlas](docs/adaptive.md) compares sequential depth queries
+with random and winding layouts as image noise increases. The Zig
+selector scores competing surfaces and their local uncertainties.
+At image σ = 0.03, four adaptive measurements recovered ≥99% of height
+variance in all 150 synthetic three-wave trials. At higher noise the
+winding layout won when depth could reopen the frequency search.
+
+Run `python3 -s bench/reconstruction/adaptive_report.py` to explore
+the recorded paths in `zig-out/adaptive.html`.
+
 ### Linear baselines
 
 `@import("relief").reconstruction` exposes weighted normal integration

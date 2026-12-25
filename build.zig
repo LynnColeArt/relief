@@ -8,6 +8,18 @@ pub fn build(b: *std.Build) void {
         .target = target,
         .optimize = optimize,
     });
+    const design = b.addLibrary(.{
+        .name = "design",
+        .linkage = .dynamic,
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("bench/reconstruction/design.zig"),
+            .target = target,
+            .optimize = optimize,
+            .imports = &.{.{ .name = "relief", .module = relief }},
+        }),
+    });
+    b.step("install-design", "Build the sampling experiment bridge").dependOn(&b.addInstallArtifact(design, .{}).step);
+
     const test_step = b.step("test", "Test the library and corrugation experiment");
     const experiment = b.createModule(.{
         .root_source_file = b.path("experiments/corrugation.zig"),
