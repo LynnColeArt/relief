@@ -26,6 +26,21 @@ zig build dense -Doptimize=ReleaseFast -- examples/observation.json result.json
 
 ![Transverse recovery with and without independent depth anchors](docs/dense.png)
 
+### Sampling geometry at 90°
+
+The [sampling study](docs/sampling.md) compares fixed depth layouts,
+a lower smoothing penalty and image-guided crest/trough measurements.
+The unchanged G5 solver cleared 99% height R² in 200/200 clean synthetic
+trials with 31 samples on a 32 × 32 tile. A separate experimental
+initializer uses a doubled shading frequency to propose two signed fits.
+
+```sh
+python3 bench/reconstruction/sampling_report.py
+zig build dense -Doptimize=ReleaseFast -- examples/transverse.json result.json
+```
+
+Open `zig-out/sampling.html` for the layout explorer and failure controls.
+
 ### Linear baselines
 
 `@import("relief").reconstruction` exposes weighted normal integration

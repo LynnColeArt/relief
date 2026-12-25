@@ -1,0 +1,99 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Relief · Sampling geometry</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1380px;padding:24px 3%;color:#16333e;background:#f6f5ee;font:15px/1.48 system-ui,sans-serif}
+header,.line{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+header,small,label{font:600 12px ui-monospace,monospace;letter-spacing:.06em;color:#14635d;text-transform:uppercase}
+header{border-bottom:1px solid #bdcac5;padding-bottom:13px}
+h1{font:clamp(34px,4.15vw,58px)/1.07 Georgia,serif;letter-spacing:-.035em;margin:21px 0 6px}h2{font:27px Georgia,serif;margin:0}
+p{margin:8px 0 12px;color:#405e69}section,article{background:white;border:1px solid #cddbd6;padding:15px;min-width:0;border-radius:12px}
+#maps,.split,.plots,#controls{display:grid;gap:14px;margin:14px 0}
+#maps{grid-template-columns:repeat(4,1fr)}.split{grid-template-columns:1fr 1fr}
+.plots{grid-template-columns:1.25fr 1fr}#controls{grid-template-columns:1.4fr 1fr 1fr;align-items:center}
+select{display:block;width:100%;padding:9px;font:15px system-ui;color:inherit;background:white;border:1px solid #aec2bc;border-radius:7px;margin-top:6px}
+input{accent-color:#086958}canvas{display:block;width:100%;margin:9px auto;border-radius:6px}
+strong{font:26px Georgia,serif;color:#086352}#strip{background:#0e403e;padding:14px 18px;border-radius:9px;color:#fff}
+#strip b{color:#a1f1d3;font-size:18px}
+.note{font-size:13px;margin:8px 0 0}table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+td,th{padding:7px 3px;text-align:right;border-bottom:1px solid #dfe9e4}th{color:#506d75;font-size:12px}td:first-child,th:first-child{text-align:left}
+.selected{background:#d9f2e9;color:#015b4c;font-weight:bold}
+#bars{display:flex;gap:6px;height:237px;align-items:end;margin-top:16px;border-bottom:1px solid #c7d7d3}
+button{width:100%;height:100%;padding:0;border:0;display:flex;flex-direction:column;justify-content:end;align-items:center;color:#243e49;background:transparent;cursor:pointer;font:13px system-ui}
+button i{background:#428e91;border-radius:5px 5px 0 0;width:92%;margin:4px 0 6px}button:hover i,button.pick i{background:#d95d29}
+button.pick{font-weight:700;color:#ad4113}
+#adapt{margin-top:20px}.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}footer{padding:22px 0;color:#49626b}
+@media(max-width:820px){#maps{grid-template-columns:repeat(2,1fr)}.split,.plots,#controls{grid-template-columns:1fr}article,section{padding:10px}b,td{font-size:13px}#bars{gap:2px}button{font-size:11px}}
+</style>
+<header><span>≋ &nbsp; Relief</span><span>Sampling geometry &nbsp; / &nbsp; 90°</span></header>
+<h1>How few depth samples are enough?</h1>
+<p>On a 32 × 32 surface, the light hides the steepest wave to first order. Try a different sampling pattern and see how often the recovered height field reaches 99% R².</p>
+<div id=controls>
+<label>Layout and solver<select id=design><option value=lattice>Winding lattice · original G5</option><option value=stripe>Alternating rows · original G5</option><option value=tuned>Alternating rows · reduced penalty</option><option value=random>Random · original G5</option><option value=jitter32>Jittered 32 · original G5</option><option value=jitter>Jittered 64 · original G5</option></select></label>
+<label>Samples<select id=count></select></label><label><input type=checkbox id=dots checked> Show depth samples on maps</label>
+</div>
+<div id=strip class=line></div><div id=maps></div>
+<div class=plots>
+<section><div class=line><h2>Trials reaching 99% R²</h2><small>G5 · winding lattice</small></div>
+<div id=bars></div><p class=note>Choose a bar to see that anchor count. Labels above the bars give passes out of 200. Each count uses a winding step chosen on separate development phases.</p></section>
+<section><h2>What changes the threshold?</h2>
+<table><thead><tr><th>Layout</th><th>Count</th><th>Mean R²</th><th>Worst R²</th><th>Passes</th></tr></thead><tbody id=table></tbody></table>
+<p id=detail class=note></p></section>
+</div>
+<section id=adapt><div class=line><h2>Can the exposure guide the next two samples?</h2>
+<label>Control<select id=scene></select></label></div>
+<p>The adaptive estimator looks for a doubled frequency in average column brightness. It fits both signs from the image alone, or requests two depths near opposite extrema to select a sign.</p>
+<div class=split>
+<div><div class=mini id=mini></div><p class=note id=caption></p></div>
+<div><table><thead><tr><th>Estimator</th><th>Mean R²</th><th>Passes</th><th>Converged</th></tr></thead><tbody id=results></tbody></table>
+<p class=note id=warn></p></div></div></section>
+<footer>Scores remove one additive height offset. No sign, scale or phase is fitted to truth. “Withheld” excludes all measured sites. Maps show the first trial of each series. Warm is near and blue is far. These are synthetic periodic surfaces with known illumination. The two-sample experiment changes initialization and regularization as well as placement.</footer>
+<script>
+const d=/* DATA */, $=id=>document.getElementById(id),pct=v=>(v*100).toFixed(2)+'%',pass=a=>a.hits+' / '+a.total;
+const label={lattice:'Winding',stripe:'Two rows',tuned:'Two rows · η 5',random:'Random',jitter:'Jittered',jitter32:'Jittered'};
+function map(el,z,scale,sites,error=false){
+ const canvas=el.getContext('2d'),buf=document.createElement('canvas');buf.height=buf.width=32;const b=buf.getContext('2d');
+ z.forEach((v,i)=>{const t=Math.min(1,Math.abs(v/scale)),end=error?(v<0?[54,89,168]:[190,46,59]):(v<0?[194,52,10]:[12,75,145]);
+ b.fillStyle='rgb('+[253,245,223].map((a,k)=>Math.round(a+(end[k]-a)*t)).join(',')+')';b.fillRect(i%32,i>>5,1,1)});
+ canvas.drawImage(buf,0,0,320,320);
+ if($('dots').checked)for(let i of sites){
+ const x=10*(i%32)+5,y=10*(i>>5)+5;canvas.beginPath();canvas.arc(x,y,4,0,2*Math.PI);canvas.fillStyle='#0b2b36';canvas.fill();canvas.strokeStyle='white';canvas.lineWidth=1.5;canvas.stroke()}
+}
+function options(key){
+ const kind=$('design').value,selector=$('count');selector.length=0;
+ Object.keys(d.fixed).filter(k=>k.split('-')[0]===(kind==='tuned'?'stripe':kind)&&k.endsWith(kind==='tuned'?'-5':'-10')).sort((a,b)=>+a.split('-')[1]-b.split('-')[1]).forEach(k=>{
+ let n=+k.split('-')[1];selector.add(new Option(n+' anchors · '+(100*n/1024).toFixed(3)+'%',k))});
+ selector.value=key||({lattice:'lattice-31-10',stripe:'stripe-24-10',tuned:'stripe-12-5'}[kind]||selector.options[0].value);draw();
+}
+function draw(){
+ const key=$('count').value,a=d.fixed[key],n=a.sites.length,z=d.fields[key],truth=d.scenes.mixture.truth;
+ const scale=Math.max(...truth.map(Math.abs),...z.map(Math.abs)),e=z.map((v,i)=>v-truth[i]),bias=e.reduce((x,y)=>x+y)/1024;
+ const err=e.map(v=>v-bias),mx=Math.max(...err.map(Math.abs));
+ $('strip').innerHTML='<span>Mean recovery &nbsp; <b>'+pct(a.mean)+'</b></span><span>Withheld &nbsp; <b>'+pct(a.withheld)+'</b></span><span>Trials ≥ 99% &nbsp; <b>'+pass(a)+'</b></span><span>Fewer anchors &nbsp; <b>'+pct(1-n/64)+'</b></span>';
+ $('maps').innerHTML=['True surface','Sampling pattern','Recovered surface','Signed error'].map((title,j)=>'<article><b>'+title+'</b><canvas width=320 height=320></canvas><div class=line><small>'+['Height ±','Measured','First R²','Error ±'][j]+'</small><strong>'+[scale.toFixed(3),n+' / 1024',pct(1-err.reduce((a,v)=>a+v*v,0)/truth.reduce((a,v)=>a+v*v,0)),mx.toFixed(4)][j]+'</strong></div></article>').join('');
+ const c=document.querySelectorAll('article canvas');
+ map(c[0],truth,scale,[]);map(c[2],z,scale,a.sites);map(c[3],err,mx,[],true);
+ const b=c[1].getContext('2d');b.fillStyle='#0f3940';b.fillRect(0,0,320,320);
+ for(let i=0;i<=32;i++){b.fillStyle=i%4?'#19414a':'#295560';b.fillRect(0,i*10,320,1);b.fillRect(i*10,0,1,320)}
+ for(let i of a.sites){b.fillStyle='#9cf2ce';b.fillRect(10*(i%32)+1,10*(i>>5)+1,8,8)}
+ $('bars').innerHTML='';
+ for(let i=20;i<=32;i++){
+ const k='lattice-'+i+'-10',r=d.fixed[k],v=document.createElement('button');v.className=k===key?'pick':'';
+ v.innerHTML=r.hits+'<i style="height:'+Math.max(1,r.hits*.94)+'px"></i>'+i;
+ v.setAttribute('aria-label',i+' anchors, '+r.hits+' passes');v.onclick=()=>{$('design').value='lattice';options(k)};$('bars').append(v)}
+ const keys=[...new Set(['jitter-64-10','random-28-10','lattice-25-10','lattice-28-10','lattice-31-10','stripe-12-5',key])];
+ $('table').innerHTML=keys.map(k=>{const r=d.fixed[k];return '<tr class="'+(k===key?'selected':'')+'"><td>'+label[k.endsWith('-5')?'tuned':k.split('-')[0]]+'</td><td>'+r.sites.length+'</td><td>'+pct(r.mean)+'</td><td>'+pct(r.minimum)+'</td><td>'+pass(r)+'</td></tr>'}).join('');
+ $('detail').textContent='Selected layout · '+a.converged+' of '+a.total+' solves converged. '+a.absolute+' cleared 99% with absolute height offsets preserved. All trials count, including iteration limits.';
+}
+const cases={mixture:'Three waves · clean',single:'One wave · exact sign twin',freq3:'Primary · 3 cycles',freq5:'Primary · 5 cycles',low_noise:'Noise σ = 0.001',moderate:'Noise σ = 0.002',noise:'Noise σ = 0.005',print:'Printed texture'};
+for(const [key,v] of Object.entries(cases))$('scene').add(new Option(v,key));
+function adaptive(){
+ const k=$('scene').value,a=d.adaptive[k],p=d.scenes[k],fields=[p.truth,p.unaided,p.anchored],scale=Math.max(...fields.flat().map(Math.abs));
+ $('mini').innerHTML=['Truth',k==='single'?'Tied preview':'Image only','Two samples'].map(v=>'<div><b>'+v+'</b><canvas width=320 height=320></canvas></div>').join('');
+ document.querySelectorAll('#mini canvas').forEach((v,i)=>map(v,fields[i],scale,i===2?a.pair.sites:[]));
+ const labels={linear:'Linear start',image:k==='single'?'Tied preview':'Two starts · image',random_pair:'Random pair',fixed_pair:'Fixed pair',pair:'Adaptive pair'};
+ $('results').innerHTML=Object.keys(labels).filter(j=>a[j]).map(j=>{const r=a[j];return '<tr class="'+(j==='pair'?'selected':'')+'"><td>'+labels[j]+'</td><td>'+pct(r.mean)+'</td><td>'+pass(r)+'</td><td>'+r.converged+' / '+r.total+'</td></tr>'}).join('');
+ $('caption').textContent='Adaptive pair · '+a.pair.sites.map(i=>'('+i%32+', '+(i>>5)+')').join(' and ')+' · 0.195% coverage.';
+ $('warn').textContent=k==='single'?'The two image fits have equal costs within roundoff. The preview breaks a tie numerically. Treat the sign as unknown until the depths arrive.':k==='print'?'Printed paint produces a stronger spectral peak than the geometry. Both estimates fail.':'These trials use a transverse sinusoid hypothesis and a lower slope penalty. They do not establish uniqueness or generalize to arbitrary scenes.';
+}
+$('count').onchange=draw;$('design').onchange=()=>options();$('scene').onchange=adaptive;$('dots').onchange=()=>{draw();adaptive()};options();adaptive();
+</script>

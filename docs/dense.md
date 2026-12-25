@@ -114,6 +114,9 @@ as an independent point cloud. Footprint-averaged depth inputs are unsupported.
 | Regular, phases 100–199 | 83.65% | 0.00492 | 0.07971 | 77 | 79 |
 | Jittered, phases 100–199 | 99.53% | 0.00493 | 0.02116 | 100 | 100 |
 
+The [follow-up placement study](sampling.md) varies anchor count and
+tests a separate two-start estimator for the transverse case.
+
 The regular lattice samples only two opposite phases of the eight-pixel
 primary along x. Moving each sample to a uniformly chosen pixel in its cell
 breaks that alignment. The second block repeats an exploratory comparison

@@ -17,6 +17,7 @@ const Request = struct {
     diagnostics: bool = false,
     tolerance: f64 = 1e-7,
     linear: bool = false,
+    transverse: bool = false,
 };
 pub fn main(init: std.process.Init) !void {
     const io = init.io;
@@ -39,8 +40,12 @@ pub fn main(init: std.process.Init) !void {
         q.input.anchors != null or taps.len != 1 or taps[0].x != 0 or taps[0].y != 0;
     if (q.blind and (unsupported or q.start != null or q.linear or
         model.albedo != 1 or model.power != 1 or model.ambient != 0)) return error.InvalidBlindModel;
-    if (q.linear) {
-        if (unsupported or q.start != null or q.input.valid != null) return error.UnsupportedStart;
+    if (q.transverse and (q.blind or q.linear or q.start != null or !q.periodic or
+        model.pinhole != null or model.reflectance != null or q.input.valid != null or
+        model.light[0] != 0 or model.light[1] == 0 or model.light[2] >= 0 or
+        taps.len != 1 or taps[0].x != 0 or taps[0].y != 0)) return error.UnsupportedTransverseModel;
+    if (q.linear or q.transverse) {
+        if (q.linear and (unsupported or q.start != null or q.input.valid != null)) return error.UnsupportedStart;
         const z = try a.alloc(f64, n);
         const req = try r.workspaceRequirements(q.width, q.height);
         const tmp = try a.alloc(u64, req.bytes / 8);
@@ -68,6 +73,42 @@ pub fn main(init: std.process.Init) !void {
         frontal = .{ single[0], .{ .light = model.light, .start = pos }, .{ .light = model.light, .start = neg } };
         candidates = &frontal;
     }
+    var mode: ?r.sampling.Mode = null;
+    var alternatives: [2]h.Candidate = undefined;
+    if (q.transverse) {
+        const prior = single[0].start.?;
+        const row = try a.alloc(f64, q.width);
+        const exposure = relief.geometry.Height{
+            .width = q.width,
+            .height = q.height,
+            .stride = q.width,
+            .data = q.input.image,
+        };
+        const flat = -model.light[2] * model.albedo * model.power;
+        const m = try r.sampling.detect(exposure, grid.cam.pitch_x, flat, row) orelse return error.NoTransverseMode;
+        mode = m;
+        for (row, 0..) |*v, i| v.* = m.height(i);
+        var count: usize = 2;
+        var sign: f64 = 1;
+        var dc: f64 = 0;
+        if (q.input.anchors) |obs| {
+            if (obs.height.len != n or obs.precision.len != n) return error.ShapeMismatch;
+            const hi, const lo = m.sites;
+            if (!(obs.precision[hi] > 0 and obs.precision[lo] > 0)) return error.MissingProposedSites;
+            const target = [2]f64{ obs.height[hi], obs.height[lo] };
+            const base = [2]f64{ prior[hi], prior[lo] };
+            sign = try m.orientation(target, base, 0) orelse return error.AmbiguousContrast;
+            dc = 0.5 * ((target[0] - base[0] - sign * row[hi % q.width]) + (target[1] - base[1] - sign * row[lo % q.width]));
+            count = 1;
+        }
+        for (alternatives[0..count]) |*c| {
+            const z = try a.alloc(f64, n);
+            for (z, prior, 0..) |*v, p, i| v.* = p + sign * row[i % q.width] + dc;
+            c.* = .{ .light = model.light, .start = z };
+            sign = -sign;
+        }
+        candidates = alternatives[0..count];
+    }
     const reports = try a.alloc(d.Report, candidates.len);
     const fields = try a.alloc(f64, try std.math.mul(usize, n, candidates.len));
     const choice = try h.compare(&solver, q.input, q.options, candidates, q.tolerance, reports, fields);
@@ -92,6 +133,7 @@ pub fn main(init: std.process.Init) !void {
     var file = out.writer(io, &buf);
     try std.json.Stringify.value(.{
         .choice = choice,
+        .mode = mode,
         .reports = reports,
         .fields = fields,
         .labels = solver.labels,
