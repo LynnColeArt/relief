@@ -28,6 +28,9 @@ Start or restart ComfyUI.
 
 ### Photographs and artwork
 
+For mixed scenes try the experimental [Scene Ordering solver](docs/scene.md)
+and [workflow](comfy/scene.json). It exposes the vertical prior separately.
+
 For a single subject against a smooth backdrop, try the experimental
 [Portrait Depth solver](docs/portrait-depth.md) and its [ComfyUI workflow](comfy/portrait.json).
 

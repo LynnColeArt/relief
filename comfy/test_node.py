@@ -30,8 +30,20 @@ class TestRelief(unittest.TestCase):
         sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "zig-out"))
         module = importlib.import_module("ComfyUI-Relief")
         cls.node = module.NODE_CLASS_MAPPINGS["ReliefFromShading"]()
+        cls.scene = module.NODE_CLASS_MAPPINGS["ReliefScene"]()
         cls.portrait = module.NODE_CLASS_MAPPINGS["ReliefPortrait"]()
         cls.natural = module.NODE_CLASS_MAPPINGS["ReliefNatural"]()
+
+    def test_scene(self):
+        image = torch.zeros(2, 64, 96, 3)
+        image[0, :32] = 0.5
+        image[0, 32:, 48:] = 1
+        depth, preview, prior, status = self.scene.reconstruct(image, "linear", 400, 0, 48)
+        self.assertEqual(preview.shape, (2, 32, 48, 3))
+        self.assertIn("3 regions, 1 junctions, 0 conflicts", status)
+        self.assertTrue((prior == 0.5).all())
+        self.assertTrue((depth[1] == 0.5).all())
+        self.assertGreater(depth[0, 5, 20, 0], depth[0, 25, 20, 0])
 
     def test_calibrated(self):
         z, expected, image = surface(48, 64)

@@ -39,10 +39,17 @@ def _load_solver():
         ct.c_size_t, output, np.ctypeslib.ndpointer(dtype=np.uint8, flags="C_CONTIGUOUS")
     ]
     spectral.restype = None
-    return solve, natural, portrait, spectral
+    scene = lib.relief_scene
+    scene.argtypes = [
+        ct.c_size_t, ct.c_size_t, output, ct.c_float, ct.c_float,
+        np.ctypeslib.ndpointer(dtype=np.uint32, flags="C_CONTIGUOUS"),
+        output, output, np.ctypeslib.ndpointer(dtype=np.uintp, flags="C_CONTIGUOUS"),
+    ]
+    scene.restype = ct.c_char_p
+    return solve, natural, portrait, spectral, scene
 
 
-_solve, _natural, _portrait, _spectral = _load_solver()
+_solve, _natural, _portrait, _spectral, _scene = _load_solver()
 
 
 def _linear_rgb(frame, encoding):
@@ -53,6 +60,15 @@ def _linear_rgb(frame, encoding):
     if encoding == "sRGB":
         rgb = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
     return rgb
+
+
+def _resized_rgb(frame, encoding, h, w):
+    rgb = _linear_rgb(frame, encoding)
+    if rgb.shape[:2] != (h, w):
+        rgb = torch.nn.functional.interpolate(
+            torch.from_numpy(rgb).permute(2, 0, 1)[None], (h, w), mode="area"
+        )[0].permute(1, 2, 0).numpy()
+    return np.ascontiguousarray(rgb)
 
 
 def _gray(values):
@@ -148,14 +164,10 @@ class ReliefNatural:
         stats = np.empty(3, dtype=np.float32)
         statuses = []
         for i, frame in enumerate(image):
-            rgb = _linear_rgb(frame, encoding)
-            if scale < 1:
-                rgb = torch.nn.functional.interpolate(
-                    torch.from_numpy(rgb).permute(2, 0, 1)[None], (h, w), mode="area"
-                )[0].permute(1, 2, 0).numpy()
+            rgb = _resized_rgb(frame, encoding, h, w)
             z = depth[i]
             status = _natural(
-                w, h, np.ascontiguousarray(rgb), {"manual": 0, "auto": 1, "auto flipped": 2}[lighting], math.radians(azimuth),
+                w, h, rgb, {"manual": 0, "auto": 1, "auto flipped": 2}[lighting], math.radians(azimuth),
                 convexity, radius, z, confidence[i], stats,
             ).decode()
             if status != "ok":
@@ -218,14 +230,10 @@ class ReliefPortrait:
         relief, support = np.empty((2, h, w), dtype=np.float32)
         statuses = []
         for i, frame in enumerate(image):
-            rgb = _linear_rgb(frame, encoding)
-            if scale < 1:
-                rgb = torch.nn.functional.interpolate(
-                    torch.from_numpy(rgb).permute(2, 0, 1)[None], (h, w), mode="area"
-                )[0].permute(1, 2, 0).numpy()
+            rgb = _resized_rgb(frame, encoding, h, w)
             mask = None if subject_mask is None else masks[i % len(masks)].ctypes.data
             status = _portrait(
-                w, h, np.ascontiguousarray(rgb), mask, contrast, detail,
+                w, h, rgb, mask, contrast, detail,
                 depth[i], subject[i], relief, support,
             ).decode()
             if status not in ("estimated", "supplied_mask", "no_boundary", "uncertain_boundary"):
@@ -238,12 +246,61 @@ class ReliefPortrait:
         )
 
 
+class ReliefScene:
+    CATEGORY = "image/Relief"
+    FUNCTION = "reconstruct"
+    RETURN_TYPES = ("IMAGE", "IMAGE", "IMAGE", "STRING")
+    RETURN_NAMES = ("depth", "spectral_preview", "region_prior", "status")
+    DESCRIPTION = (
+        "Experimental region ordering. White is near. Set vertical to zero "
+        "to isolate contour junctions. Neutral gray means no net evidence."
+    )
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {
+            "image": ("IMAGE",),
+            "encoding": (["sRGB", "linear"],),
+            "merge_scale": ("FLOAT", {"default": 400.0, "min": 1.0, "max": 5000.0}),
+            "vertical": ("FLOAT", {"default": 0.65, "min": 0.0, "max": 1.0, "step": 0.05}),
+            "max_side": ("INT", {"default": 512, "min": 16, "max": 2048}),
+        }}
+
+    def reconstruct(self, image, encoding, merge_scale, vertical, max_side):
+        if image.ndim != 4 or image.shape[-1] != 3 or min(image.shape[1:3]) < 2:
+            raise ValueError("Relief requires RGB images at least 2 × 2")
+        batch, h, w, _ = image.shape
+        scale = min(1.0, max_side / max(h, w))
+        h, w = max(2, round(h * scale)), max(2, round(w * scale))
+        depth, prior = np.empty((2, batch, h, w), dtype=np.float32)
+        labels = np.empty((h, w), dtype=np.uint32)
+        stats = np.empty(3, dtype=np.uintp)
+        preview = np.empty((batch, h, w, 3), dtype=np.uint8)
+        statuses = []
+        for i, frame in enumerate(image):
+            rgb = _resized_rgb(frame, encoding, h, w)
+            status = _scene(
+                w, h, rgb, merge_scale, vertical,
+                labels, depth[i], prior[i], stats,
+            ).decode()
+            if status != "ok":
+                raise RuntimeError(f"Relief frame {i}: {status}")
+            _spectral(w*h, depth[i], preview[i])
+            statuses.append(f"{stats[0]} regions, {stats[1]} junctions, {stats[2]} conflicts")
+        return (
+            _gray(1-depth), torch.from_numpy(preview).float() / 255,
+            _gray(1-prior), " | ".join(statuses),
+        )
+
+
 NODE_CLASS_MAPPINGS = {
+    "ReliefScene": ReliefScene,
     "ReliefFromShading": ReliefFromShading,
     "ReliefNatural": ReliefNatural,
     "ReliefPortrait": ReliefPortrait,
 }
 NODE_DISPLAY_NAME_MAPPINGS = {
+    "ReliefScene": "Relief • Scene Ordering",
     "ReliefFromShading": "Relief • Shape from Shading",
     "ReliefNatural": "Relief • Natural Image",
     "ReliefPortrait": "Relief • Portrait Depth",

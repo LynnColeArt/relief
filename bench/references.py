@@ -75,16 +75,17 @@ def patch_median(image, x, y):
     return np.median(image[max(0, i - 3) : i + 4, max(0, j - 3) : j + 4])
 
 
-def score_pairs(out, rows, pairs):
+def score_pairs(out, rows, pairs, plane="near"):
     ids = {row["name"]: row["id"] for row in rows if "changed" in row}
-    with pairs.open() as src, (out / "checks.csv").open("w") as dest:
+    filename = "checks.csv" if plane == "near" else f"checks-{plane}.csv"
+    with pairs.open() as src, (out / filename).open("w") as dest:
         writer = csv.writer(dest)
         writer.writerow(
             ["id", "pair", "near_x", "near_y", "far_x", "far_y", "margin", "result"]
         )
         for row in csv.DictReader(src):
             index = ids[row["name"]]
-            with Image.open(out / str(index) / "near.png") as im:
+            with Image.open(out / str(index) / f"{plane}.png") as im:
                 image = np.asarray(im) / 65535
             x, y, u, v = (float(row[k]) for k in ("near_x", "near_y", "far_x", "far_y"))
             margin = patch_median(image, x, y) - patch_median(image, u, v)

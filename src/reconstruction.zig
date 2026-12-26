@@ -7,6 +7,7 @@ pub const patches = @import("solver/patches.zig");
 pub const dense = @import("solver/dense.zig");
 pub const natural = @import("solver/natural.zig");
 pub const portrait = @import("solver/portrait.zig");
+pub const scene = @import("solver/scene.zig");
 pub const hypotheses = @import("solver/hypotheses.zig");
 pub const waves = @import("solver/waves.zig");
 pub const design = @import("solver/design.zig");
@@ -26,6 +27,7 @@ test {
     _ = dense;
     _ = natural;
     _ = portrait;
+    _ = scene;
     _ = hypotheses;
     _ = sampling;
     _ = design;

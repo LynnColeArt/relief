@@ -23,21 +23,29 @@ Change measures pixels switching mask membership between contrast 0.07 and 0.11.
 <main></main>
 <script>
 const rows=/*ROWS*/;
+const scene=rows.some(r=>r.junctions!=null);
 const search=document.querySelector('#search'), order=document.querySelector('#order');
+if(scene){
+ document.querySelector('h1').textContent='Relief · Scene ordering';
+ document.querySelector('p').textContent='Warm is near. Junctions alone use 4× contrast around neutral yellow. Change counts pixels shifted by more than 0.02 from the vertical prior. Click scene depth for the 16-bit white-near map.';
+ ['Reference','Regions','Junctions alone','Scene depth'].forEach((title,i)=>document.querySelectorAll('header span')[i].textContent=title);
+ ['File order','Most depth change','Least depth change','Conflicting junctions'].forEach((title,i)=>order.options[i].textContent=title);
+}
 function render(){
  const term=search.value.trim().toLowerCase();
  let list=rows.filter(r=>r.changed!=null && (/^\d+$/.test(term)? r.id===Number(term):r.name.toLowerCase().includes(term)));
  const mode=order.selectedIndex;
- if(mode===3)list=list.filter(r=>r.status!=='estimated');
+ if(mode===3)list=list.filter(r=>scene?r.conflicts>0:r.status!=='estimated');
  if(mode===1||mode===2)list.sort((a,b)=>(a.changed-b.changed)*(mode===1?-1:1));
  document.querySelector('#count').textContent=list.length+' shown';
  const main=document.querySelector('main');main.replaceChildren();
  for(const r of list){
   const s=document.createElement('section'), p=document.createElement('p');
-  p.textContent='#'+r.id+' · '+r.status+' · '+(100*r.coverage).toFixed(1)+'% coverage · '+(100*r.changed).toFixed(1)+'% change · '+r.name;
+  const stats=scene ? r.regions+' regions · '+r.junctions+' junctions · '+r.conflicts+' conflicts' : r.status+' · '+(100*r.coverage).toFixed(1)+'% coverage';
+  p.textContent='#'+r.id+' · '+stats+' · '+(100*r.changed).toFixed(1)+'% change · '+r.name;
   s.append(p);
   const g=document.createElement('div');g.className='grid';
-  for(const file of ['source.jpg','local.png','mask.png','depth.png']){
+  for(const file of scene?['source.jpg','regions.png','junctions.png','depth.png']:['source.jpg','local.png','mask.png','depth.png']){
    const img=new Image();img.loading='lazy';img.src=r.id+'/'+file;img.alt=file;
    if(file==='depth.png'){const link=document.createElement('a');link.href=r.id+'/near.png';link.append(img);g.append(link)}
    else g.append(img);

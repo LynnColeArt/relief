@@ -101,3 +101,10 @@ export fn relief_spectral(n: usize, distance: [*]const f32, output: [*][3]u8) vo
         c.* = palette.sample(.{ .near = 0, .far = 1 }, z)[0..3].*;
     }
 }
+
+export fn relief_scene(width: usize, height: usize, rgb: [*]const [3]f32, scale: f32, vertical: f32, labels: [*]u32, distance: [*]f32, prior: [*]f32, stats: *[3]usize) [*:0]const u8 {
+    const n = std.math.mul(usize, width, height) catch return "Overflow";
+    const result = @import("relief").reconstruction.scene.solve(std.heap.page_allocator, width, height, rgb[0..n], .{ .scale = scale, .vertical = vertical }, labels[0..n], distance[0..n], prior[0..n]) catch |err| return @errorName(err);
+    stats.* = .{ result.regions, result.junctions, result.conflicts };
+    return "ok";
+}
