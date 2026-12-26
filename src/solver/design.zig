@@ -117,3 +117,39 @@ test "residual gain handles correlated columns and rejects singular pairs" {
     try t.expectError(error.ShapeMismatch, propose(&r, &a, &.{}));
     try t.expectError(error.InvalidPrediction, propose(&.{std.math.nan(f64)}, &.{1}, &.{0}));
 }
+
+/// Conditional fit of two new coefficients after projecting out the
+/// existing model and its offset. Inputs are noise-whitened sufficient
+/// statistics. Symmetric matrices are packed as (xx, xy, yy).
+pub const Evidence = struct {
+    mean: [2]f64,
+    covariance: [3]f64,
+    log_bayes_factor: f64,
+};
+
+pub fn evidence(gram: [3]f64, rhs: [2]f64, prior_variance: f64) !Evidence {
+    const xx, const xy, const yy = gram;
+    if (!(prior_variance > 0 and std.math.isFinite(prior_variance))) return error.InvalidPrior;
+    if (!(xx >= 0 and yy >= 0 and @abs(xy) <= @sqrt(xx) * @sqrt(yy) * (1 + 1e-10))) return error.InvalidGram;
+    const precision = 1 / prior_variance;
+    const a = xx + precision;
+    const b = yy + precision;
+    const det = a * b - xy * xy;
+    if (!(det > 0 and std.math.isFinite(det))) return error.InvalidGram;
+    const u = (b * rhs[0] - xy * rhs[1]) / det;
+    const v = (a * rhs[1] - xy * rhs[0]) / det;
+    const log_bf = 0.5 * (u * rhs[0] + v * rhs[1] - @log(det)) - @log(prior_variance);
+    if (!std.math.isFinite(log_bf)) return error.InvalidPrediction;
+    return .{ .mean = .{ u, v }, .covariance = .{ b / det, -xy / det, a / det }, .log_bayes_factor = log_bf };
+}
+
+test "marginal evidence penalizes extra dimensions and respects a null direction" {
+    const t = std.testing;
+    const fit = try evidence(.{ 3, 0, 0 }, .{ 4, 0 }, 1);
+    try t.expectEqualSlices(f64, &.{ 1, 0 }, &fit.mean);
+    try t.expectEqualSlices(f64, &.{ 0.25, 0, 1 }, &fit.covariance);
+    try t.expectApproxEqAbs(2 - @log(@as(f64, 2)), fit.log_bayes_factor, 1e-12);
+    try t.expectApproxEqAbs(0, (try evidence(.{ 0, 0, 0 }, .{ 0, 0 }, 0.01)).log_bayes_factor, 1e-12);
+    try t.expectError(error.InvalidPrior, evidence(.{ 1, 0, 1 }, .{ 1, 1 }, 0));
+    try t.expectError(error.InvalidGram, evidence(.{ 1, 2, 1 }, .{ 1, 1 }, 1));
+}

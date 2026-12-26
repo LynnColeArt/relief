@@ -62,6 +62,16 @@ Changing the fourth frequency exposed failures at higher noise, especially
 for a second transverse wave. The library supplies the Zig projection and
 point selector. The NumPy experiment handles model selection and fitting.
 
+### Depth-driven hypothesis discovery
+
+The [depth audit](docs/depth-discovery.md) reuses measured heights to
+test whether the image search missed a wave. On the original sweep it
+repaired 41 of 55 failures with no new depth, and all 55 within two
+additional readings. The default policy repaired 97 of 100 failures on
+fresh draws. A stricter three-reading policy repaired all 100 at higher
+cost. Zig computes conditional evidence and selects sites. The NumPy
+experiment fits the surfaces and manages the acquisition loop.
+
 ### Linear baselines
 
 `@import("relief").reconstruction` exposes weighted normal integration

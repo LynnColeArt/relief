@@ -17,3 +17,11 @@ export fn screenPairs(k: usize, n: usize, residual: [*]const f64, columns: [*]co
     }
     return true;
 }
+
+export fn scoreExtensions(k: usize, gram: [*]const [3]f64, rhs: [*]const [2]f64, prior: f64, out: [*][6]f64) bool {
+    for (0..k) |i| {
+        const e = design.evidence(gram[i], rhs[i], prior) catch return false;
+        out[i] = e.mean ++ e.covariance ++ [1]f64{e.log_bayes_factor};
+    }
+    return true;
+}
