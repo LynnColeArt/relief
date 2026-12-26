@@ -14,6 +14,7 @@ pub const Constraints = struct {
     anchors: []const Anchor = &.{},
     occlusions: []const Occlusion = &.{},
     radius: f32 = 24,
+    model: enum { gaussian, affine } = .gaussian,
 };
 pub const Diagnostics = struct {
     /// Posterior variance of the edit kernel relative to its prior.
@@ -63,7 +64,15 @@ fn components(a: Allocator, w: usize, c: Constraints, labels: []u32) !void {
     }
 }
 
-fn kernel(x: usize, y: usize, p: Anchor, r: f32) f64 {
+fn kernel(x: usize, y: usize, p: Anchor, c: Constraints, w: usize, h: usize) f64 {
+    const r = c.radius;
+    if (c.model == .affine) {
+        const cx = 0.5 * f(w - 1);
+        const cy = 0.5 * f(h - 1);
+        const ux: f64 = (f(x) - cx) / r;
+        const uy: f64 = (f(y) - cy) / r;
+        return 1 + ux * ((f(p.x) - cx) / r) + uy * ((f(p.y) - cy) / r);
+    }
     const dx = (f(x) - f(p.x)) / r;
     const dy = (f(y) - f(p.y)) / r;
     return @exp(-0.5 * @as(f64, dx * dx + dy * dy));
@@ -72,13 +81,14 @@ const Vector = [max_anchors]f64;
 // Cholesky solve. The whitened basis gives both the correction and
 // reduction in variance, without forming an inverse.
 fn condition(w: usize, c: Constraints, labels: []const u32, prior: []const f32, out: []f32, variance: ?[]f32) !void {
+    const h = prior.len / w;
     var l: [max_anchors]Vector = undefined;
     var b: Vector = undefined;
     for (c.anchors, 0..) |p, i| {
         const at = p.y * w + p.x;
         var rhs: f64 = p.depth - prior[at];
         for (c.anchors[0 .. i + 1], 0..) |q, j| {
-            var v: f64 = if (labels[at] == labels[q.y * w + q.x]) kernel(p.x, p.y, q, c.radius) else 0;
+            var v: f64 = if (labels[at] == labels[q.y * w + q.x]) kernel(p.x, p.y, q, c, w, h) else 0;
             for (0..j) |k| v -= l[i][k] * l[j][k];
             if (i == j) {
                 v += 0.01 / @as(f64, p.weight);
@@ -95,20 +105,21 @@ fn condition(w: usize, c: Constraints, labels: []const u32, prior: []const f32, 
         if (tag == 0) continue;
         var u: Vector = undefined;
         var dz: f64 = 0;
-        var remaining: f64 = 1;
+        const diagonal = if (c.model == .affine) kernel(at % w, at / w, .{ .x = at % w, .y = at / w, .depth = 0 }, c, w, h) else 1;
+        var remaining: f64 = diagonal;
         for (c.anchors, 0..) |p, i| {
             if (tag != labels[p.y * w + p.x]) {
                 u[i] = 0;
                 continue;
             }
-            var v = kernel(at % w, at / w, p, c.radius);
+            var v = kernel(at % w, at / w, p, c, w, h);
             for (0..i) |j| v -= l[i][j] * u[j];
             u[i] = v / l[i][i];
             dz += u[i] * b[i];
             remaining -= u[i] * u[i];
         }
         out[at] = @floatCast(std.math.clamp(prior[at] + dz, 0, 1));
-        if (variance) |map| map[at] = @floatCast(@max(0, remaining));
+        if (variance) |map| map[at] = @floatCast(@max(0, remaining / diagonal));
     }
 }
 
@@ -276,4 +287,16 @@ test "duplicate clicks and cyclic orders expose unsatisfied evidence" {
     try t.expectError(error.OverlappingBuffers, solve(t.allocator, 2, 1, &z, c, &out, .{ .variance = &out }));
     _ = try solve(t.allocator, 2, 1, &z, .{}, &out, .{});
     try t.expectEqualSlices(f32, &z, &out);
+}
+
+test "affine edits preserve interior second differences without clipping" {
+    const prior = [_]f32{ 0.3, 0.4, 0.55, 0.4, 0.3 };
+    var out: [5]f32 = undefined;
+    var v: [5]f32 = undefined;
+    _ = try solve(t.allocator, 5, 1, &prior, .{ .model = .affine, .radius = 2, .anchors = &.{
+        .{ .x = 0, .y = 0, .depth = 0.2 }, .{ .x = 4, .y = 0, .depth = 0.5 },
+    } }, &out, .{ .variance = &v });
+    try t.expect(out[0] < 0.21 and out[4] > 0.49);
+    for (1..4) |i| try t.expectApproxEqAbs(prior[i - 1] + prior[i + 1] - 2 * prior[i], out[i - 1] + out[i + 1] - 2 * out[i], 1e-6);
+    try t.expect(v[0] < 0.01 and v[4] < 0.01);
 }

@@ -14,6 +14,7 @@ pub const features = @import("solver/features.zig");
 pub const multiscale = @import("solver/multiscale.zig");
 pub const pose = @import("solver/pose.zig");
 pub const scene = @import("solver/scene.zig");
+pub const enclosure = @import("solver/enclosure.zig");
 pub const ownership = @import("solver/ownership.zig");
 pub const structure = @import("solver/structure.zig");
 pub const correspondence = @import("solver/correspondence.zig");
@@ -45,6 +46,7 @@ test {
     _ = multiscale;
     _ = pose;
     _ = scene;
+    _ = enclosure;
     _ = ownership;
     _ = structure;
     _ = correspondence;
