@@ -170,3 +170,11 @@ export fn relief_pose(w: usize, h: usize, rgb: [*]const [3]f32, prior: [*]const 
     stats.* = r.degrees ++ r.light ++ [4]f32{ r.overlap, r.correlation, @floatFromInt(r.initial_index), @floatFromInt(r.index) };
     return "ok";
 }
+
+export fn relief_correspondence(w: usize, h: usize, rgb: [*]const [3]f32, prior: [*]const f32, ids: [*]const u32, fit: [*]const f32, mode: u8, out: [*]f32, stats: *[2]usize) [*:0]const u8 {
+    if (mode > 2) return "InvalidParameter";
+    const n = std.math.mul(usize, w, h) catch return "Overflow";
+    const result = @import("relief").reconstruction.correspondence.solve(w, h, rgb[0..n], prior[0..n], ids[0..n], fit[0..n], @enumFromInt(mode), out[0..n]) catch |err| return @errorName(err);
+    stats.* = .{ result.supported, result.links };
+    return "ok";
+}

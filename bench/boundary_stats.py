@@ -18,6 +18,9 @@ def summarize(path):
     )
     # On heads only, counts and outcomes refer to the same image. Reference
     # rows mix original counts with inserted-object outcomes.
+    nonlocal_run = "coverage" in rows[0] and "links" in rows[0]
+    if nonlocal_run:
+        models = ("base", "local", "shrink", "linked")
     reassign = "four_iou" in rows[0]
     if reassign:
         models = ("base", "one", "four")
@@ -60,7 +63,14 @@ def summarize(path):
         }
         for i, model in enumerate(models):
             result["transport" if model == "new" else model] = values[:, i].mean()
-        if reassign:
+        if nonlocal_run:
+            contrasts = [
+                (1, 0, "local_vs_base"),
+                (3, 0, "linked_vs_base"),
+                (3, 1, "linked_vs_local"),
+                (3, 2, "linked_vs_shrink"),
+            ]
+        elif reassign:
             contrasts = [
                 (1, 0, "one_vs_base"),
                 (2, 0, "four_vs_base"),

@@ -63,6 +63,13 @@ def _load_solver():
         output, np.ctypeslib.ndpointer(dtype=np.uintp, flags="C_CONTIGUOUS"), output,
     ]
     ownership.restype = ct.c_char_p
+    correspondence = lib.relief_correspondence
+    correspondence.argtypes = [
+        ct.c_size_t, ct.c_size_t, output, output,
+        np.ctypeslib.ndpointer(dtype=np.uint32, flags="C_CONTIGUOUS"),
+        output, ct.c_uint8, output, np.ctypeslib.ndpointer(dtype=np.uintp, flags="C_CONTIGUOUS"),
+    ]
+    correspondence.restype = ct.c_char_p
     multiscale = lib.relief_multiscale
     multiscale.argtypes = [
         ct.c_size_t, ct.c_size_t, output, output, output, ct.c_uint8,
@@ -75,10 +82,10 @@ def _load_solver():
         ct.c_size_t, output, output, output,
     ]
     pose.restype = ct.c_char_p
-    return pose, multiscale, solve, natural, portrait, spectral, scene, facade, architecture, ownership
+    return pose, multiscale, solve, natural, portrait, spectral, scene, facade, architecture, ownership, correspondence
 
 
-_pose, _multiscale, _solve, _natural, _portrait, _spectral, _scene, _facade, _architecture, _ownership = _load_solver()
+_pose, _multiscale, _solve, _natural, _portrait, _spectral, _scene, _facade, _architecture, _ownership, _correspondence = _load_solver()
 
 
 def _linear_rgb(frame, encoding):
@@ -396,6 +403,7 @@ class ReliefArchitecture:
 
 
 class ReliefOwnership:
+    CORRESPONDENCE = ("off", "local", "shrink", "linked")
     TRANSPORT_STAGES = ("both", "construction", "pruning", "compete")
     CATEGORY = "image/Relief"
     FUNCTION = "reconstruct"
@@ -424,14 +432,19 @@ class ReliefOwnership:
             "transport": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 1.0}),
             "transport_stage": (list(cls.TRANSPORT_STAGES),),
             "reassign_passes": ("INT", {"default": 0, "min": 0, "max": 16}),
+            "correspondence": (list(cls.CORRESPONDENCE),),
         }}
 
     def reconstruct(self, image, depth, encoding, merge_scale, sigma, boundary,
                     shading=0.0, lighting="auto", azimuth=-135.0, slant=45.0, transport=0.0,
-                    transport_stage="both", reassign_passes=0):
+                    transport_stage="both", reassign_passes=0, correspondence="off"):
         distance, _ = _scene_distance(image, depth)
         batch, h, w = distance.shape
         fit = np.empty_like(distance)
+        link_mode = self.CORRESPONDENCE.index(correspondence)
+        if link_mode:
+            filtered = np.empty((h, w), dtype=np.float32)
+            counts = np.empty(2, dtype=np.uintp)
         ids = np.empty((h, w), dtype=np.uint32)
         kinds = np.empty((h, w), dtype=np.uint8)
         stats = np.empty(6, dtype=np.uintp)
@@ -454,6 +467,16 @@ class ReliefOwnership:
             note = f", lighting {mode}" if shading else ""
             if mode in ("supplied", "inferred"):
                 note += f" ({math.degrees(light[1]):.1f}°)"
+            if link_mode:
+                status = _correspondence(
+                    w, h, rgb, distance[i], ids, fit[i], link_mode - 1, filtered, counts,
+                ).decode()
+                if status != "ok":
+                    raise RuntimeError(f"Relief correspondence frame {i}: {status}")
+                fit[i] = filtered
+                note += f", {correspondence}"
+                if link_mode > 1:
+                    note += f" ({counts[0] / (w*h):.1%} linked)"
             # A reversible 24-bit permutation gives distinct owner colors.
             color = ((ids + 1) * np.uint32(0x9E3779)) & 0xFFFFFF
             for j in range(3):

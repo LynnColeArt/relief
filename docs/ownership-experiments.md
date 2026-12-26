@@ -185,3 +185,92 @@ The same stats command generates paired contrasts. In ComfyUI use
 ReliefOwnership with `reassign_passes` from 0 (default) to 16. Try one
 sweep for whole-head depth or four for local smoothing. The previous C
 entry points retain zero sweeps.
+
+## B4 · Correspondence across an interruption
+
+Can an estimated surface supply depth corrections to another surface
+across an intervening region? Hold the four-sweep B3 cut fixed, including
+its labels and model classes. The new pass changes only the depth output.
+The baseline reproduced every B3 per-view geometry score exactly.
+
+### Operator
+
+For normalized distance prior D and clipped surface fit F, take one
+synchronous weighted average of residuals R = F − D. Use a self-weight
+of four and the eight adjacent pixels. For a long edge the endpoints
+must have distinct owner IDs and the midpoint must belong to a third
+owner. This is a cheap interruption test. It cannot prove that the regions
+are disconnected elsewhere or that the intervening owner is closer.
+
+Sample eight compass directions at steps u, 2u and 4u, where
+u = max(4, 2 floor(min(width,height)/64)). Even steps put the midpoint
+on a pixel. Each endpoint checks at most 32 neighbors including local
+sites, with constant scratch space and a separate output plane.
+
+    w_ij = max(0, 1 − ((D_i − D_j)/0.10)²
+                     − mean((sqrt(RGB_i) − sqrt(RGB_j))²)/0.15²)²
+    output_i = clip(D_i + (4 R_i + sum w_ij R_j) / (4 + sum w_ij), 0, 1)
+
+RGB inputs are linear. The local control omits all long edges. Shrink
+keeps their weights but sets incoming long-edge residuals to zero.
+Linked transfers the residuals. Comparing linked with shrink isolates
+the contribution of distant values at identical support and normalization.
+
+### Paired measurements
+
+| 312 rendered views | B3 | Local | Shrink | Linked |
+|---|---:|---:|---:|---:|
+| Global correlation | .73444 | .73674 | .73687 | .73657 |
+| Facial Laplacian correlation | .12544 | .13451 | .13598 | .13482 |
+| Fine residual correlation | .01585 | .01535 | .01564 | .01675 |
+| Fine residual RMSE, renderer-equivalent mm | 1.344 | .921 | .904 | .909 |
+
+At least one long edge reached 3.85% of full-frame pixels on average.
+Fine correlation gained .00111 over shrink (paired 95% interval +.00044
+to +.00181), while error rose .00511 equivalent mm (+.00398 to +.00630).
+Global correlation fell .00030 against shrink. These are exploratory
+10,000-draw bootstrap intervals grouped by 92 identities.
+
+The zero-detail check predicts zero for the two-pixel Gaussian high-pass
+component only. Its mean error equals the mean per-view RMS of the target
+signal, .218 equivalent mm. It beat linked on all 312 views. This
+comparison says nothing about whole-head depth. The drop in error from
+B3 mostly reflects local artifact suppression. Distant values contribute
+too little to justify enabling this by default.
+
+On 284 references, mean long-edge support was 23.33%. Mean absolute
+distance disagreement after resizing to 75% and bilinearly restoring the
+estimated map was .030740 for B3, .030740 local, .030668 shrink and
+.030659 linked. The linked minus local interval was −.000090 to −.000073
+over images. Resize agreement is a stability check only. Ownership scores
+are invariant by construction.
+
+### Controlled ambiguity
+
+Two identical-looking tilted panels flank a vertical occluder in a 256 px
+square. Supply a correction of +.04 on the left, zero on the right.
+Evaluate the first 16 columns of the right panel under two hidden targets,
++.04 and −.04 relative to the same prior. All solver inputs stay identical.
+At an 8 px gap the linked MAE drops from .0400 to .0324 for continuation
+and rises to .0476 for the opposite target. At a 32 px gap no sample
+reaches the other panel. This isolates transfer with supplied fits and
+labels, independent of segmentation. Appearance alone cannot resolve
+these two worlds. A next experiment should require independent structural
+support for a link and measure abstention on ambiguous pairs.
+
+### Reproduce
+
+Use the B3 environment and a new output folder. The references run
+also writes panels.csv. The summary includes local, shrink and linked
+contrasts. In ReliefOwnership set shading to 0.25, transport to zero,
+reassign_passes to 4, and correspondence to off (default), local, shrink
+or linked. Rebuild the Python node and shared library together.
+
+```sh
+zig build comfy -Doptimize=ReleaseFast
+mkdir -p "$OUT"
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+python3 bench/correspondence.py refs "$ROOT" "$BASELINE" "$OUT/refs.csv"
+python3 bench/correspondence.py heads "$HEADS" "$AUDIT" "$OUT/heads.csv"
+python3 bench/boundary_stats.py "$OUT"
+```

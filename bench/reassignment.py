@@ -40,7 +40,7 @@ def pairs(ids, truth, mask, rgb, mm):
     }
 
 
-def geometry(root, key, rgb, maps):
+def geometry(root, key, rgb, maps, *, measure_signal=False):
     from multiscale_heads import project
 
     truth, mask, face, extent = project(root, key)
@@ -61,6 +61,8 @@ def geometry(root, key, rgb, maps):
     target = detail(truth)
     lap = curvature(truth)
     result = {}
+    if measure_signal:
+        result["signal_mm"] = mm * np.sqrt(np.mean(target**2))
     for prefix, (ids, _, fit, *_) in maps.items():
         z = -fit.astype(float)
         scores = pairs(ids, truth, mask, rgb, mm)
