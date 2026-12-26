@@ -72,3 +72,32 @@ export fn relief_natural(
     stats.* = .{ report.azimuth, report.exposure, report.anisotropy };
     return "ok";
 }
+
+export fn relief_portrait(
+    width: usize,
+    height: usize,
+    rgb: [*]const [3]f32,
+    mask: ?[*]const f32,
+    contrast: f32,
+    detail: f32,
+    distance: [*]f32,
+    coverage: [*]f32,
+    relief: [*]f32,
+    support: [*]f32,
+) [*:0]const u8 {
+    const n = std.math.mul(usize, width, height) catch return "Overflow";
+    const portrait = @import("relief").reconstruction.portrait;
+    const result = portrait.solve(std.heap.page_allocator, width, height, rgb[0..n], .{
+        .mask = if (mask) |m| m[0..n] else null,
+        .contrast = contrast,
+        .detail = detail,
+    }, distance[0..n], coverage[0..n], relief[0..n], support[0..n]) catch |err| return @errorName(err);
+    return @tagName(result.status);
+}
+
+export fn relief_spectral(n: usize, distance: [*]const f32, output: [*][3]u8) void {
+    const palette = @import("relief").color.Palette.init(.spectral);
+    for (distance[0..n], output[0..n]) |z, *c| {
+        c.* = palette.sample(.{ .near = 0, .far = 1 }, z)[0..3].*;
+    }
+}

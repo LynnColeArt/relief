@@ -28,10 +28,21 @@ def _load_solver():
         ct.c_size_t, output, output, output,
     ]
     natural.restype = ct.c_char_p
-    return solve, natural
+    portrait = lib.relief_portrait
+    portrait.argtypes = [
+        ct.c_size_t, ct.c_size_t, output, ct.c_void_p, ct.c_float, ct.c_float,
+        output, output, output, output,
+    ]
+    portrait.restype = ct.c_char_p
+    spectral = lib.relief_spectral
+    spectral.argtypes = [
+        ct.c_size_t, output, np.ctypeslib.ndpointer(dtype=np.uint8, flags="C_CONTIGUOUS")
+    ]
+    spectral.restype = None
+    return solve, natural, portrait, spectral
 
 
-_solve, _natural = _load_solver()
+_solve, _natural, _portrait, _spectral = _load_solver()
 
 
 def _linear_rgb(frame, encoding):
@@ -165,8 +176,75 @@ class ReliefNatural:
         return _gray(depth), torch.from_numpy(normals), _gray(confidence), ", ".join(statuses)
 
 
-NODE_CLASS_MAPPINGS = {"ReliefFromShading": ReliefFromShading, "ReliefNatural": ReliefNatural}
+class ReliefPortrait:
+    CATEGORY = "image/Relief"
+    FUNCTION = "reconstruct"
+    RETURN_TYPES = ("IMAGE", "IMAGE", "MASK", "STRING")
+    RETURN_NAMES = ("depth", "spectral_preview", "subject", "status")
+    DESCRIPTION = (
+        "Relative portrait depth on smooth backdrops. Upper sides should be background. "
+        "Connect a white-subject mask for complex scenes. Depth is white near."
+    )
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "image": ("IMAGE",),
+                "encoding": (["sRGB", "linear"],),
+                "contrast": ("FLOAT", {"default": 0.09, "min": 0.001, "max": 1.0, "step": 0.005}),
+                "detail": ("FLOAT", {"default": 0.045, "min": 0.0, "max": 0.25, "step": 0.005}),
+                "max_side": ("INT", {"default": 512, "min": 16, "max": 2048}),
+            },
+            "optional": {"subject_mask": ("MASK",)},
+        }
+
+    def reconstruct(self, image, encoding, contrast, detail, max_side, subject_mask=None):
+        if image.ndim != 4 or image.shape[-1] != 3 or min(image.shape[1:3]) < 2:
+            raise ValueError("Relief requires RGB images at least 2 × 2")
+        batch, h, w, _ = image.shape
+        scale = min(1.0, max_side / max(h, w))
+        h, w = max(2, round(h * scale)), max(2, round(w * scale))
+        if subject_mask is not None:
+            if subject_mask.ndim != 3 or subject_mask.shape[0] not in (1, batch):
+                raise ValueError("Supply one subject mask or one per image")
+            masks = torch.nn.functional.interpolate(
+                subject_mask.detach().to(device="cpu", dtype=torch.float32)[:, None],
+                (h, w), mode="area",
+            )[:, 0].contiguous().numpy()
+        depth = np.empty((batch, h, w), dtype=np.float32)
+        subject = np.empty_like(depth)
+        preview = np.empty((batch, h, w, 3), dtype=np.uint8)
+        relief, support = np.empty((2, h, w), dtype=np.float32)
+        statuses = []
+        for i, frame in enumerate(image):
+            rgb = _linear_rgb(frame, encoding)
+            if scale < 1:
+                rgb = torch.nn.functional.interpolate(
+                    torch.from_numpy(rgb).permute(2, 0, 1)[None], (h, w), mode="area"
+                )[0].permute(1, 2, 0).numpy()
+            mask = None if subject_mask is None else masks[i % len(masks)].ctypes.data
+            status = _portrait(
+                w, h, np.ascontiguousarray(rgb), mask, contrast, detail,
+                depth[i], subject[i], relief, support,
+            ).decode()
+            if status not in ("estimated", "supplied_mask", "no_boundary", "uncertain_boundary"):
+                raise RuntimeError(f"Relief frame {i}: {status}")
+            _spectral(w*h, depth[i], preview[i])
+            statuses.append(f"{status} ({subject[i].mean():.1%} subject)")
+        return (
+            _gray(1 - depth), torch.from_numpy(preview).float() / 255,
+            torch.from_numpy(subject), ", ".join(statuses),
+        )
+
+
+NODE_CLASS_MAPPINGS = {
+    "ReliefFromShading": ReliefFromShading,
+    "ReliefNatural": ReliefNatural,
+    "ReliefPortrait": ReliefPortrait,
+}
 NODE_DISPLAY_NAME_MAPPINGS = {
     "ReliefFromShading": "Relief • Shape from Shading",
     "ReliefNatural": "Relief • Natural Image",
+    "ReliefPortrait": "Relief • Portrait Depth",
 }

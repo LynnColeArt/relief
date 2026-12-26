@@ -30,6 +30,7 @@ class TestRelief(unittest.TestCase):
         sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "zig-out"))
         module = importlib.import_module("ComfyUI-Relief")
         cls.node = module.NODE_CLASS_MAPPINGS["ReliefFromShading"]()
+        cls.portrait = module.NODE_CLASS_MAPPINGS["ReliefPortrait"]()
         cls.natural = module.NODE_CLASS_MAPPINGS["ReliefNatural"]()
 
     def test_calibrated(self):
@@ -56,6 +57,21 @@ class TestRelief(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "finite"):
             self.node.reconstruct(torch.full((1, 8, 8, 3), float("nan")), "sRGB", 0, 60, 0.001, 4, 24)
 
+
+    def test_portrait_mask_and_preview(self):
+        image = torch.full((2, 64, 80, 3), 0.25)
+        mask = torch.zeros((1, 64, 80))
+        mask[:, 8:56, 16:64] = 1
+        depth, preview, subject, status = self.portrait.reconstruct(image, "linear", .09, .045, 40, mask)
+        self.assertEqual(preview.shape, (2, 32, 40, 3))
+        self.assertEqual(subject.shape, (2, 32, 40))
+        self.assertEqual(status.count("supplied_mask"), 2)
+        self.assertEqual(depth[0,0,0,0],0)
+        self.assertGreater(depth[0,16,20,0],0.6)
+        self.assertGreater(preview[0,0,0,2],preview[0,0,0,0])
+        empty = self.portrait.reconstruct(image, "linear", .09, .045, 40)
+        self.assertIn("no_boundary",empty[3])
+        self.assertTrue((empty[0]==0).all())
 
     def test_old_zero_smoothing(self):
         self.node.reconstruct(surface(24, 32)[2], "linear", 0, 60, 0.0, 2, 32)

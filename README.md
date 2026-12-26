@@ -28,6 +28,9 @@ Start or restart ComfyUI.
 
 ### Photographs and artwork
 
+For a single subject against a smooth backdrop, try the experimental
+[Portrait Depth solver](docs/portrait-depth.md) and its [ComfyUI workflow](comfy/portrait.json).
+
 Use **Relief • Natural Image**. Load [the natural workflow](comfy/natural.json),
 select your own RGB image in Load Image and run. The three Save Image nodes
 write depth, normals and confidence under `Relief/`. The original workflow

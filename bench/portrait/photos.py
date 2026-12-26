@@ -110,14 +110,33 @@ def records(root):
 
 
 def run(job):
-    root, out, (name, key, box, native) = job
+    root, out, (name, key, box, native), portrait = job
     path = root / name / key
     raw = path.read_bytes()
     with Image.open(io.BytesIO(raw)) as image:
         if image.mode != "RGB" or image.size != (512, 512):
             raise ValueError(path)
-        h, c, s = solve(np.asarray(image))
-    values = geometry(h)
+        if portrait:
+            import volume
+
+            lib = volume.kernel(LIB)
+            distance, alpha, h, c, status = volume.solve(lib, image)
+            values = geometry(h)
+            values[..., 0] = 1 - distance
+            values[..., 1:] = 0.5 + alpha[..., None] * (values[..., 1:] - 0.5)
+            meta = {
+                "method": "portrait",
+                "status": status,
+                "coverage": float(alpha.mean()),
+            }
+        else:
+            h, c, s = solve(np.asarray(image))
+            values = geometry(h)
+            meta = {
+                "method": "natural",
+                "azimuth": round(math.degrees(s[0]), 3),
+                "anisotropy": float(s[2]),
+            }
     rgb = np.rint(values * 255).astype(np.uint8)
     dest = out / "maps" / key
     buf = io.BytesIO()
@@ -133,8 +152,7 @@ def run(job):
         "face_box": box,
         "input_sha256": hashlib.sha256(raw).hexdigest(),
         "map_sha256": hashlib.sha256(encoded).hexdigest(),
-        "azimuth": round(math.degrees(s[0]), 3),
-        "anisotropy": float(s[2]),
+        **meta,
         "support": float(c[y:v, x:u].mean()),
         "face_std": face.std(axis=(0, 1)).round(4).tolist(),
         "face_clipped": ((face == 0) | (face == 255)).mean((0, 1)).round(6).tolist(),
@@ -147,6 +165,11 @@ def main():
     parser.add_argument("root", type=Path)
     parser.add_argument("out", type=Path)
     parser.add_argument("--workers", type=int, default=6)
+    parser.add_argument(
+        "--portrait",
+        action="store_true",
+        help="Use the native portrait volume for R and mask G/B",
+    )
     parser.add_argument("--pilot", action="store_true")
     a = parser.parse_args()
     rows = list(records(a.root))
@@ -159,7 +182,9 @@ def main():
         ProcessPoolExecutor(a.workers) as pool,
         (a.out / "manifest.jsonl").open("w") as f,
     ):
-        for i, row in enumerate(pool.map(run, [(a.root, a.out, r) for r in rows]), 1):
+        for i, row in enumerate(
+            pool.map(run, [(a.root, a.out, r, a.portrait) for r in rows]), 1
+        ):
             print(json.dumps(row), file=f, flush=True)
             if i % 200 == 0 or i == len(rows):
                 print(i, len(rows), flush=True)
