@@ -34,6 +34,7 @@ The optional [Automatic Architecture workflow](comfy/architecture.json) tests
 converging planes without a supplied mask.
 [Surface Ownership](docs/ownership.md) compares connected surface fits in a
 [separate workflow](comfy/ownership.json).
+[Joint lighting and depth](docs/joint.md) adds optional shading evidence to the same solver.
 
 For a single subject against a smooth backdrop, try the experimental
 [Portrait Depth solver](docs/portrait-depth.md) and its [ComfyUI workflow](comfy/portrait.json).

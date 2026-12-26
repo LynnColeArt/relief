@@ -50,6 +50,23 @@ class TestRelief(unittest.TestCase):
         self.assertEqual(torch.unique(models[:,0,0], dim=0).shape[0], 3)
         self.assertRaises(ValueError, self.ownership.reconstruct, image, models, "linear", 400, 0.1, 0.3)
 
+    def test_joint_ownership(self):
+        y, x = np.mgrid[-1:1:128j, -1:1:128j]
+        # Render a convex quadratic directly with the full diffuse law.
+        z = 0.12*(x*x + y*y)
+        truth = 0.5 - z + z.mean()
+        p, q = 0.24*x, 0.24*y
+        value = 0.6*(1-(p+q)/np.sqrt(2))/np.sqrt(2*(1+p*p+q*q))
+        image = torch.tensor(value).float()[None, :, :, None].expand(-1,-1,-1,3)
+        args = image, torch.full_like(image, 0.5), "linear", 400, 0.1, 0.3
+        baseline = self.ownership.reconstruct(*args)
+        auto = self.ownership.reconstruct(*args, 0.25)
+        self.assertIn("ambiguous", auto[-1])
+        torch.testing.assert_close(auto[0], baseline[0])
+        manual = self.ownership.reconstruct(*args, 0.25, "manual", -135, 45)
+        self.assertIn("supplied", manual[-1])
+        self.assertLess(np.mean(abs(manual[0][0,:,:,0].numpy()-truth)), np.mean(abs(0.5-truth)))
+
     def test_scene(self):
         image = torch.zeros(2, 64, 96, 3)
         image[0, :32] = 0.5

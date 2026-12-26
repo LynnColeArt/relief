@@ -1,0 +1,57 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relief · Lighting comparison</title>
+<style>
+body{background:#101820;color:#e1e9f4;font:16px/1.45 system-ui;max-width:1380px;margin:3vw auto;padding:0 20px}
+header,nav,.panels{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+h1{margin:0 auto 0 0;font-size:26px}select,button{font:inherit;background:#283748;color:inherit;border:1px solid #516475;padding:6px 10px;border-radius:6px;cursor:pointer}
+p{color:#b7c5d6}b{color:#7ad6bf}figure{flex:1;min-width:215px;margin:0}img{display:block;object-fit:contain;width:100%;height:42vh;background:#0a1018}
+figcaption{font-weight:600;margin:8px 0}td,th{text-align:left;padding:10px;border-bottom:1px solid #35404a}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}.scroll{overflow:auto}option{background:#162330}
+</style>
+<header><h1>Relief / Shading and surface ownership</h1>
+<button id="prev">←</button><select id="item"></select><button id="next">→</button><b id="count"></b></header>
+<p>Compare a geometric fit with the same fit using image brightness and estimated lighting. The solver keeps the original fit when lighting is ambiguous or unsupported.</p>
+<nav><select id="filter"><option>Largest changes first</option><option>All by reference ID</option><option>Inferred light</option><option>Ambiguous sign</option><option>Insufficient evidence</option><option>Annotated examples</option></select>
+<select id="mode"><option>Depth and models</option><option>Model comparison</option></select><b id="light"></b></nav>
+<div class="panels"></div>
+<p>Depth runs from warm near to cool far. Surface models use slate for constant depth, teal for a plane and amber for a quadratic. Amber indicates a selected hypothesis, not verified curvature.</p>
+<div class="scroll"><table><thead><tr><th>Fit</th><th>Owners</th><th>Quadratics</th><th>Curved area</th><th>Resize ARI</th><th>Probe</th></tr></thead><tbody></tbody></table></div>
+<p>Resize ARI measures repeatability at 75% size. The probe tests whether a pair on one surface stays together while a third point remains separate. The dash indicates no probe.</p>
+<script>
+const rows=/*ROWS*/;
+const $=id=>document.getElementById(id);
+let list,idx;
+function show(){
+ const r=list[idx], panels=document.querySelector('.panels'), body=document.querySelector('tbody');
+ panels.replaceChildren();body.replaceChildren();
+ $('count').textContent=list.length?(idx+1)+' / '+list.length:'No cases';
+ $('light').textContent='';
+ if(!r)return;
+ $('item').selectedIndex=idx;
+ $('light').textContent=r.lighting==='inferred'?'Light azimuth '+Math.round(+r.azimuth)+'°':r.lighting;
+ const view=$('mode').selectedIndex;
+ const files=view?['source.jpg','depth-models.png','joint-models.png']:['source.jpg','depth.png','joint.png','joint-models.png'];
+ const titles=view?['Reference','Geometric models','Joint models']:['Reference','Geometry','Geometry + light','Joint models'];
+ files.forEach((file,i)=>{
+   const fig=document.createElement('figure'),cap=document.createElement('figcaption'),im=new Image();
+   cap.textContent=titles[i];im.src=r.id+'/'+file;im.alt=titles[i];fig.append(cap,im);panels.append(fig)
+ });
+ for(const key of ['depth','joint']){
+   const tr=body.insertRow(),probe=r[key+'_both'];
+   for(const cell of [key==='depth'?'Geometry':'Joint',r[key+'_owners'],r[key+'_quadratic'],(100*r[key+'_curved_fraction']).toFixed(1)+'%',(+r[key+'_ari']).toFixed(3),probe===''?'—':+probe?'Pass':'Miss']) tr.insertCell().textContent=cell;
+ }
+}
+function filter(){
+ const mode=$('filter').selectedIndex;
+ list=rows.filter(r=>[true,true,r.lighting==='inferred',r.lighting==='ambiguous',r.lighting==='unsupported',r.depth_both!==''][mode]);
+ if(!mode)list.sort((a,b)=>b.mean_change-a.mean_change);
+ $('item').replaceChildren(...list.map(r=>new Option('Image '+r.id,r.id)));
+ idx=0;show();
+}
+$('item').onchange=()=>{idx=$('item').selectedIndex;show()};
+$('next').onclick=()=>{if(list.length)idx=(idx+1)%list.length;show()};
+$('prev').onclick=()=>{if(list.length)idx=(idx+list.length-1)%list.length;show()};
+$('filter').onchange=filter;$('mode').onchange=show;filter();
+</script>

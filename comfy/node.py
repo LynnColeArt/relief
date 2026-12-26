@@ -54,12 +54,13 @@ def _load_solver():
         ct.c_size_t, ct.c_size_t, output, output, output, ct.c_float, output,
     ]
     architecture.restype = ct.c_char_p
-    ownership = lib.relief_ownership
+    ownership = lib.relief_joint_ownership
     ownership.argtypes = [
         ct.c_size_t, ct.c_size_t, output, output, ct.c_float, ct.c_float, ct.c_float, ct.c_uint8,
+        ct.c_float, ct.c_uint8, ct.c_float, ct.c_float,
         np.ctypeslib.ndpointer(dtype=np.uint32, flags="C_CONTIGUOUS"),
         np.ctypeslib.ndpointer(dtype=np.uint8, flags="C_CONTIGUOUS"),
-        output, np.ctypeslib.ndpointer(dtype=np.uintp, flags="C_CONTIGUOUS"),
+        output, np.ctypeslib.ndpointer(dtype=np.uintp, flags="C_CONTIGUOUS"), output,
     ]
     ownership.restype = ct.c_char_p
     return solve, natural, portrait, spectral, scene, facade, architecture, ownership
@@ -402,15 +403,22 @@ class ReliefOwnership:
             "merge_scale": ("FLOAT", {"default": 400.0, "min": 1.0, "max": 5000.0}),
             "sigma": ("FLOAT", {"default": 0.10, "min": 0.001, "max": 1.0, "step": 0.005}),
             "boundary": ("FLOAT", {"default": 0.30, "min": 0.0, "max": 100.0, "step": 0.05}),
+        }, "optional": {
+            "shading": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 2.0, "step": 0.05}),
+            "lighting": (["auto", "manual"],),
+            "azimuth": ("FLOAT", {"default": -135.0, "min": -180.0, "max": 180.0}),
+            "slant": ("FLOAT", {"default": 45.0, "min": 0.0, "max": 63.0}),
         }}
 
-    def reconstruct(self, image, depth, encoding, merge_scale, sigma, boundary):
+    def reconstruct(self, image, depth, encoding, merge_scale, sigma, boundary,
+                    shading=0.0, lighting="auto", azimuth=-135.0, slant=45.0):
         distance, _ = _scene_distance(image, depth)
         batch, h, w = distance.shape
         fit = np.empty_like(distance)
         ids = np.empty((h, w), dtype=np.uint32)
         kinds = np.empty((h, w), dtype=np.uint8)
         stats = np.empty(6, dtype=np.uintp)
+        light = np.empty(2, dtype=np.float32)
         preview = np.empty((batch, h, w, 3), dtype=np.uint8)
         owners, models = np.empty((2, batch, h, w, 3), dtype=np.uint8)
         palette = np.array([[72, 82, 110], [38, 185, 166], [249, 179, 76]], dtype=np.uint8)
@@ -419,10 +427,15 @@ class ReliefOwnership:
             rgb = _resized_rgb(frame, encoding, h, w)
             status = _ownership(
                 w, h, rgb, distance[i], merge_scale, sigma, boundary, 2,
-                ids, kinds, fit[i], stats,
+                shading, int(lighting == "manual"), math.radians(azimuth),
+                math.tan(math.radians(slant)), ids, kinds, fit[i], stats, light,
             ).decode()
             if status != "ok":
                 raise RuntimeError(f"Relief frame {i}: {status}")
+            mode = ("off", "supplied", "inferred", "ambiguous", "unsupported")[int(light[0])]
+            note = f", lighting {mode}" if shading else ""
+            if mode in ("supplied", "inferred"):
+                note += f" ({math.degrees(light[1]):.1f}°)"
             # A reversible 24-bit permutation gives distinct owner colors.
             color = ((ids + 1) * np.uint32(0x9E3779)) & 0xFFFFFF
             for j in range(3):
@@ -432,7 +445,7 @@ class ReliefOwnership:
             statuses.append(
                 f"{stats[0]} regions to {stats[1]} owners "
                 f"({stats[2]} constant, {stats[3]} plane, {stats[4]} quadratic)"
-                + (", vertical prior fallback" if stats[5] else "")
+                + note + (", vertical prior fallback" if stats[5] else "")
             )
         return (
             _gray(1-fit), torch.from_numpy(owners).float()/255,

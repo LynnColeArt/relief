@@ -1,5 +1,6 @@
 //! Connected surface ownership by minimum-cost pruning of a region tree.
 const std = @import("std");
+pub const photometric = @import("photometric.zig");
 const scene = @import("scene.zig");
 const disjoint = @import("../plane.zig").disjoint;
 const RGB = [3]f32;
@@ -7,9 +8,10 @@ const Allocator = std.mem.Allocator;
 const Vec = [6]f64;
 const none = std.math.maxInt(u32);
 pub const Kind = enum(u8) { constant, plane, quadratic };
-pub const Report = struct { leaves: usize, owners: usize = 0, models: [3]usize = @splat(0), prior_fallback: bool = false };
+pub const Report = struct { leaves: usize, owners: usize = 0, models: [3]usize = @splat(0), prior_fallback: bool = false, lighting: enum { off, supplied, inferred, ambiguous, unsupported } = .off, azimuth: f64 = 0 };
 pub const Options = struct {
     scale: f32 = 400,
+    shading: photometric.Options = .{},
     /// Set null for independent depth, or use the vertical strength from scene.solve.
     scene_vertical: ?f64 = 0.65,
     max_kind: Kind = .quadratic,
@@ -66,7 +68,7 @@ const Node = struct {
 
     // Nested ridge fits share a Cholesky factor. Sum of squared whitened
     // RHS entries gives the reduction in penalized residual at each rank.
-    fn choose(self: *Node, weight: f64, split_cost: f64, max_kind: Kind) void {
+    fn choose(self: *Node, weight: f64, split_cost: f64, max_kind: Kind, photo: ?*const photometric.Moments, light: photometric.Light, strength: f64) void {
         var L: [6]Vec = @splat(@splat(0));
         var t: Vec = @splat(0);
         var residual = self.zz;
@@ -82,7 +84,7 @@ const Node = struct {
                 var v = self.gram[i][j];
                 for (0..j) |k| v -= L[i][k] * L[j][k];
                 if (i == j) {
-                    const ridge: f64 = if (i == 0) 0 else if (i < 3) 0.05 else 0.2;
+                    const ridge = photometric.regularizer[i];
                     L[i][i] = @sqrt(@max(0, v) + ridge);
                 } else L[i][j] = v / L[j][j];
             }
@@ -96,26 +98,46 @@ const Node = struct {
                 5 => 4.5,
                 else => continue,
             };
-            const cost = weight * @max(0, residual) + complexity + self.penalty;
+            var cost = weight * @max(0, residual) + complexity + self.penalty;
+            const joint = i == 5 and photo != null and photo.?.yy > 0;
+            if (!joint and cost >= self.cost) continue;
+            var params: Vec = @splat(0);
+            var j = i + 1;
+            while (j > 0) {
+                j -= 1;
+                var v = t[j];
+                for (j + 1..i + 1) |k| v -= L[k][j] * params[k];
+                params[j] = v / L[j][j];
+            }
+            if (joint) {
+                const result = photometric.refine(self, photo.?, params, light, strength);
+                cost = weight * result.cost + complexity + self.penalty;
+                params = result.params;
+            }
             if (cost >= self.cost) continue;
             self.cost = cost;
             self.split = false;
+            self.params = params;
             self.kind = switch (i) {
                 0 => .constant,
                 2 => .plane,
                 else => .quadratic,
             };
-            self.params = @splat(0);
-            var j = i + 1;
-            while (j > 0) {
-                j -= 1;
-                var v = t[j];
-                for (j + 1..i + 1) |k| v -= L[k][j] * self.params[k];
-                self.params[j] = v / L[j][j];
-            }
         }
     }
 };
+
+// Child indices precede parents, so the same tree can be scored under
+// several lighting hypotheses without regenerating the segmentation.
+fn score(nodes: []Node, leaves: usize, weight: f64, kind: Kind, photo: []const photometric.Moments, light: photometric.Light, strength: f64) f64 {
+    for (nodes) |*node| node.cost = 0;
+    for (nodes, 0..) |*node, i| {
+        const children = if (i < leaves) std.math.inf(f64) else node.cost;
+        node.choose(weight, children, kind, if (photo.len != 0) &photo[i] else null, light, strength);
+        if (node.parent != none) nodes[node.parent].cost += node.cost;
+    }
+    return nodes[nodes.len - 1].cost;
+}
 
 const Edge = struct {
     a: u32,
@@ -177,15 +199,23 @@ pub fn solve(alloc: Allocator, w: usize, h: usize, rgb: []const RGB, depth: []co
     try disjoint(ids, fit);
     try disjoint(kinds, fit);
     for (depth) |z| if (!(z >= 0 and z <= 1)) return error.InvalidDepth;
+    const sh = opt.shading;
+    if (!(sh.strength >= 0 and sh.strength <= 2 and sh.slant >= 0 and sh.slant <= 2)) return error.InvalidParameter;
+    if (sh.azimuth) |angle| if (!std.math.isFinite(angle)) return error.InvalidParameter;
     const leaves = try scene.segment(alloc, w, rgb, .{ .scale = opt.scale }, ids);
     var report = Report{ .leaves = leaves };
     const nodes = try alloc.alloc(Node, 2 * leaves - 1);
     defer alloc.free(nodes);
     @memset(nodes[0..leaves], .{});
+    const photo = try alloc.alloc(photometric.Moments, if (sh.strength > 0 and opt.max_kind == .quadratic) nodes.len else 0);
+    defer alloc.free(photo);
+    if (photo.len != 0) @memset(photo[0..leaves], .{});
     var list: std.ArrayList(Edge) = .empty;
     defer list.deinit(alloc);
     for (ids, 0..) |a, i| {
-        nodes[a].add(basis(i, w, h), depth[i], rgb[i]);
+        const v = basis(i, w, h);
+        nodes[a].add(v, depth[i], rgb[i]);
+        if (photo.len != 0) photo[a].add(v, rgb[i]);
         for ([_]usize{ 1, w }) |step| {
             if (i < step or (step == 1 and i % w == 0)) continue;
             const b = ids[i - step];
@@ -199,7 +229,9 @@ pub fn solve(alloc: Allocator, w: usize, h: usize, rgb: []const RGB, depth: []co
         }
     }
     const weight = 1000 / (f(n) * opt.sigma * opt.sigma);
-    for (nodes[0..leaves]) |*node| node.choose(weight, std.math.inf(f64), opt.max_kind);
+    var axis = photometric.Axis{};
+    if (photo.len != 0) for (photo[0..leaves]) |*m| m.center(&axis);
+    const light = axis.direction(sh, w, h);
     var used: u32 = @intCast(leaves);
     var edges = list.items;
     while (used < nodes.len) {
@@ -215,7 +247,7 @@ pub fn solve(alloc: Allocator, w: usize, h: usize, rgb: []const RGB, depth: []co
             const jump = edge.jump / f(edge.count);
             const barrier = opt.boundary * edge.score * edge.score / 0.09 + jump * jump / 0.04;
             nodes[used] = Node.join(a, b, barrier);
-            nodes[used].choose(weight, a.cost + b.cost, opt.max_kind);
+            if (photo.len != 0) photo[used] = photometric.Moments.join(&photo[edge.a], &photo[edge.b]);
             a.parent = used;
             b.parent = used;
             used += 1;
@@ -227,6 +259,30 @@ pub fn solve(alloc: Allocator, w: usize, h: usize, rgb: []const RGB, depth: []co
             e.b = @max(a, b);
         }
     }
+    var selected = light;
+    if (photo.len == 0 or photo[photo.len - 1].yy == 0) {
+        if (photo.len != 0) report.lighting = .unsupported;
+        _ = score(nodes, leaves, weight, opt.max_kind, &.{}, light, 0);
+    } else if (sh.azimuth != null) {
+        report.lighting = .supplied;
+        _ = score(nodes, leaves, weight, opt.max_kind, photo, light, sh.strength);
+    } else {
+        var opposite = light;
+        opposite.x = -light.x;
+        opposite.y = -light.y;
+        const other = score(nodes, leaves, weight, opt.max_kind, photo, opposite, sh.strength);
+        const first = score(nodes, leaves, weight, opt.max_kind, photo, light, sh.strength);
+        report.lighting = .inferred;
+        // No arbitrary curvature sign when the two explanations tie.
+        if (@abs(other - first) < 0.5) {
+            report.lighting = .ambiguous;
+            _ = score(nodes, leaves, weight, opt.max_kind, &.{}, light, 0);
+        } else if (other < first) {
+            selected = opposite;
+            _ = score(nodes, leaves, weight, opt.max_kind, photo, opposite, sh.strength);
+        }
+    }
+    if (report.lighting == .inferred or report.lighting == .supplied) report.azimuth = std.math.atan2(selected.y, selected.x);
     // A single full-frame fit of the input row prior is circular evidence.
     // If the entire fitted plane is within one noise unit of the ramp,
     // re-score the same tree with only independent constant patches.
@@ -236,12 +292,7 @@ pub fn solve(alloc: Allocator, w: usize, h: usize, rgb: []const RGB, depth: []co
         const deviation = @abs(b[0] - 0.5) + @abs(b[1]) + @abs(b[2] + vertical / 2);
         if (leaves > 1 and !root.split and root.kind == .plane and deviation <= opt.sigma) {
             report.prior_fallback = true;
-            for (nodes) |*node| node.cost = 0;
-            for (nodes, 0..) |*node, index| {
-                const children = if (index < leaves) std.math.inf(f64) else node.cost;
-                node.choose(weight, children, .constant);
-                if (node.parent != none) nodes[node.parent].cost += node.cost;
-            }
+            _ = score(nodes, leaves, weight, .constant, &.{}, light, 0);
         }
     }
     // Propagate the chosen cut from ancestors to leaves without recursion.
