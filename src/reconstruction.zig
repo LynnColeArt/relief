@@ -8,6 +8,7 @@ pub const dense = @import("solver/dense.zig");
 pub const natural = @import("solver/natural.zig");
 pub const portrait = @import("solver/portrait.zig");
 pub const scene = @import("solver/scene.zig");
+pub const ownership = @import("solver/ownership.zig");
 pub const facade = @import("solver/facade.zig");
 pub const architecture = @import("solver/architecture.zig");
 pub const hypotheses = @import("solver/hypotheses.zig");
@@ -30,6 +31,7 @@ test {
     _ = natural;
     _ = portrait;
     _ = scene;
+    _ = ownership;
     _ = facade;
     _ = architecture;
     _ = hypotheses;

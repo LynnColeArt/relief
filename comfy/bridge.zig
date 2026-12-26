@@ -129,3 +129,11 @@ export fn relief_architecture(width: usize, height: usize, rgb: [*]const [3]f32,
     stats.* = .{ r.gradient, r.coverage, @floatFromInt(r.windows) };
     return "ok";
 }
+
+export fn relief_ownership(width: usize, height: usize, rgb: [*]const [3]f32, depth: [*]const f32, scale: f32, sigma: f32, boundary: f32, max_kind: u8, ids: [*]u32, kinds: [*]u8, fit: [*]f32, stats: *[6]usize) [*:0]const u8 {
+    const n = std.math.mul(usize, width, height) catch return "Overflow";
+    if (max_kind > 2) return "InvalidParameter";
+    const r = @import("relief").reconstruction.ownership.solve(std.heap.page_allocator, width, height, rgb[0..n], depth[0..n], .{ .scale = scale, .sigma = sigma, .boundary = boundary, .max_kind = @enumFromInt(max_kind) }, ids[0..n], kinds[0..n], fit[0..n]) catch |err| return @errorName(err);
+    stats.* = .{ r.leaves, r.owners, r.models[0], r.models[1], r.models[2], @intFromBool(r.prior_fallback) };
+    return "ok";
+}

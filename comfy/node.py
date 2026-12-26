@@ -54,10 +54,18 @@ def _load_solver():
         ct.c_size_t, ct.c_size_t, output, output, output, ct.c_float, output,
     ]
     architecture.restype = ct.c_char_p
-    return solve, natural, portrait, spectral, scene, facade, architecture
+    ownership = lib.relief_ownership
+    ownership.argtypes = [
+        ct.c_size_t, ct.c_size_t, output, output, ct.c_float, ct.c_float, ct.c_float, ct.c_uint8,
+        np.ctypeslib.ndpointer(dtype=np.uint32, flags="C_CONTIGUOUS"),
+        np.ctypeslib.ndpointer(dtype=np.uint8, flags="C_CONTIGUOUS"),
+        output, np.ctypeslib.ndpointer(dtype=np.uintp, flags="C_CONTIGUOUS"),
+    ]
+    ownership.restype = ct.c_char_p
+    return solve, natural, portrait, spectral, scene, facade, architecture, ownership
 
 
-_solve, _natural, _portrait, _spectral, _scene, _facade, _architecture = _load_solver()
+_solve, _natural, _portrait, _spectral, _scene, _facade, _architecture, _ownership = _load_solver()
 
 
 def _linear_rgb(frame, encoding):
@@ -315,6 +323,21 @@ class ReliefScene:
         )
 
 
+def _scene_distance(image, depth):
+    if image.ndim != 4 or image.shape[-1] != 3 or depth.ndim != 4 or depth.shape[-1] != 3:
+        raise ValueError("Expected RGB image and grayscale IMAGE depth")
+    batch, h, w, _ = depth.shape
+    if image.shape[0] != batch or min(h, w) < 48 or max(h, w) > 1024:
+        raise ValueError("Match batches and set Scene Ordering output to 48–1024 pixels per side")
+    dh, dw = image.shape[1:3]
+    if abs(dh*w - dw*h) > max(dh, dw):
+        raise ValueError("Use the same framing for image and depth")
+    source = depth.detach().to(device="cpu", dtype=torch.float32).numpy()
+    if not np.allclose(source, source[..., :1], atol=1e-5):
+        raise ValueError("Connect white-near grayscale depth, not the spectral preview")
+    return np.ascontiguousarray(1 - source[..., 0]), source[..., 0]
+
+
 class ReliefArchitecture:
     CATEGORY = "image/Relief"
     FUNCTION = "refine"
@@ -336,18 +359,8 @@ class ReliefArchitecture:
         }}
 
     def refine(self, image, depth, encoding, detail):
-        if image.ndim != 4 or image.shape[-1] != 3 or depth.ndim != 4 or depth.shape[-1] != 3:
-            raise ValueError("Expected RGB image and grayscale IMAGE depth")
-        batch, h, w, _ = depth.shape
-        if image.shape[0] != batch or min(h, w) < 48 or max(h, w) > 1024:
-            raise ValueError("Match batches and set Scene Ordering output to 48–1024 pixels per side")
-        dh, dw = image.shape[1:3]
-        if abs(dh*w - dw*h) > max(dh, dw):
-            raise ValueError("Use the same framing for image and depth")
-        source = depth.detach().to(device="cpu", dtype=torch.float32).numpy()
-        if not np.allclose(source, source[..., :1], atol=1e-5):
-            raise ValueError("Connect white-near grayscale depth, not the spectral preview")
-        distance = np.ascontiguousarray(1 - source[..., 0])
+        distance, source = _scene_distance(image, depth)
+        batch, h, w = distance.shape
         selection = np.empty_like(distance)
         preview = np.empty((batch, h, w, 3), dtype=np.uint8)
         stats = np.empty(3, dtype=np.float32)
@@ -362,14 +375,74 @@ class ReliefArchitecture:
                 f"{int(stats[2])} windows, k={stats[0]:.3f}, mean weight {stats[1]:.1%}"
                 if stats[2] else "unchanged"
             )
-        near = np.where(selection > 0, 1 - distance, source[..., 0])
+        near = np.where(selection > 0, 1 - distance, source)
         return (
             _gray(near), torch.from_numpy(preview).float() / 255,
             torch.from_numpy(selection), " | ".join(statuses),
         )
 
 
+class ReliefOwnership:
+    CATEGORY = "image/Relief"
+    FUNCTION = "reconstruct"
+    RETURN_TYPES = ("IMAGE", "IMAGE", "IMAGE", "IMAGE", "STRING")
+    RETURN_NAMES = ("fitted_depth", "owners", "models", "spectral_preview", "status")
+    DESCRIPTION = (
+        "Experimental surface grouping from RGB and white-near depth. Higher sigma "
+        "tolerates larger depth differences. Raise boundary to discourage merges. "
+        "Model colors are slate for constant, teal for plane and amber for quadratic."
+    )
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {
+            "image": ("IMAGE",),
+            "depth": ("IMAGE",),
+            "encoding": (["sRGB", "linear"],),
+            "merge_scale": ("FLOAT", {"default": 400.0, "min": 1.0, "max": 5000.0}),
+            "sigma": ("FLOAT", {"default": 0.10, "min": 0.001, "max": 1.0, "step": 0.005}),
+            "boundary": ("FLOAT", {"default": 0.30, "min": 0.0, "max": 100.0, "step": 0.05}),
+        }}
+
+    def reconstruct(self, image, depth, encoding, merge_scale, sigma, boundary):
+        distance, _ = _scene_distance(image, depth)
+        batch, h, w = distance.shape
+        fit = np.empty_like(distance)
+        ids = np.empty((h, w), dtype=np.uint32)
+        kinds = np.empty((h, w), dtype=np.uint8)
+        stats = np.empty(6, dtype=np.uintp)
+        preview = np.empty((batch, h, w, 3), dtype=np.uint8)
+        owners, models = np.empty((2, batch, h, w, 3), dtype=np.uint8)
+        palette = np.array([[72, 82, 110], [38, 185, 166], [249, 179, 76]], dtype=np.uint8)
+        statuses = []
+        for i, frame in enumerate(image):
+            rgb = _resized_rgb(frame, encoding, h, w)
+            status = _ownership(
+                w, h, rgb, distance[i], merge_scale, sigma, boundary, 2,
+                ids, kinds, fit[i], stats,
+            ).decode()
+            if status != "ok":
+                raise RuntimeError(f"Relief frame {i}: {status}")
+            # A reversible 24-bit permutation gives distinct owner colors.
+            color = ((ids + 1) * np.uint32(0x9E3779)) & 0xFFFFFF
+            for j in range(3):
+                owners[i, ..., j] = (color >> (8*j)) & 255
+            models[i] = palette[kinds]
+            _spectral(w*h, fit[i], preview[i])
+            statuses.append(
+                f"{stats[0]} regions to {stats[1]} owners "
+                f"({stats[2]} constant, {stats[3]} plane, {stats[4]} quadratic)"
+                + (", vertical prior fallback" if stats[5] else "")
+            )
+        return (
+            _gray(1-fit), torch.from_numpy(owners).float()/255,
+            torch.from_numpy(models).float()/255, torch.from_numpy(preview).float()/255,
+            " | ".join(statuses),
+        )
+
+
 NODE_CLASS_MAPPINGS = {
+    "ReliefOwnership": ReliefOwnership,
     "ReliefArchitecture": ReliefArchitecture,
     "ReliefScene": ReliefScene,
     "ReliefFromShading": ReliefFromShading,
@@ -377,6 +450,7 @@ NODE_CLASS_MAPPINGS = {
     "ReliefPortrait": ReliefPortrait,
 }
 NODE_DISPLAY_NAME_MAPPINGS = {
+    "ReliefOwnership": "Relief • Surface Ownership",
     "ReliefArchitecture": "Relief • Automatic Architecture",
     "ReliefScene": "Relief • Scene Ordering",
     "ReliefFromShading": "Relief • Shape from Shading",

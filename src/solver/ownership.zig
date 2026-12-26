@@ -1,0 +1,342 @@
+//! Connected surface ownership by minimum-cost pruning of a region tree.
+const std = @import("std");
+const scene = @import("scene.zig");
+const disjoint = @import("../plane.zig").disjoint;
+const RGB = [3]f32;
+const Allocator = std.mem.Allocator;
+const Vec = [6]f64;
+const none = std.math.maxInt(u32);
+pub const Kind = enum(u8) { constant, plane, quadratic };
+pub const Report = struct { leaves: usize, owners: usize = 0, models: [3]usize = @splat(0), prior_fallback: bool = false };
+pub const Options = struct {
+    scale: f32 = 400,
+    /// Set null for independent depth, or use the vertical strength from scene.solve.
+    scene_vertical: ?f64 = 0.65,
+    max_kind: Kind = .quadratic,
+    /// Depth noise in normalized map units.
+    sigma: f64 = 0.10,
+    /// Penalize crossing visible edges.
+    boundary: f64 = 0.30,
+};
+
+fn f(n: anytype) f64 {
+    return @floatFromInt(n);
+}
+fn basis(i: usize, w: usize, h: usize) Vec {
+    const x = 2 * f(i % w) / f(w - 1) - 1;
+    const y = 2 * f(i / w) / f(h - 1) - 1;
+    return .{ 1, x, y, x * x, x * y, y * y };
+}
+fn dot(a: Vec, b: Vec) f64 {
+    var s: f64 = 0;
+    for (a, b) |x, y| s += x * y;
+    return s;
+}
+const Node = struct {
+    gram: [6]Vec = @splat(@splat(0)),
+    rhs: Vec = @splat(0),
+    zz: f64 = 0,
+    color: [3]f64 = @splat(0),
+    penalty: f64 = 0,
+    cost: f64 = 0,
+    params: Vec = @splat(0),
+    kind: Kind = .constant,
+    parent: u32 = none,
+    owner: u32 = none,
+    label: u32 = none,
+    split: bool = false,
+
+    fn add(self: *Node, v: Vec, z: f64, p: RGB) void {
+        for (v, 0..) |a, i| {
+            self.rhs[i] += a * z;
+            for (0..i + 1) |j| self.gram[i][j] += a * v[j];
+        }
+        self.zz += z * z;
+        for (&self.color, p) |*s, c| s.* += @sqrt(c);
+    }
+    fn join(a: *const Node, b: *const Node, penalty: f64) Node {
+        var n = Node{ .zz = a.zz + b.zz, .penalty = a.penalty + b.penalty + penalty };
+        for (0..6) |i| {
+            n.rhs[i] = a.rhs[i] + b.rhs[i];
+            for (0..i + 1) |j| n.gram[i][j] = a.gram[i][j] + b.gram[i][j];
+        }
+        for (0..3) |i| n.color[i] = a.color[i] + b.color[i];
+        return n;
+    }
+
+    // Nested ridge fits share a Cholesky factor. Sum of squared whitened
+    // RHS entries gives the reduction in penalized residual at each rank.
+    fn choose(self: *Node, weight: f64, split_cost: f64, max_kind: Kind) void {
+        var L: [6]Vec = @splat(@splat(0));
+        var t: Vec = @splat(0);
+        var residual = self.zz;
+        self.cost = split_cost;
+        self.split = true;
+        const rank: usize = switch (max_kind) {
+            .constant => 1,
+            .plane => 3,
+            .quadratic => 6,
+        };
+        for (0..rank) |i| {
+            for (0..i + 1) |j| {
+                var v = self.gram[i][j];
+                for (0..j) |k| v -= L[i][k] * L[j][k];
+                if (i == j) {
+                    const ridge: f64 = if (i == 0) 0 else if (i < 3) 0.05 else 0.2;
+                    L[i][i] = @sqrt(@max(0, v) + ridge);
+                } else L[i][j] = v / L[j][j];
+            }
+            t[i] = self.rhs[i];
+            for (0..i) |j| t[i] -= L[i][j] * t[j];
+            t[i] /= L[i][i];
+            residual -= t[i] * t[i];
+            const complexity: f64 = switch (i) {
+                0 => 1,
+                2 => 2.2,
+                5 => 4.5,
+                else => continue,
+            };
+            const cost = weight * @max(0, residual) + complexity + self.penalty;
+            if (cost >= self.cost) continue;
+            self.cost = cost;
+            self.split = false;
+            self.kind = switch (i) {
+                0 => .constant,
+                2 => .plane,
+                else => .quadratic,
+            };
+            self.params = @splat(0);
+            var j = i + 1;
+            while (j > 0) {
+                j -= 1;
+                var v = t[j];
+                for (j + 1..i + 1) |k| v -= L[k][j] * self.params[k];
+                self.params[j] = v / L[j][j];
+            }
+        }
+    }
+};
+
+const Edge = struct {
+    a: u32,
+    b: u32,
+    count: u32 = 1,
+    contrast: f64,
+    jump: f64,
+    score: f64 = 0,
+    fn byId(_: void, a: Edge, b: Edge) bool {
+        return a.a < b.a or (a.a == b.a and a.b < b.b);
+    }
+    fn cheaper(_: void, a: Edge, b: Edge) bool {
+        return a.score < b.score or (a.score == b.score and byId({}, a, b));
+    }
+    fn update(e: *Edge, nodes: []const Node) void {
+        const a = &nodes[e.a];
+        const b = &nodes[e.b];
+        var dc: f64 = 0;
+        for (a.color, b.color) |x, y| {
+            const d = x / a.gram[0][0] - y / b.gram[0][0];
+            dc += d * d;
+        }
+        const dz = @abs(a.rhs[0] / a.gram[0][0] - b.rhs[0] / b.gram[0][0]);
+        e.score = e.contrast / f(e.count) + 0.4 * @sqrt(dc / 3) + 0.25 * dz + e.jump / f(e.count);
+    }
+};
+
+fn coalesce(edges: []Edge, nodes: []const Node) []Edge {
+    std.mem.sortUnstable(Edge, edges, {}, Edge.byId);
+    var n: usize = 0;
+    for (edges) |e| {
+        if (e.a == e.b) continue;
+        if (n > 0 and edges[n - 1].a == e.a and edges[n - 1].b == e.b) {
+            edges[n - 1].contrast += e.contrast;
+            edges[n - 1].jump += e.jump;
+            edges[n - 1].count += e.count;
+        } else {
+            edges[n] = e;
+            n += 1;
+        }
+    }
+    for (edges[0..n]) |*e| e.update(nodes);
+    std.mem.sortUnstable(Edge, edges[0..n], {}, Edge.cheaper);
+    return edges[0..n];
+}
+
+/// Inputs are contiguous linear RGB and normalized distance. Output dense
+/// owner IDs, model degree codes and fitted distance in separate planes.
+pub fn solve(alloc: Allocator, w: usize, h: usize, rgb: []const RGB, depth: []const f32, opt: Options, ids: []u32, kinds: []u8, fit: []f32) !Report {
+    const n = try std.math.mul(usize, w, h);
+    if (w < 2 or h < 2 or n > 4096 * 4096 or rgb.len != n or depth.len != n or ids.len != n or kinds.len != n or fit.len != n) return error.InvalidShape;
+    if (!(opt.sigma >= 0.001 and opt.sigma <= 1 and opt.boundary >= 0 and opt.boundary <= 100)) return error.InvalidParameter;
+    if (opt.scene_vertical) |v| if (!(v >= 0 and v <= 1)) return error.InvalidParameter;
+    inline for (.{ ids, kinds, fit }) |out| {
+        try disjoint(rgb, out);
+        try disjoint(depth, out);
+    }
+    try disjoint(ids, kinds);
+    try disjoint(ids, fit);
+    try disjoint(kinds, fit);
+    for (depth) |z| if (!(z >= 0 and z <= 1)) return error.InvalidDepth;
+    const leaves = try scene.segment(alloc, w, rgb, .{ .scale = opt.scale }, ids);
+    var report = Report{ .leaves = leaves };
+    const nodes = try alloc.alloc(Node, 2 * leaves - 1);
+    defer alloc.free(nodes);
+    @memset(nodes[0..leaves], .{});
+    var list: std.ArrayList(Edge) = .empty;
+    defer list.deinit(alloc);
+    for (ids, 0..) |a, i| {
+        nodes[a].add(basis(i, w, h), depth[i], rgb[i]);
+        for ([_]usize{ 1, w }) |step| {
+            if (i < step or (step == 1 and i % w == 0)) continue;
+            const b = ids[i - step];
+            if (a == b) continue;
+            var d: f64 = 0;
+            for (rgb[i], rgb[i - step]) |x, y| {
+                const delta = @sqrt(x) - @sqrt(y);
+                d += delta * delta;
+            }
+            try list.append(alloc, .{ .a = @min(a, b), .b = @max(a, b), .contrast = @sqrt(d / 3), .jump = @abs(depth[i] - depth[i - step]) });
+        }
+    }
+    const weight = 1000 / (f(n) * opt.sigma * opt.sigma);
+    for (nodes[0..leaves]) |*node| node.choose(weight, std.math.inf(f64), opt.max_kind);
+    var used: u32 = @intCast(leaves);
+    var edges = list.items;
+    while (used < nodes.len) {
+        edges = coalesce(edges, nodes);
+        std.debug.assert(edges.len != 0);
+        // Disjoint adjacent pairs merge in increasing order each round.
+        for (edges) |edge| {
+            const a = &nodes[edge.a];
+            const b = &nodes[edge.b];
+            if (a.parent != none or b.parent != none) continue;
+            // A paint edge alone is weak evidence for a split. Repeated
+            // depth jumps across the actual interface reinforce it.
+            const jump = edge.jump / f(edge.count);
+            const barrier = opt.boundary * edge.score * edge.score / 0.09 + jump * jump / 0.04;
+            nodes[used] = Node.join(a, b, barrier);
+            nodes[used].choose(weight, a.cost + b.cost, opt.max_kind);
+            a.parent = used;
+            b.parent = used;
+            used += 1;
+        }
+        for (edges) |*e| {
+            const a = if (nodes[e.a].parent != none) nodes[e.a].parent else e.a;
+            const b = if (nodes[e.b].parent != none) nodes[e.b].parent else e.b;
+            e.a = @min(a, b);
+            e.b = @max(a, b);
+        }
+    }
+    // A single full-frame fit of the input row prior is circular evidence.
+    // If the entire fitted plane is within one noise unit of the ramp,
+    // re-score the same tree with only independent constant patches.
+    const root = &nodes[nodes.len - 1];
+    if (opt.scene_vertical) |vertical| {
+        const b = root.params;
+        const deviation = @abs(b[0] - 0.5) + @abs(b[1]) + @abs(b[2] + vertical / 2);
+        if (leaves > 1 and !root.split and root.kind == .plane and deviation <= opt.sigma) {
+            report.prior_fallback = true;
+            for (nodes) |*node| node.cost = 0;
+            for (nodes, 0..) |*node, index| {
+                const children = if (index < leaves) std.math.inf(f64) else node.cost;
+                node.choose(weight, children, .constant);
+                if (node.parent != none) nodes[node.parent].cost += node.cost;
+            }
+        }
+    }
+    // Propagate the chosen cut from ancestors to leaves without recursion.
+    var i = nodes.len;
+    while (i > 0) {
+        i -= 1;
+        const node = &nodes[i];
+        if (node.parent != none and nodes[node.parent].owner != none) {
+            node.owner = nodes[node.parent].owner;
+        } else if (!node.split) {
+            node.owner = @intCast(i);
+            node.label = @intCast(report.owners);
+            report.owners += 1;
+            report.models[@intFromEnum(node.kind)] += 1;
+        }
+    }
+    for (ids, kinds, fit, 0..) |*id, *kind, *z, j| {
+        const node = &nodes[nodes[id.*].owner];
+        id.* = node.label;
+        kind.* = @intFromEnum(node.kind);
+        z.* = @floatCast(std.math.clamp(dot(node.params, basis(j, w, h)), 0, 1));
+    }
+    return report;
+}
+
+test "constant, sloped and curved maps select their lowest adequate model" {
+    const t = std.testing;
+    const w = 48;
+    const n = w * w;
+    const rgb = [_]RGB{@splat(0.4)} ** n;
+    var z: [n]f32 = undefined;
+    var ids: [n]u32 = undefined;
+    var kinds: [n]u8 = undefined;
+    var fit: [n]f32 = undefined;
+    for (0..3) |model| {
+        for (&z, 0..) |*v, i| {
+            const b = basis(i, w, w);
+            v.* = @floatCast(switch (model) {
+                0 => @as(f64, 0.4),
+                1 => 0.5 + 0.18 * b[1] - 0.15 * b[2],
+                else => 0.7 - 0.2 * b[3] + 0.05 * b[4] - 0.22 * b[5],
+            });
+        }
+        const report = try solve(t.allocator, w, w, &rgb, &z, .{}, &ids, &kinds, &fit);
+        try t.expectEqual(1, report.owners);
+        try t.expectEqual(1, report.models[model]);
+        for (kinds, fit, z) |kind, d, expected| {
+            try t.expectEqual(model, kind);
+            try t.expectApproxEqAbs(expected, d, 0.001);
+        }
+    }
+    try t.expectError(error.OverlappingBuffers, solve(t.allocator, w, w, &rgb, &z, .{}, &ids, &kinds, &z));
+    z[0] = std.math.nan(f32);
+    try t.expectError(error.InvalidDepth, solve(t.allocator, w, w, &rgb, &z, .{}, &ids, &kinds, &fit));
+}
+
+test "tree joins painted stripes but keeps a depth step" {
+    const t = std.testing;
+    const w = 60;
+    const n = w * w;
+    var rgb: [n]RGB = undefined;
+    var z: [n]f32 = undefined;
+    var ids: [n]u32 = undefined;
+    var kinds: [n]u8 = undefined;
+    var fit: [n]f32 = undefined;
+    for (&rgb, &z, 0..) |*p, *d, i| {
+        p.* = @splat(if (i % w / 10 % 2 == 0) @as(f32, 0.24) else 0.36);
+        d.* = if (i % w < 30) 0.2 else 0.8;
+    }
+    const report = try solve(t.allocator, w, w, &rgb, &z, .{}, &ids, &kinds, &fit);
+    try t.expectEqual(6, report.leaves);
+    try t.expectEqual(2, report.owners);
+    try t.expect(ids[0] != ids[30]);
+    for (ids, 0..) |id, i| try t.expectEqual(ids[if (i % w < 30) 0 else 30], id);
+}
+
+test "a full-frame copy of the scene prior falls back to constant patches" {
+    const t = std.testing;
+    const w = 60;
+    const n = w * w;
+    var rgb: [n]RGB = undefined;
+    var z: [n]f32 = undefined;
+    var ids: [n]u32 = undefined;
+    var kinds: [n]u8 = undefined;
+    var fit: [n]f32 = undefined;
+    for (&rgb, &z, 0..) |*p, *d, i| {
+        p.* = @splat(if (i / w / 5 % 2 == 0) @as(f32, 0.24) else 0.36);
+        d.* = @floatCast(0.5 - 0.325 * basis(i, w, w)[2]);
+    }
+    const raw = try solve(t.allocator, w, w, &rgb, &z, .{ .scene_vertical = null }, &ids, &kinds, &fit);
+    try t.expectEqual(1, raw.models[1]);
+    const guarded = try solve(t.allocator, w, w, &rgb, &z, .{}, &ids, &kinds, &fit);
+    try t.expect(guarded.prior_fallback and guarded.owners > 1);
+    try t.expectEqual(guarded.owners, guarded.models[0]);
+    var compare: [n]u32 = undefined;
+    _ = try solve(t.allocator, w, w, &rgb, &z, .{ .max_kind = .constant }, &compare, &kinds, &fit);
+    try t.expectEqualSlices(u32, &ids, &compare);
+}

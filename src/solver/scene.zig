@@ -39,7 +39,10 @@ fn float(x: anytype) f32 {
 const Edge = struct { a: u32, b: u32, next: u32 };
 const end = std.math.maxInt(u32);
 
-fn segment(alloc: Allocator, w: usize, rgb: []const RGB, opt: Options, labels: []u32) !usize {
+pub fn segment(alloc: Allocator, w: usize, rgb: []const RGB, opt: Options, labels: []u32) !usize {
+    if (w < 2 or rgb.len < 4 or rgb.len % w != 0 or rgb.len / w < 2 or rgb.len > end / 2 or labels.len != rgb.len) return error.InvalidShape;
+    if (!(opt.scale > 0 and std.math.isFinite(opt.scale))) return error.InvalidParameter;
+    try disjoint(rgb, labels);
     const n = rgb.len;
     const c = try alloc.alloc(Component, n);
     defer alloc.free(c);

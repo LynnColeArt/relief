@@ -31,9 +31,24 @@ class TestRelief(unittest.TestCase):
         module = importlib.import_module("ComfyUI-Relief")
         cls.node = module.NODE_CLASS_MAPPINGS["ReliefFromShading"]()
         cls.architecture = module.NODE_CLASS_MAPPINGS["ReliefArchitecture"]()
+        cls.ownership = module.NODE_CLASS_MAPPINGS["ReliefOwnership"]()
         cls.scene = module.NODE_CLASS_MAPPINGS["ReliefScene"]()
         cls.portrait = module.NODE_CLASS_MAPPINGS["ReliefPortrait"]()
         cls.natural = module.NODE_CLASS_MAPPINGS["ReliefNatural"]()
+
+    def test_ownership(self):
+        x = torch.linspace(-1, 1, 64)
+        image = torch.full((3, 64, 64, 3), 0.3)
+        depth = torch.stack((0*x+0.5, 0.5+0.3*x, 0.8-0.4*x*x))
+        depth = depth[:, None, :, None].expand_as(image)
+        fit, owners, models, _, status = self.ownership.reconstruct(
+            image, depth, "linear", 400, 0.1, 0.3
+        )
+        torch.testing.assert_close(fit, depth, atol=0.001, rtol=0)
+        self.assertEqual(status.count("1 regions to 1 owners"), 3)
+        self.assertTrue((owners == owners[0,0,0]).all())
+        self.assertEqual(torch.unique(models[:,0,0], dim=0).shape[0], 3)
+        self.assertRaises(ValueError, self.ownership.reconstruct, image, models, "linear", 400, 0.1, 0.3)
 
     def test_scene(self):
         image = torch.zeros(2, 64, 96, 3)

@@ -1,0 +1,70 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Relief · Surface ownership</title>
+<style>
+*{box-sizing:border-box}body{background:#111820;color:#f3f5f8;font:16px system-ui;margin:2vw auto;max-width:1440px;padding:0 18px}
+header,.tools,.panels{display:flex;gap:12px;align-items:center;flex-wrap:wrap}h1{font-size:26px;margin:0 auto 0 0}
+button,select{font:inherit;color:inherit;background:#23303e;border:1px solid #405264;border-radius:6px;padding:7px;cursor:pointer}
+b{color:#79e1c1}p{color:#b4c6da;line-height:1.5}.tools{padding:14px 0}.panel{flex:1;min-width:235px}
+.view{height:clamp(245px,40vh,510px);background:#080d13;display:grid;place-items:center;margin-top:10px}
+.frame{position:relative}img{display:block;width:100%;height:100%}
+i{position:absolute;background:#111c;border:2px solid #8fffe2;font:700 13px system-ui;border-radius:50%;width:24px;height:24px;transform:translate(-50%,-50%);display:grid;place-items:center}i:last-child{border-color:#ffab7f}
+table{border-spacing:0;width:100%;font-variant-numeric:tabular-nums}td,th{padding:8px;border-bottom:1px solid #304051;text-align:left}
+@media(max-width:700px){.panel{min-width:100%}table{font-size:12px}td,th{padding:5px}}
+</style>
+<header><h1>Relief / Surface ownership</h1><button id="prev">←</button><select id="index"></select><button id="next">→</button><b id="pos"></b></header>
+<div class="tools"><select id="filter"><option>All images</option><option>Annotated</option><option>New correct groupings</option><option>Lost boundaries</option><option>Quadratic surfaces</option><option>Largest resize losses</option></select>
+<select id="mode"><option>Mean colors</option><option>Owner IDs</option><option>Depth and model</option></select><label><input type="checkbox" id="points" checked> Show probes</label></div>
+<div class="panels"></div>
+<p id="description"></p>
+<table><thead><tr><th>Method</th><th>Groups</th><th>A = B</th><th>A ≠ C</th><th>Resize ARI</th><th>Test IoU</th></tr></thead><tbody></tbody></table>
+<p>A and B should share a surface. C should be separate. A dash means no annotation. Resize ARI compares groupings after a 25% downsample. Test IoU measures the best single group for a synthetic object added in a separate run. Neither score measures depth accuracy.</p>
+<script>
+const data=/*DATA*/;
+const $=id=>document.getElementById(id);
+const panels=document.querySelector('.panels');
+const names=['Original','Initial regions','Constant only','Competing models'];
+const files=[['source.jpg','base.png','constant_only.png','tree.png'],['source.jpg','base-color.png','constant_only-color.png','tree-color.png'],['source.jpg','input.png','models.png','fit.png']];
+const methods=['base','constant_only','tree'];
+let list,idx=0;
+function show(){
+ const r=list[idx]; if(!r)return;
+ $('pos').textContent=(idx+1)+' / '+list.length;
+ $('index').selectedIndex=idx;
+ const m=$('mode').selectedIndex;
+ panels.replaceChildren();
+ files[m].forEach((file,k)=>{
+  const box=document.createElement('div');box.className='panel';
+  const title=document.createElement('strong');title.textContent=(m===2?['Original','Input depth','Selected models','Fitted depth']:names)[k];box.append(title);
+  const view=document.createElement('div');view.className='view';box.append(view);
+  const frame=document.createElement('div');frame.className='frame';view.append(frame);
+  const img=new Image();img.alt=title.textContent;frame.append(img);
+  img.onload=()=>{const s=Math.min(view.clientWidth/img.naturalWidth,view.clientHeight/img.naturalHeight);frame.style.width=s*img.naturalWidth+'px';frame.style.height=s*img.naturalHeight+'px'};
+  img.src=r.id+'/'+file;
+  if(r.points && $('points').checked)r.points.forEach(([x,y],n)=>{
+    const mark=document.createElement('i');mark.textContent='ABC'[n];mark.style.left=x+'%';mark.style.top=y+'%';frame.append(mark)
+  });
+  panels.append(box);
+ });
+ $('description').textContent='Slate · '+r.constant+' constant     /     Teal · '+r.plane+' planar     /     Amber · '+r.quadratic+' quadratic';
+ const tbody=document.querySelector('tbody');tbody.replaceChildren();
+ methods.forEach((key,i)=>{
+ const tr=tbody.insertRow();
+ const flag=v=>v===''?'—':+v?'Yes':'No';
+ for(const v of [names[i+1],r[['leaves','constant_only_owners','owners'][i]],flag(r[key+'_same']),flag(r[key+'_different']),(+r[key+'_ari']).toFixed(3),(+r[key+'_iou']).toFixed(3)]) tr.insertCell().textContent=v;
+ });
+}
+function filter(){
+ const f=$('filter').selectedIndex;
+ list=data.filter(r=>[true,r.points,+r.tree_both>+r.base_both,+r.tree_different<+r.base_different,+r.quadratic,true][f]);
+ if(f===5)list.sort((a,b)=>(a.tree_ari-a.base_ari)-(b.tree_ari-b.base_ari));
+ $('index').replaceChildren(...list.map(r=>new Option('Image '+r.id,r.id)));
+ idx=0;show();
+}
+$('prev').onclick=()=>{idx=(idx+list.length-1)%list.length;show()};
+$('next').onclick=()=>{idx=(idx+1)%list.length;show()};
+$('filter').onchange=filter;$('mode').onchange=$('points').onchange=show;
+$('index').onchange=()=>{idx=$('index').selectedIndex;show()};
+window.onresize=show;filter();
+</script>
