@@ -118,6 +118,7 @@ def infer(image, noise):
 def trajectory(bank, read, order=None, budget=BUDGET):
     """Free vertical datum until the first observation. Yield before reading."""
     basis, a, cov, logw = bank
+    dimensions = a.shape[1]
     used = np.zeros(N, np.uint8)
     for count in range(budget + 1):
         weights = np.exp(logw - logw.max())
@@ -127,7 +128,7 @@ def trajectory(bank, read, order=None, budget=BUDGET):
         estimate = weights @ means
         shapes = means - means.mean(1, keepdims=True)
         # Each spatial sine and cosine has squared norm N/2 and zero mean.
-        trace = np.trace(cov[:, :6, :6], axis1=1, axis2=2) / 2
+        trace = np.trace(cov[:, :dimensions, :dimensions], axis1=1, axis2=2) / 2
         risk = weights @ (trace + ((shapes - weights @ shapes) ** 2).mean(1))
         yield estimate, risk / (risk + estimate.var() + 1e-30)
         if count == budget:

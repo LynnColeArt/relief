@@ -72,3 +72,48 @@ test "reject invalid predictive moments and dimensions" {
     try t.expectError(error.InvalidPrediction, next(&.{1}, &.{std.math.nan(f64)}, &.{0}, &.{0}));
     try t.expectError(error.ShapeMismatch, next(&.{1}, &.{}, &.{0}, &.{0}));
 }
+
+/// Local least-squares reduction from adding a pair of basis functions.
+/// Pass the residual (observed minus predicted) and two image Jacobian
+/// columns. Reject unidentifiable pairs before the nonlinear refit.
+pub const Proposal = struct {
+    coefficients: [2]f64,
+    reduction: f64,
+};
+
+pub fn propose(residual: []const f64, a: []const f64, b: []const f64) !?Proposal {
+    if (a.len != residual.len or b.len != residual.len) return error.ShapeMismatch;
+    var aa: f64 = 0;
+    var ab: f64 = 0;
+    var bb: f64 = 0;
+    var ar: f64 = 0;
+    var br: f64 = 0;
+    for (residual, a, b) |r, x, y| {
+        aa += x * x;
+        ab += x * y;
+        bb += y * y;
+        ar += x * r;
+        br += y * r;
+    }
+    const det = aa * bb - ab * ab;
+    if (!std.math.isFinite(det) or !std.math.isFinite(ar) or !std.math.isFinite(br)) return error.InvalidPrediction;
+    if (det <= 1e-12 * aa * bb) return null;
+    const u = (ar * bb - br * ab) / det;
+    const v = (br * aa - ar * ab) / det;
+    const reduction = ar * u + br * v;
+    if (!std.math.isFinite(reduction)) return error.InvalidPrediction;
+    return .{ .coefficients = .{ u, v }, .reduction = @max(0, reduction) };
+}
+
+test "residual gain handles correlated columns and rejects singular pairs" {
+    const t = std.testing;
+    const a = [_]f64{ 1, 1, 0 };
+    const b = [_]f64{ 0, 1, 0 };
+    const r = [_]f64{ 2, -1, 7 };
+    const fit = (try propose(&r, &a, &b)).?;
+    try t.expectEqualSlices(f64, &.{ 2, -3 }, &fit.coefficients);
+    try t.expectEqual(5.0, fit.reduction);
+    try t.expect(try propose(&r, &a, &a) == null);
+    try t.expectError(error.ShapeMismatch, propose(&r, &a, &.{}));
+    try t.expectError(error.InvalidPrediction, propose(&.{std.math.nan(f64)}, &.{1}, &.{0}));
+}

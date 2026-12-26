@@ -53,6 +53,15 @@ winding layout won when depth could reopen the frequency search.
 Run `python3 -s bench/reconstruction/adaptive_report.py` to explore
 the recorded paths in `zig-out/adaptive.html`.
 
+### Discovering surface components
+
+The [discovery experiment](docs/discovery.md) starts flat, proposes
+frequencies from shading residuals and prunes redundant components.
+It recovered ≥99% height variance in all 60 previous fourth-wave failures.
+Changing the fourth frequency exposed failures at higher noise, especially
+for a second transverse wave. The library supplies the Zig projection and
+point selector. The NumPy experiment handles model selection and fitting.
+
 ### Linear baselines
 
 `@import("relief").reconstruction` exposes weighted normal integration
