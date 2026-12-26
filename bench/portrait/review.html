@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Relief · Portrait v0.1</title>
+<style>
+*{box-sizing:border-box}body{max-width:1180px;margin:auto;padding:28px 4vw 60px;background:#f8f6f0;color:#16343c;font:16px/1.5 system-ui}
+header{border-top:4px solid #17353e;padding-top:12px;color:#166455;font:bold 13px monospace;letter-spacing:2px}
+h1,h2{font:normal clamp(30px,4vw,52px)/1.12 Georgia;margin:20px 0 8px}h2{font-size:28px}
+p{max-width:850px;margin:8px 0 16px}
+nav,.metrics,.views{display:flex;gap:12px;flex-wrap:wrap;align-items:center}nav{padding:12px;background:#e5eee9}
+button,select{font:inherit;padding:6px 10px;background:white;border:1px solid #99b5ae;border-radius:4px;cursor:pointer;color:inherit}
+button:hover{background:#d7eee4}input{accent-color:#126554}
+figure{margin:0;flex:1;min-width:210px}img,canvas{display:block;width:100%;border-radius:5px;aspect-ratio:1}
+figcaption,aside{font-size:14px;color:#415760}figcaption{margin-bottom:5px;font-weight:600}
+.metrics{margin:15px 0;justify-content:space-between;color:#126554;font-weight:bold}
+aside{margin:12px 0}section{border-top:1px solid #b5c9c4;margin-top:18px}
+@media(max-width:650px){figure{min-width:100%}}
+</style>
+<header>RELIEF / PORTRAIT v0.1 · PROJECTION AUDIT</header>
+<h1>Did the face stay in place?</h1>
+<p>Explore six randomly sampled training views in each category. Each pair compares the original mesh render with a diffusion-generated candidate at the same camera angle.</p>
+<nav><select id="tier" aria-label="Screen result"><option>Shortlist</option><option>Strict only</option><option>Coarse only</option><option>Failed</option><option>Unscored</option></select>
+<button id="prev">← Previous</button><span id="count"></span><button id="next">Next →</button>
+<label><input type="checkbox" id="marks" checked> Landmarks</label></nav>
+<div class="metrics"><span id="name"></span><span id="median"></span><span id="tail"></span><span id="edge"></span></div>
+<div class="views">
+<figure><figcaption>FLAME source</figcaption><img id="source" alt="Mesh render"></figure>
+<figure><figcaption>Generated portrait</figcaption><canvas id="picture" width="512" height="512"></canvas></figure>
+<figure id="panel"><figcaption>Relief Geometry RGB</figcaption><img id="geo" alt="Geometry channels"></figure>
+</div>
+<aside id="legend"></aside>
+<section><h2>What the screen measures</h2>
+<p>Strict pairs have median landmark displacement ≤4 px, 90th percentile ≤8 px and regional medians ≤6 px. At least 75% of the silhouette must have a strong transition within 4 px. The shortlist also beats at least 18 of 20 different heads at the same view on median landmark error.</p>
+<p>Inspect eyes, lips, ears, shadows and background artifacts. Alignment alone cannot verify the 3D surface. The RGB channels encode near-white depth, signed local relief and signed mesh curvature. Geometry is shown only for shortlisted pairs.</p></section>
+<script>
+const samples=__PAIRS__, el=id=>document.getElementById(id);
+let n=0,rev=0;
+function render(){
+ const record=samples[6*el('tier').selectedIndex+n], ticket=++rev;
+ el('name').textContent=record.key;el('count').textContent=(n+1)+' / 6';
+ el('median').textContent=record.median?'Median '+Number(record.median).toFixed(2)+' px':'No landmark pair';
+ el('tail').textContent=record.p90?'P90 '+Number(record.p90).toFixed(2)+' px':'';
+ el('edge').textContent='Contour '+(100*record.edge).toFixed(1)+'%';
+ el('source').src=record.source;el('panel').hidden=!record.geometry;
+ if(record.geometry)el('geo').src=record.geometry;
+ el('legend').textContent=record.points.length?'Turquoise dots mark projected source landmarks. Amber dots mark portrait landmarks. Lines show displacement at actual scale.':'Detector did not find exactly one face in each image. Only contour coverage is available.';
+ const im=new Image(); im.onload=()=>{
+ if(ticket!==rev)return;
+ const ctx=el('picture').getContext('2d');ctx.drawImage(im,0,0);
+ if(el('marks').checked)for(const [x,y,a,b] of record.points){
+ ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(a,b);ctx.strokeStyle='white';ctx.stroke();
+ for(const [u,v,c] of [[x,y,'#00ffdc'],[a,b,'#ffae32']]){
+ ctx.fillStyle=c;ctx.strokeStyle='#142628';ctx.beginPath();ctx.arc(u,v,2.6,0,7);ctx.fill();ctx.stroke();
+ }}
+ };im.src=record.photo;
+}
+el('marks').onchange=render;el('tier').onchange=()=>{n=0;render()};
+el('next').onclick=()=>{n=(n+1)%6;render()};el('prev').onclick=()=>{n=(n+5)%6;render()};render();
+</script></html>

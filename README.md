@@ -77,6 +77,12 @@ light, starting flat. A low residual measures agreement with that model.
 Paint, shadows and highlights can appear as geometry, and a single
 exposure cannot establish unique or metric depth.
 
+### Portrait conditioning research
+
+The [Portrait v0.1 audit](docs/portrait.md) measures projected alignment
+for 12,000 synthetic head views and tests a depth-preserving RGB input
+adapter. It includes no trained checkpoint or dataset.
+
 ## Reconstruction on main
 
 The [G4–G8 report](docs/dense.md) covers dense nonlinear fitting,
