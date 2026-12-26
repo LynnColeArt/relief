@@ -85,6 +85,19 @@ class TestRelief(unittest.TestCase):
         self.assertEqual(torch.unique(models[:,0,0], dim=0).shape[0], 3)
         self.assertRaises(ValueError, self.ownership.reconstruct, image, models, "linear", 400, 0.1, 0.3)
 
+    def test_boundary_transport(self):
+        image = torch.zeros(1, 64, 80, 3)
+        image[:, :, 40:] = 1
+        depth = torch.full_like(image, 0.5)
+        args = image, depth, "linear", 400, 0.1, 0.3
+        old = self.ownership.reconstruct(*args)
+        off = self.ownership.reconstruct(*args, transport=0.0)
+        on = self.ownership.reconstruct(*args, transport=1.0)
+        torch.testing.assert_close(old[1], off[1])
+        self.assertFalse(torch.equal(old[1], on[1]))
+        self.assertRaisesRegex(RuntimeError, "InvalidParameter",
+                               self.ownership.reconstruct, *args, transport=1.1)
+
     def test_joint_ownership(self):
         y, x = np.mgrid[-1:1:128j, -1:1:128j]
         # Render a convex quadratic directly with the full diffuse law.

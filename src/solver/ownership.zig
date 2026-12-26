@@ -19,6 +19,8 @@ pub const Options = struct {
     sigma: f64 = 0.10,
     /// Penalize crossing visible edges.
     boundary: f64 = 0.30,
+    /// Blend multiscale continuation evidence into edge costs in [0,1].
+    transport: f64 = 0,
 };
 
 fn f(n: anytype) f64 {
@@ -145,6 +147,7 @@ const Edge = struct {
     count: u32 = 1,
     contrast: f64,
     jump: f64,
+    adjustment: f64 = 0,
     score: f64 = 0,
     fn byId(_: void, a: Edge, b: Edge) bool {
         return a.a < b.a or (a.a == b.a and a.b < b.b);
@@ -162,6 +165,7 @@ const Edge = struct {
         }
         const dz = @abs(a.rhs[0] / a.gram[0][0] - b.rhs[0] / b.gram[0][0]);
         e.score = e.contrast / f(e.count) + 0.4 * @sqrt(dc / 3) + 0.25 * dz + e.jump / f(e.count);
+        e.score *= 1 + e.adjustment / f(e.count);
     }
 };
 
@@ -173,6 +177,7 @@ fn coalesce(edges: []Edge, nodes: []const Node) []Edge {
         if (n > 0 and edges[n - 1].a == e.a and edges[n - 1].b == e.b) {
             edges[n - 1].contrast += e.contrast;
             edges[n - 1].jump += e.jump;
+            edges[n - 1].adjustment += e.adjustment;
             edges[n - 1].count += e.count;
         } else {
             edges[n] = e;
@@ -189,7 +194,7 @@ fn coalesce(edges: []Edge, nodes: []const Node) []Edge {
 pub fn solve(alloc: Allocator, w: usize, h: usize, rgb: []const RGB, depth: []const f32, opt: Options, ids: []u32, kinds: []u8, fit: []f32) !Report {
     const n = try std.math.mul(usize, w, h);
     if (w < 2 or h < 2 or n > 4096 * 4096 or rgb.len != n or depth.len != n or ids.len != n or kinds.len != n or fit.len != n) return error.InvalidShape;
-    if (!(opt.sigma >= 0.001 and opt.sigma <= 1 and opt.boundary >= 0 and opt.boundary <= 100)) return error.InvalidParameter;
+    if (!(opt.sigma >= 0.001 and opt.sigma <= 1 and opt.boundary >= 0 and opt.boundary <= 100 and opt.transport >= 0 and opt.transport <= 1)) return error.InvalidParameter;
     if (opt.scene_vertical) |v| if (!(v >= 0 and v <= 1)) return error.InvalidParameter;
     inline for (.{ ids, kinds, fit }) |out| {
         try disjoint(rgb, out);
@@ -225,7 +230,8 @@ pub fn solve(alloc: Allocator, w: usize, h: usize, rgb: []const RGB, depth: []co
                 const delta = @sqrt(x) - @sqrt(y);
                 d += delta * delta;
             }
-            try list.append(alloc, .{ .a = @min(a, b), .b = @max(a, b), .contrast = @sqrt(d / 3), .jump = @abs(depth[i] - depth[i - step]) });
+            const adjustment = if (opt.transport == 0) 0 else opt.transport * (@import("transport.zig").factor(w, rgb, depth, i, step) - 1);
+            try list.append(alloc, .{ .adjustment = adjustment, .a = @min(a, b), .b = @max(a, b), .contrast = @sqrt(d / 3), .jump = @abs(depth[i] - depth[i - step]) });
         }
     }
     const weight = 1000 / (f(n) * opt.sigma * opt.sigma);
@@ -362,11 +368,14 @@ test "tree joins painted stripes but keeps a depth step" {
         p.* = @splat(if (i % w / 10 % 2 == 0) @as(f32, 0.24) else 0.36);
         d.* = if (i % w < 30) 0.2 else 0.8;
     }
-    const report = try solve(t.allocator, w, w, &rgb, &z, .{}, &ids, &kinds, &fit);
-    try t.expectEqual(6, report.leaves);
-    try t.expectEqual(2, report.owners);
-    try t.expect(ids[0] != ids[30]);
-    for (ids, 0..) |id, i| try t.expectEqual(ids[if (i % w < 30) 0 else 30], id);
+    for ([_]f64{ 0, 1 }) |strength| {
+        const report = try solve(t.allocator, w, w, &rgb, &z, .{ .transport = strength }, &ids, &kinds, &fit);
+        try t.expectEqual(6, report.leaves);
+        try t.expectEqual(2, report.owners);
+        try t.expect(ids[0] != ids[30]);
+        for (ids, 0..) |id, i| try t.expectEqual(ids[if (i % w < 30) 0 else 30], id);
+    }
+    try t.expectError(error.InvalidParameter, solve(t.allocator, w, w, &rgb, &z, .{ .transport = std.math.nan(f64) }, &ids, &kinds, &fit));
 }
 
 test "a full-frame copy of the scene prior falls back to constant patches" {

@@ -54,10 +54,10 @@ def _load_solver():
         ct.c_size_t, ct.c_size_t, output, output, output, ct.c_float, output,
     ]
     architecture.restype = ct.c_char_p
-    ownership = lib.relief_joint_ownership
+    ownership = lib.relief_boundary_ownership
     ownership.argtypes = [
         ct.c_size_t, ct.c_size_t, output, output, ct.c_float, ct.c_float, ct.c_float, ct.c_uint8,
-        ct.c_float, ct.c_uint8, ct.c_float, ct.c_float,
+        ct.c_float, ct.c_uint8, ct.c_float, ct.c_float, ct.c_float,
         np.ctypeslib.ndpointer(dtype=np.uint32, flags="C_CONTIGUOUS"),
         np.ctypeslib.ndpointer(dtype=np.uint8, flags="C_CONTIGUOUS"),
         output, np.ctypeslib.ndpointer(dtype=np.uintp, flags="C_CONTIGUOUS"), output,
@@ -420,10 +420,11 @@ class ReliefOwnership:
             "lighting": (["auto", "manual"],),
             "azimuth": ("FLOAT", {"default": -135.0, "min": -180.0, "max": 180.0}),
             "slant": ("FLOAT", {"default": 45.0, "min": 0.0, "max": 63.0}),
+            "transport": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 1.0}),
         }}
 
     def reconstruct(self, image, depth, encoding, merge_scale, sigma, boundary,
-                    shading=0.0, lighting="auto", azimuth=-135.0, slant=45.0):
+                    shading=0.0, lighting="auto", azimuth=-135.0, slant=45.0, transport=0.0):
         distance, _ = _scene_distance(image, depth)
         batch, h, w = distance.shape
         fit = np.empty_like(distance)
@@ -440,7 +441,7 @@ class ReliefOwnership:
             status = _ownership(
                 w, h, rgb, distance[i], merge_scale, sigma, boundary, 2,
                 shading, int(lighting == "manual"), math.radians(azimuth),
-                math.tan(math.radians(slant)), ids, kinds, fit[i], stats, light,
+                math.tan(math.radians(slant)), transport, ids, kinds, fit[i], stats, light,
             ).decode()
             if status != "ok":
                 raise RuntimeError(f"Relief frame {i}: {status}")

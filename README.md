@@ -32,6 +32,8 @@ For mixed scenes try the experimental [Scene Ordering solver](docs/scene.md)
 and [workflow](comfy/scene.json). It exposes the vertical prior separately.
 The optional [Automatic Architecture workflow](comfy/architecture.json) tests
 converging planes without a supplied mask.
+[Bidirectional boundary transport](docs/boundary-transport.md) is an opt-in experiment in the ownership node.
+
 [Surface Ownership](docs/ownership.md) compares connected surface fits in a
 [separate workflow](comfy/ownership.json).
 [Joint lighting and depth](docs/joint.md) adds optional shading evidence to the same solver.
