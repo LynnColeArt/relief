@@ -37,7 +37,7 @@ fn cost(a: RGB, b: RGB, noise: f32) f32 {
 }
 
 // Symmetric recursive low-pass, constant continuation at the edges.
-fn blur(comptime T: type, a: []T, w: usize, radius: f32) void {
+pub fn blur(comptime T: type, a: []T, w: usize, radius: f32) void {
     const k = @exp(-1.4 / radius);
     for ([_]usize{ 1, w }) |stride| {
         for (a, 0..) |*v, i| {

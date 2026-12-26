@@ -32,9 +32,21 @@ class TestRelief(unittest.TestCase):
         cls.node = module.NODE_CLASS_MAPPINGS["ReliefFromShading"]()
         cls.architecture = module.NODE_CLASS_MAPPINGS["ReliefArchitecture"]()
         cls.ownership = module.NODE_CLASS_MAPPINGS["ReliefOwnership"]()
+        cls.multi = module.NODE_CLASS_MAPPINGS["ReliefMultiscale"]()
         cls.scene = module.NODE_CLASS_MAPPINGS["ReliefScene"]()
         cls.portrait = module.NODE_CLASS_MAPPINGS["ReliefPortrait"]()
         cls.natural = module.NODE_CLASS_MAPPINGS["ReliefNatural"]()
+
+    def test_multiscale(self):
+        image = torch.full((2, 48, 64, 3), 0.4)
+        mask = torch.ones(image.shape[:3])
+        depth = torch.rand(2, 48, 64, 1).expand_as(image)
+        output, preview, status = self.multi.reconstruct(image, depth, mask, "linear", 3)
+        torch.testing.assert_close(output, depth)
+        self.assertEqual(preview.shape, image.shape)
+        self.assertEqual(status.count("retained"), 2)
+        with self.assertRaises(ValueError):
+            self.multi.reconstruct(image, depth, mask[:1], "linear", 3)
 
     def test_ownership(self):
         x = torch.linspace(-1, 1, 64)

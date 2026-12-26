@@ -143,3 +143,10 @@ export fn relief_joint_ownership(width: usize, height: usize, rgb: [*]const [3]f
     light.* = .{ @floatFromInt(@intFromEnum(r.lighting)), @floatCast(r.azimuth) };
     return "ok";
 }
+
+export fn relief_multiscale(width: usize, height: usize, rgb: [*]const [3]f32, prior: [*]const f32, mask: [*]const f32, levels: u8, manual: u8, lx: f32, ly: f32, out: [*]f32, stats: *[4]f32) [*:0]const u8 {
+    const n = std.math.mul(usize, width, height) catch return "Overflow";
+    const report = @import("relief").reconstruction.multiscale.solve(std.heap.page_allocator, width, height, rgb[0..n], prior[0..n], mask[0..n], .{ .levels = levels, .light = if (manual != 0) .{ lx, ly } else null }, out[0..n]) catch |err| return @errorName(err);
+    stats.* = .{ report.light[0], report.light[1], report.correlation, if (report.refined) 1 else 0 };
+    return "ok";
+}

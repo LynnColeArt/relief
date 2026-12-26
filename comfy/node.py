@@ -63,10 +63,16 @@ def _load_solver():
         output, np.ctypeslib.ndpointer(dtype=np.uintp, flags="C_CONTIGUOUS"), output,
     ]
     ownership.restype = ct.c_char_p
-    return solve, natural, portrait, spectral, scene, facade, architecture, ownership
+    multiscale = lib.relief_multiscale
+    multiscale.argtypes = [
+        ct.c_size_t, ct.c_size_t, output, output, output, ct.c_uint8,
+        ct.c_uint8, ct.c_float, ct.c_float, output, output,
+    ]
+    multiscale.restype = ct.c_char_p
+    return multiscale, solve, natural, portrait, spectral, scene, facade, architecture, ownership
 
 
-_solve, _natural, _portrait, _spectral, _scene, _facade, _architecture, _ownership = _load_solver()
+_multiscale, _solve, _natural, _portrait, _spectral, _scene, _facade, _architecture, _ownership = _load_solver()
 
 
 def _linear_rgb(frame, encoding):
@@ -454,7 +460,54 @@ class ReliefOwnership:
         )
 
 
+class ReliefMultiscale:
+    CATEGORY = "image/Relief"
+    FUNCTION = "reconstruct"
+    RETURN_TYPES = ("IMAGE", "IMAGE", "STRING")
+    RETURN_NAMES = ("depth", "spectral_preview", "status")
+    DESCRIPTION = (
+        "Refine white-near depth with diffuse shading. Connect Portrait's subject "
+        "mask and fitted depth from Surface Ownership. Use on matte subjects."
+    )
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {
+            "image": ("IMAGE",),
+            "depth": ("IMAGE",),
+            "subject_mask": ("MASK",),
+            "encoding": (["sRGB", "linear"],),
+            "levels": ("INT", {"default": 3, "min": 1, "max": 4}),
+        }}
+
+    def reconstruct(self, image, depth, subject_mask, encoding, levels):
+        distance, _ = _scene_distance(image, depth)
+        batch, h, w = distance.shape
+        if tuple(subject_mask.shape) != (batch, h, w):
+            raise ValueError("Match the subject mask to the depth batch and dimensions")
+        masks = subject_mask.detach().to(device="cpu", dtype=torch.float32).contiguous().numpy()
+        result = np.empty_like(distance)
+        preview = np.empty((batch, h, w, 3), dtype=np.uint8)
+        stats = np.empty(4, dtype=np.float32)
+        notes = []
+        for i, frame in enumerate(image):
+            rgb = _resized_rgb(frame, encoding, h, w)
+            status = _multiscale(
+                w, h, rgb, distance[i], masks[i], levels, 0, 0, 0, result[i], stats,
+            ).decode()
+            if status != "ok":
+                raise RuntimeError(f"Relief frame {i}: {status}")
+            x, y, score, used = stats
+            notes.append(
+                f"light ({x:.2f}, {y:.2f}, 1), r={score:.3f}" if used
+                else "insufficient shading evidence, retained input depth"
+            )
+            _spectral(w*h, result[i], preview[i])
+        return _gray(1-result), torch.from_numpy(preview).float()/255, " | ".join(notes)
+
+
 NODE_CLASS_MAPPINGS = {
+    "ReliefMultiscale": ReliefMultiscale,
     "ReliefOwnership": ReliefOwnership,
     "ReliefArchitecture": ReliefArchitecture,
     "ReliefScene": ReliefScene,
@@ -463,6 +516,7 @@ NODE_CLASS_MAPPINGS = {
     "ReliefPortrait": ReliefPortrait,
 }
 NODE_DISPLAY_NAME_MAPPINGS = {
+    "ReliefMultiscale": "Relief • Multiscale",
     "ReliefOwnership": "Relief • Surface Ownership",
     "ReliefArchitecture": "Relief • Automatic Architecture",
     "ReliefScene": "Relief • Scene Ordering",
