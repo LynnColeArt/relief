@@ -9,6 +9,8 @@ pub const natural = @import("solver/natural.zig");
 pub const portrait = @import("solver/portrait.zig");
 pub const material = @import("solver/material.zig");
 pub const guidance = @import("solver/guidance.zig");
+pub const evidence = @import("solver/evidence.zig");
+pub const features = @import("solver/features.zig");
 pub const multiscale = @import("solver/multiscale.zig");
 pub const pose = @import("solver/pose.zig");
 pub const scene = @import("solver/scene.zig");
@@ -38,6 +40,8 @@ test {
     _ = portrait;
     _ = material;
     _ = guidance;
+    _ = evidence;
+    _ = features;
     _ = multiscale;
     _ = pose;
     _ = scene;
