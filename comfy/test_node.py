@@ -45,6 +45,25 @@ class TestRelief(unittest.TestCase):
         self.assertTrue((depth[1] == 0.5).all())
         self.assertGreater(depth[0, 5, 20, 0], depth[0, 25, 20, 0])
 
+    def test_facade(self):
+        y, x = np.mgrid[:128, :160]
+        v = (y-63.5)/(1+0.8*(x-79.5)/160)
+        rows = torch.from_numpy((v % 14 < 4).astype(np.float32))
+        image = torch.zeros((2,128,192,3))
+        image[0,:,16:-16] = rows[...,None]
+        mask = torch.zeros((1,128,192))
+        mask[:,:,16:-16] = 1
+        args = (image, "linear", 400, 0.65, 192)
+        base = self.scene.reconstruct(*args)[0]
+        depth, _, _, status = self.scene.reconstruct(*args, mask)
+        self.assertIn("facade estimated", status)
+        self.assertIn("facade insufficient", status)
+        torch.testing.assert_close(depth[1], base[1])
+        torch.testing.assert_close(depth[:, :, :16], base[:, :, :16])
+        torch.testing.assert_close(depth[:, :, -16:], base[:, :, -16:])
+        torch.testing.assert_close(depth.double().mean(), base.double().mean(), atol=1e-7, rtol=0)
+        self.assertGreater(depth[0,64,160,0], depth[0,64,32,0]+0.1)
+
     def test_calibrated(self):
         z, expected, image = surface(48, 64)
         depth, normals, error, status = self.node.reconstruct(image, "linear", 0, 60, 0.001, 12, 64)

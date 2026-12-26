@@ -108,3 +108,17 @@ export fn relief_scene(width: usize, height: usize, rgb: [*]const [3]f32, scale:
     stats.* = .{ result.regions, result.junctions, result.conflicts };
     return "ok";
 }
+
+export fn relief_facade(width: usize, height: usize, rgb: [*]const [3]f32, stats: *[4]f32) [*:0]const u8 {
+    const n = std.math.mul(usize, width, height) catch return "Overflow";
+    const result = @import("relief").reconstruction.facade.solve(std.heap.page_allocator, width, height, rgb[0..n]) catch |err| return @errorName(err);
+    stats.* = .{ result.gradient, result.offset, @floatFromInt(result.lines), @floatFromInt(result.inliers) };
+    return @tagName(result.status);
+}
+
+export fn relief_refine_facade(width: usize, height: usize, rgb: [*]const [3]f32, mask: [*]const f32, distance: [*]f32, stats: *[4]f32) [*:0]const u8 {
+    const n = std.math.mul(usize, width, height) catch return "Overflow";
+    const result = @import("relief").reconstruction.facade.refine(std.heap.page_allocator, width, height, rgb[0..n], mask[0..n], distance[0..n]) catch |err| return @errorName(err);
+    stats.* = .{ result.gradient, result.offset, @floatFromInt(result.lines), @floatFromInt(result.inliers) };
+    return @tagName(result.status);
+}

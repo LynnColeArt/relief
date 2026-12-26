@@ -57,6 +57,11 @@
           "name": "image",
           "type": "IMAGE",
           "link": 1
+        },
+        {
+          "name": "facade_mask",
+          "type": "MASK",
+          "link": null
         }
       ],
       "outputs": [

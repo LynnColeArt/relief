@@ -46,10 +46,13 @@ def _load_solver():
         output, output, np.ctypeslib.ndpointer(dtype=np.uintp, flags="C_CONTIGUOUS"),
     ]
     scene.restype = ct.c_char_p
-    return solve, natural, portrait, spectral, scene
+    facade = lib.relief_refine_facade
+    facade.argtypes = [ct.c_size_t, ct.c_size_t, output, output, output, output]
+    facade.restype = ct.c_char_p
+    return solve, natural, portrait, spectral, scene, facade
 
 
-_solve, _natural, _portrait, _spectral, _scene = _load_solver()
+_solve, _natural, _portrait, _spectral, _scene, _facade = _load_solver()
 
 
 def _linear_rgb(frame, encoding):
@@ -253,7 +256,7 @@ class ReliefScene:
     RETURN_NAMES = ("depth", "spectral_preview", "region_prior", "status")
     DESCRIPTION = (
         "Experimental region ordering. White is near. Set vertical to zero "
-        "to isolate contour junctions. Neutral gray means no net evidence."
+        "to isolate contour junctions. Optionally mask one upright facade in white (up to 1024 px)."
     )
 
     @classmethod
@@ -264,15 +267,22 @@ class ReliefScene:
             "merge_scale": ("FLOAT", {"default": 400.0, "min": 1.0, "max": 5000.0}),
             "vertical": ("FLOAT", {"default": 0.65, "min": 0.0, "max": 1.0, "step": 0.05}),
             "max_side": ("INT", {"default": 512, "min": 16, "max": 2048}),
-        }}
+        }, "optional": {"facade_mask": ("MASK",)}}
 
-    def reconstruct(self, image, encoding, merge_scale, vertical, max_side):
+    def reconstruct(self, image, encoding, merge_scale, vertical, max_side, facade_mask=None):
         if image.ndim != 4 or image.shape[-1] != 3 or min(image.shape[1:3]) < 2:
             raise ValueError("Relief requires RGB images at least 2 × 2")
         batch, h, w, _ = image.shape
         scale = min(1.0, max_side / max(h, w))
         h, w = max(2, round(h * scale)), max(2, round(w * scale))
         depth, prior = np.empty((2, batch, h, w), dtype=np.float32)
+        if facade_mask is not None:
+            if facade_mask.ndim != 3 or facade_mask.shape[0] not in (1, batch):
+                raise ValueError("Supply one facade mask or one per image")
+            masks = torch.nn.functional.interpolate(
+                facade_mask.detach().to(device="cpu", dtype=torch.float32)[:, None],
+                (h, w), mode="area",
+            )[:, 0].contiguous().numpy()
         labels = np.empty((h, w), dtype=np.uint32)
         stats = np.empty(3, dtype=np.uintp)
         preview = np.empty((batch, h, w, 3), dtype=np.uint8)
@@ -285,8 +295,15 @@ class ReliefScene:
             ).decode()
             if status != "ok":
                 raise RuntimeError(f"Relief frame {i}: {status}")
+            summary = f"{stats[0]} regions, {stats[1]} junctions, {stats[2]} conflicts"
+            if facade_mask is not None:
+                fit = np.empty(4, dtype=np.float32)
+                result = _facade(w, h, rgb, masks[i % len(masks)], depth[i], fit).decode()
+                if result not in ("estimated", "ambiguous", "parallel", "insufficient"):
+                    raise RuntimeError(f"Relief facade {i}: {result}")
+                summary += f", facade {result} ({int(fit[3])}/{int(fit[2])} lines, k={fit[0]:.3f})"
             _spectral(w*h, depth[i], preview[i])
-            statuses.append(f"{stats[0]} regions, {stats[1]} junctions, {stats[2]} conflicts")
+            statuses.append(summary)
         return (
             _gray(1-depth), torch.from_numpy(preview).float() / 255,
             _gray(1-prior), " | ".join(statuses),

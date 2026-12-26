@@ -67,3 +67,40 @@ orders with either the region prior or the combined solver. On six additional
 same-row pairs the prior ordered one correctly, the combined solver three.
 Both reversed one. These small, manually selected checks are for development.
 They provide no estimate of general image accuracy.
+
+## Optional upright facade refinement
+
+Connect a white-on-black `facade_mask` to Scene Ordering. Choose a single
+upright wall with visible parallel courses or repeated ledges viewed by an
+approximately level camera. Exclude sky, balconies, foreground objects and
+other walls. The mask is thresholded at 0.5 and its bounding box must fit
+within 1024 × 1024 at processing resolution. Empty masks and dimensions
+under 24 pixels yield insufficient evidence. Without a mask the existing
+scene solve is unchanged.
+
+The Zig API exposes `reconstruction.facade.solve` for a crop and
+`reconstruction.facade.refine` for a masked, in-place scene update. Both use
+linear RGB. Coordinates x and y are relative to the crop center in units
+of crop width, positive right and down. A gradient-guided Hough transform
+proposes segments. For rows y = m x + b, consensus fitting estimates
+m = k b + c. The vanishing point is (-1/k, -c/k). Assuming verticals stay
+parallel and the plane is upright, its inverse depth relative to the center
+is 1 + k x. Positive k places the right edge nearer. This ratio cannot
+determine the absolute scale of the wall in the surrounding scene.
+
+At least four supported lines and sufficient intercept spread are required.
+Near-parallel lines and strong opposing fits can cause abstention. These are
+heuristics. Painted patterns and unrelated lines can yield false fits. Check
+the status output. For an accepted fit the scene map sets the mean nearness
+and the slope is capped to stay in range. The operation replaces detail
+inside the mask with one plane and may introduce seams. Unselected pixels
+and the region_prior output stay unchanged. Other statuses leave the entire
+map unchanged. Neither automatic plane selection nor ground estimation is
+implemented here.
+
+Run `python3 bench/facade.py` after building the native bridge. This tests
+eight signed slopes and a front-facing control across ten randomized offsets
+and noise realizations each. On these synthetic grids all 80 tilted cases
+had the right sign, median absolute k error 0.00482, and all ten controls
+abstained. The benchmark assumes the solver's camera model. Real photographs
+still require independent geometry to measure accuracy.
