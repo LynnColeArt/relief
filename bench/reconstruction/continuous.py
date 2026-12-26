@@ -8,8 +8,9 @@ from adaptive import FLAT, OUT, SD, N, selector
 
 
 @cache
-def kernel():
-    fn = ct.CDLL(str(OUT / "lib/libdesign.so")).waveFields
+def kernel(columns=4):
+    lib = ct.CDLL(str(OUT / "lib/libdesign.so"))
+    fn = lib.waveFields if columns == 4 else lib.chirpFields
     arr = np.ctypeslib.ndpointer(np.float64, flags="C_CONTIGUOUS")
     fn.argtypes = [ct.c_size_t, arr, arr, ct.c_size_t]
     fn.restype = ct.c_bool
@@ -17,10 +18,10 @@ def kernel():
 
 
 def fields(modes):
-    if modes.ndim != 2 or modes.shape[1] != 4:
-        raise ValueError("Expected one row of four parameters per mode")
+    if modes.ndim != 2 or modes.shape[1] not in (4, 7):
+        raise ValueError("Expected one row of four or seven parameters per mode")
     data = np.empty((1 + modes.size, 3, N))
-    if not kernel()(
+    if not kernel(modes.shape[1])(
         len(modes), np.ascontiguousarray(modes, dtype=float), data, data.size
     ):
         raise ValueError("Invalid wave parameters")
@@ -46,6 +47,14 @@ def system(modes, image, noise, sites, values):
     return r @ r, j @ j.T, j @ r
 
 
+def outside_band(modes):
+    if modes.shape[1] == 4:
+        return np.max(abs(modes[:, 2:])) >= 16
+    # The extrema of each affine frequency coordinate occur at corners.
+    radius = 0.5 * (abs(modes[:, [4, 6]]) + abs(modes[:, 5:6]))
+    return np.max(abs(modes[:, 2:4]) + radius) >= 16
+
+
 def fit(start, image, noise, sites=(), values=None, *, integer=False, steps=18):
     a = start.copy()
     cost, gram, rhs = system(a, image, noise, sites, values)
@@ -61,7 +70,7 @@ def fit(start, image, noise, sites=(), values=None, *, integer=False, steps=18):
             break
         trial = a.copy()
         trial.flat[active] += delta
-        if np.max(abs(trial[:, 2:])) >= 16 or np.max(abs(trial[:, :2])) > 2:
+        if outside_band(trial) or np.max(abs(trial[:, :2])) > 2:
             damping *= 10
             continue
         updated = system(trial, image, noise, sites, values)
@@ -224,6 +233,21 @@ def run(
     image, noise, read, *, integer=False, budget=16, trace=False, order=None, width=3
 ):
     models = discover(image, noise, integer, width=width)
+    yield from acquire(
+        models,
+        image,
+        noise,
+        read,
+        integer=integer,
+        budget=budget,
+        trace=trace,
+        order=order,
+    )
+
+
+def acquire(
+    models, image, noise, read, *, integer=False, budget=16, trace=False, order=None
+):
     if not models:
         return
     obs = image.ravel()
@@ -237,7 +261,7 @@ def run(
             for a in solutions
         ]
         solutions = [r[1] for r in fits]
-        losses = np.array([r[0] + 4 * np.log(N) * len(r[1]) for r in fits])
+        losses = np.array([r[0] + np.log(N) * r[1].size for r in fits])
         weights = np.exp(-0.5 * (losses - losses.min()))
         weights /= weights.sum()
         predictions = []

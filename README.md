@@ -81,6 +81,15 @@ random-offset tiles at ≥99% height R². A wider search passed all 30
 fresh half-bin cases with eight depths. The report includes an exact
 integer-frequency approximation bound and separate stopping costs.
 
+### Spatially varying frequencies
+
+The [chirp experiment](docs/chirps.md) fits waves whose spacing and
+direction change across the tile. At image σ = 0.02, the strongest
+ridge bending passed from the image alone on 20 fresh surfaces. The
+corresponding spacing change required ten adaptive depths to pass all
+20. The Zig library evaluates quadratic phase, slopes and Jacobians.
+The NumPy driver discovers components and runs the acquisition study.
+
 ### Linear baselines
 
 `@import("relief").reconstruction` exposes weighted normal integration

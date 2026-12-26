@@ -30,3 +30,8 @@ export fn waveFields(k: usize, modes: [*]const [4]f64, out: [*]f64, len: usize) 
     @import("relief").reconstruction.waves.evaluate(32, 32, modes[0..k], out[0..len]) catch return false;
     return true;
 }
+
+export fn chirpFields(k: usize, modes: [*]const [7]f64, out: [*]f64, len: usize) bool {
+    @import("relief").reconstruction.waves.evaluateChirps(32, 32, modes[0..k], out[0..len]) catch return false;
+    return true;
+}
