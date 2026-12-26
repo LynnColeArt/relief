@@ -30,6 +30,7 @@ class TestRelief(unittest.TestCase):
         sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "zig-out"))
         module = importlib.import_module("ComfyUI-Relief")
         cls.node = module.NODE_CLASS_MAPPINGS["ReliefFromShading"]()
+        cls.natural = module.NODE_CLASS_MAPPINGS["ReliefNatural"]()
 
     def test_calibrated(self):
         z, expected, image = surface(48, 64)
@@ -54,6 +55,44 @@ class TestRelief(unittest.TestCase):
     def test_nonfinite(self):
         with self.assertRaisesRegex(ValueError, "finite"):
             self.node.reconstruct(torch.full((1, 8, 8, 3), float("nan")), "sRGB", 0, 60, 0.001, 4, 24)
+
+
+    def test_old_zero_smoothing(self):
+        self.node.reconstruct(surface(24, 32)[2], "linear", 0, 60, 0.0, 2, 32)
+
+    def test_flat_exposures(self):
+        image = torch.tensor([0., 0.1, 0.5, 1.])[:, None, None, None].expand(-1, 17, 25, 3)
+        d, n, c, _ = self.natural.reconstruct(image, "sRGB", "auto", 0, 0.65, 16, 512)
+        self.assertTrue((d == 0.5).all())
+        self.assertTrue((n == torch.tensor([0.5, 0.5, 1.])).all())
+        self.assertTrue((c == 0).all())
+
+    def test_signed_directional_recovery(self):
+        y, x = np.mgrid[:128, :128]
+        for angle in (0, 90, 45, -135):
+            a = np.deg2rad(angle)
+            phase = 2*np.pi*(np.cos(a)*x+np.sin(a)*y)/24
+            slope = 2*np.pi/24*np.sin(phase)
+            intensity = 0.3*(1+slope)/np.sqrt(1+slope**2)
+            image = torch.tensor(intensity).float()[None, :, :, None].expand(-1, -1, -1, 3)
+            d, _, c, _ = self.natural.reconstruct(image, "linear", "manual", angle, 0.65, 16, 128)
+            corr = np.corrcoef(d[0, :, :, 0].flatten(), np.cos(phase).ravel())[0, 1]
+            self.assertGreater(corr, 0.88)
+            self.assertGreater(c.mean().item(), 0.1)
+
+    def test_exposure_resize_and_opposite_light(self):
+        image = surface(48, 64)[2]
+        batch = torch.cat((image, image * 0.25))
+        d, n, c, status = self.natural.reconstruct(batch, "linear", "auto", 0, 0, 8, 48)
+        for result in (d, n, c):
+            self.assertEqual(result.shape, (2, 36, 48, 3))
+            self.assertEqual(result.dtype, torch.float32)
+            self.assertTrue(((result >= 0) & (result <= 1)).all())
+            torch.testing.assert_close(result[0], result[1], atol=1e-5, rtol=1e-5)
+        self.assertEqual(status.count("azimuth"), 2)
+        reverse = self.natural.reconstruct(batch, "linear", "auto flipped", 0, 0, 8, 48)[0]
+        torch.testing.assert_close(reverse, 1-d, atol=1e-5, rtol=1e-5)
+        torch.testing.assert_close(torch.norm(2*n-1, dim=-1), torch.ones_like(d[..., 0]))
 
 
 if __name__ == "__main__":

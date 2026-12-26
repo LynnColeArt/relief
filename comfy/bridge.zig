@@ -46,3 +46,29 @@ export fn relief_solve(
     }
     return @tagName(report.status);
 }
+
+// Lighting codes are manual (0), inferred (1) and opposite inferred (2).
+export fn relief_natural(
+    width: usize,
+    height: usize,
+    rgb: [*]const [3]f32,
+    lighting: u8,
+    azimuth: f32,
+    convexity: f32,
+    radius: usize,
+    depth: [*]f32,
+    confidence: [*]f32,
+    stats: *[3]f32,
+) [*:0]const u8 {
+    const n = std.math.mul(usize, width, height) catch return "Overflow";
+    const natural = @import("relief").reconstruction.natural;
+    const options = natural.Options{
+        .azimuth = if (lighting == 0) azimuth else null,
+        .flip_auto = lighting == 2,
+        .convexity = convexity,
+        .radius = radius,
+    };
+    const report = natural.solve(std.heap.page_allocator, width, height, rgb[0..n], options, depth[0..n], confidence[0..n]) catch |err| return @errorName(err);
+    stats.* = .{ report.azimuth, report.exposure, report.anisotropy };
+    return "ok";
+}

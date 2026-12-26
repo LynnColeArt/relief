@@ -15,7 +15,7 @@ and far to blue. Grayscale runs from black to white.
 
 ## ComfyUI
 
-Build with Zig 0.16.0 for the machine running ComfyUI. The node uses
+Build with Zig 0.16.0 for the machine running ComfyUI. Both nodes use
 ComfyUI’s existing NumPy and PyTorch packages and runs on the CPU.
 
 ```sh
@@ -24,7 +24,35 @@ python3 comfy/test_node.py
 cp -R zig-out/ComfyUI-Relief /path/to/ComfyUI/custom_nodes/
 ```
 
-Start or restart ComfyUI. Load [the example graph](comfy/workflow.json)
+Start or restart ComfyUI.
+
+### Photographs and artwork
+
+Use **Relief • Natural Image**. Load [the natural workflow](comfy/natural.json),
+select your own RGB image in Load Image and run. The three Save Image nodes
+write depth, normals and confidence under `Relief/`. The original workflow
+keeps its existing ports and solver.
+
+- Start with **sRGB**, **auto**, convexity **0.65**, radius **16** and max
+  side **512**. Compare **auto flipped** if ridges appear recessed.
+  **Manual** uses the specified azimuth clockwise from image right.
+- Increase **radius** to include broader forms. The solver uses powers
+  of two through the chosen radius or half the shorter side.
+  **Convexity** sets the maximum influence of a local bright-is-raised
+  prior. Set it to zero for the directional estimate alone.
+- **Depth** is local relief. White is raised and midgray is the reference.
+  **Normals** come from the unclipped relief. **Confidence** measures
+  directional support conditional on the assumed lighting sign. Even a
+  bright confidence map can accompany globally inverted relief.
+- **Status** lists the selected azimuth, mean linear luminance and axis
+  anisotropy per image. Low anisotropy means the inferred axis is weak.
+
+See [the model and limitations](docs/natural.md). This path estimates
+surface detail. It cannot place separate objects in scene depth order.
+
+### Calibrated shading
+
+Load [the example graph](comfy/workflow.json)
 and upload [the calibrated waves](comfy/relief-waves.png) in Load Image.
 The example uses a light from the right at 60° from the camera.
 For your own graph, search for **Relief • Shape from Shading**.

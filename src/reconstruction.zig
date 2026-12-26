@@ -1,10 +1,11 @@
-//! Calibrated, orthographic least-squares reconstruction.
+//! Orthographic reconstruction and relative bas-relief.
 const solver = @import("solver/integrate.zig");
 pub const MeasuredNormals = solver.MeasuredNormals;
 pub const Anchors = solver.Anchors;
 pub const Image = solver.Image;
 pub const patches = @import("solver/patches.zig");
 pub const dense = @import("solver/dense.zig");
+pub const natural = @import("solver/natural.zig");
 pub const hypotheses = @import("solver/hypotheses.zig");
 pub const waves = @import("solver/waves.zig");
 pub const design = @import("solver/design.zig");
@@ -22,6 +23,7 @@ test {
     _ = @import("solver/tests.zig");
     _ = patches;
     _ = dense;
+    _ = natural;
     _ = hypotheses;
     _ = sampling;
     _ = design;
