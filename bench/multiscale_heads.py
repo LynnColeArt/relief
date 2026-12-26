@@ -111,6 +111,11 @@ def measure(job):
         "fixed": refine(rgb, z, m, 3, (-0.5, 0))[0],
         "multi": new,
     }
+    score_fields(args, key, rgb, fields, result)
+    return result
+
+
+def score_fields(args, key, rgb, fields, result):
     truth, mask, face, extent = project(args.heads, key)
     interior = minimum_filter(mask, size=33)
     # Exclude jumps and steep grazing surfaces from the local face metric.
@@ -147,20 +152,7 @@ def measure(job):
             **{k: 1 - v for k, v in fields.items()},
         )
     if args.relight and key.endswith("v00"):
-        # New synthetic observations. Keep the native inference path unchanged.
-        indices = distance_transform_edt(
-            ~mask, return_distances=False, return_indices=True
-        )
-        q, p = np.gradient(gaussian_filter(truth[tuple(indices)], 1) * (len(mask) - 1))
-        for angle in (0, 90, 180, 270):
-            a = np.radians(angle)
-            diffuse = (1 - 0.7 * (p * np.cos(a) + q * np.sin(a))) / np.sqrt(
-                1.49 * (1 + p * p + q * q)
-            )
-            shade = 0.2 + 0.7 * np.maximum(0, diffuse)
-            color = shade[..., None] * np.array([0.8, 0.59, 0.46])
-            color[~mask] = 0.08
-            data = recover(Image.fromarray(np.rint(255 * color).astype(np.uint8)))
+        for angle, data in relit(truth, mask):
             re, fit = refine(*data, 3)
             result[f"angle{angle}"] = (
                 np.degrees(np.arctan2(fit[1], fit[0]))
@@ -174,7 +166,23 @@ def measure(job):
             result[f"detail{angle}"] = corr(
                 hp(-re.astype(float))[region], target[region]
             )
-    return result
+    return truth, mask, region
+
+
+def relit(truth, mask):
+    # New synthetic observations. Keep the native inference path unchanged.
+    indices = distance_transform_edt(~mask, return_distances=False, return_indices=True)
+    q, p = np.gradient(gaussian_filter(truth[tuple(indices)], 1) * (len(mask) - 1))
+    for angle in (0, 90, 180, 270):
+        a = np.radians(angle)
+        diffuse = (1 - 0.7 * (p * np.cos(a) + q * np.sin(a))) / np.sqrt(
+            1.49 * (1 + p * p + q * q)
+        )
+        shade = 0.2 + 0.7 * np.maximum(0, diffuse)
+        color = shade[..., None] * np.array([0.8, 0.59, 0.46])
+        color[~mask] = 0.08
+        data = recover(Image.fromarray(np.rint(255 * color).astype(np.uint8)))
+        yield angle, data
 
 
 if __name__ == "__main__":

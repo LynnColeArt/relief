@@ -69,10 +69,16 @@ def _load_solver():
         ct.c_uint8, ct.c_float, ct.c_float, output, output,
     ]
     multiscale.restype = ct.c_char_p
-    return multiscale, solve, natural, portrait, spectral, scene, facade, architecture, ownership
+    pose = lib.relief_pose
+    pose.argtypes = [
+        ct.c_size_t, ct.c_size_t, output, output, output, output,
+        ct.c_size_t, output, output, output,
+    ]
+    pose.restype = ct.c_char_p
+    return pose, multiscale, solve, natural, portrait, spectral, scene, facade, architecture, ownership
 
 
-_multiscale, _solve, _natural, _portrait, _spectral, _scene, _facade, _architecture, _ownership = _load_solver()
+_pose, _multiscale, _solve, _natural, _portrait, _spectral, _scene, _facade, _architecture, _ownership = _load_solver()
 
 
 def _linear_rgb(frame, encoding):
@@ -506,7 +512,62 @@ class ReliefMultiscale:
         return _gray(1-result), torch.from_numpy(preview).float()/255, " | ".join(notes)
 
 
+class ReliefPose:
+    CATEGORY = "image/Relief"
+    FUNCTION = "reconstruct"
+    RETURN_TYPES = ("IMAGE", "IMAGE", "IMAGE", "STRING")
+    RETURN_NAMES = ("depth", "spectral_preview", "registered_depth", "status")
+    DESCRIPTION = (
+        "Experimental head pose, diffuse lighting and depth from a private "
+        "pose.npy template bank installed beside the node. Matte isolated heads only."
+    )
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {
+            "image": ("IMAGE",),
+            "depth": ("IMAGE",),
+            "subject_mask": ("MASK",),
+            "encoding": (["sRGB", "linear"],),
+        }}
+
+    def reconstruct(self, image, depth, subject_mask, encoding):
+        distance, _ = _scene_distance(image, depth)
+        batch, h, w = distance.shape
+        if tuple(subject_mask.shape) != (batch, h, w):
+            raise ValueError("Match the subject mask to the depth batch and dimensions")
+        path = Path(__file__).with_name("pose.npy")
+        if not path.is_file():
+            raise FileNotFoundError("Build pose.npy with bench/pose_bank.py and place beside __init__.py")
+        bank = np.ascontiguousarray(np.load(path, allow_pickle=False), dtype=np.float32)
+        if bank.ndim != 2 or bank.shape[1] != 3 + 2*128**2 or len(bank) == 0:
+            raise ValueError("Expected a nonempty bank of 128×128 pose templates")
+        masks = subject_mask.detach().to(device="cpu", dtype=torch.float32).contiguous().numpy()
+        result, base = np.empty((2, batch, h, w), dtype=np.float32)
+        preview = np.empty((batch, h, w, 3), dtype=np.uint8)
+        stats = np.empty(9, dtype=np.float32)
+        notes = []
+        for i, frame in enumerate(image):
+            rgb = _resized_rgb(frame, encoding, h, w)
+            status = _pose(
+                w, h, rgb, distance[i], masks[i], bank, len(bank), base[i], result[i], stats,
+            ).decode()
+            if status == "unsupported":
+                notes.append("Insufficient evidence, retained input depth")
+            elif status == "ok":
+                yaw, pitch, roll, x, y, overlap, score = stats[:7]
+                notes.append(
+                    f"Yaw {yaw:g}°, pitch {pitch:g}°, roll {roll:g}°, "
+                    f"light ({x:.2f}, {y:.2f}, 1), overlap {overlap:.3f}, r={score:.3f}"
+                )
+            else:
+                raise RuntimeError(f"Relief frame {i}: {status}")
+            _spectral(w*h, result[i], preview[i])
+        return _gray(1-result), torch.from_numpy(preview).float()/255, _gray(1-base), " | ".join(notes)
+
+
 NODE_CLASS_MAPPINGS = {
+    "ReliefPose": ReliefPose,
     "ReliefMultiscale": ReliefMultiscale,
     "ReliefOwnership": ReliefOwnership,
     "ReliefArchitecture": ReliefArchitecture,
@@ -516,6 +577,7 @@ NODE_CLASS_MAPPINGS = {
     "ReliefPortrait": ReliefPortrait,
 }
 NODE_DISPLAY_NAME_MAPPINGS = {
+    "ReliefPose": "Relief • Head Pose",
     "ReliefMultiscale": "Relief • Multiscale",
     "ReliefOwnership": "Relief • Surface Ownership",
     "ReliefArchitecture": "Relief • Automatic Architecture",

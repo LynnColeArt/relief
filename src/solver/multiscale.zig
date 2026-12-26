@@ -25,12 +25,12 @@ fn unit(x: f32) f32 {
     return std.math.clamp(x, 0, 1);
 }
 
-const Sample = struct {
+pub const Sample = struct {
     normal: RGB,
     intensity: f32,
 };
 
-fn normal(z: []const f32, i: usize, dx: usize, dy: usize, factor: f32) RGB {
+pub fn normal(z: []const f32, i: usize, dx: usize, dy: usize, factor: f32) RGB {
     const p = (z[i + dx] - z[i - dx]) * factor;
     const q = (z[i + dy] - z[i - dy]) * factor;
     const r = 1 / @sqrt(1 + p * p + q * q);
@@ -42,7 +42,7 @@ fn diffuse(n: RGB, l: [2]f32) f32 {
     return @max(0, n[0] * l[0] + n[1] * l[1] + n[2]);
 }
 
-const Fit = struct {
+pub const Fit = struct {
     report: Report = .{},
     gain: f32 = 0,
     ambient: f32 = 0,
@@ -73,7 +73,7 @@ const Fit = struct {
     }
 };
 
-fn estimate(samples: []const Sample, supplied: ?[2]f32) Fit {
+pub fn estimate(samples: []const Sample, supplied: ?[2]f32) Fit {
     var best: Fit = .{};
     if (samples.len < 16) return best;
     if (supplied) |l| {
@@ -88,12 +88,12 @@ fn estimate(samples: []const Sample, supplied: ?[2]f32) Fit {
     return best;
 }
 
-const Flux = [2]f32;
+pub const Flux = [2]f32;
 
 // For n=normalize(p,q,1), d(n.L)/dp = nz (Lx - nx n.L).
 // A centered difference is skew-adjoint. Zero flux outside valid stencils
 // gives the negative gradient by applying the same difference once more.
-fn relax(w: usize, h: usize, z: []f32, mask: []const f32, image: []const f32, flux: []Flux, fit: Fit, d: usize, side: f32) void {
+pub fn relax(w: usize, h: usize, z: []f32, mask: []const f32, image: []const f32, flux: []Flux, fit: Fit, d: usize, side: f32) void {
     const l = fit.report.light;
     const dy = d * w;
     const factor = side / (2 * f(d));

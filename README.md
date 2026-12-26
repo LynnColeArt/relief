@@ -40,6 +40,7 @@ For a single subject against a smooth backdrop, try the experimental
 [Portrait Depth solver](docs/portrait-depth.md) and its [ComfyUI workflow](comfy/portrait.json).
 For matte subjects, [Multiscale refinement](docs/multiscale.md) adds lighting selection
 and local detail after surface ownership in a [dedicated workflow](comfy/multiscale.json).
+[Head Pose](docs/pose.md) adds optional pose-conditioned reconstruction with a private template bank.
 
 Use **Relief • Natural Image**. Load [the natural workflow](comfy/natural.json),
 select your own RGB image in Load Image and run. The three Save Image nodes

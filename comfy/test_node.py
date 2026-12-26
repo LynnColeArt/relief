@@ -2,7 +2,9 @@
 
 import importlib
 import sys
+import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 import numpy as np
@@ -32,10 +34,31 @@ class TestRelief(unittest.TestCase):
         cls.node = module.NODE_CLASS_MAPPINGS["ReliefFromShading"]()
         cls.architecture = module.NODE_CLASS_MAPPINGS["ReliefArchitecture"]()
         cls.ownership = module.NODE_CLASS_MAPPINGS["ReliefOwnership"]()
+        cls.module = module
         cls.multi = module.NODE_CLASS_MAPPINGS["ReliefMultiscale"]()
         cls.scene = module.NODE_CLASS_MAPPINGS["ReliefScene"]()
         cls.portrait = module.NODE_CLASS_MAPPINGS["ReliefPortrait"]()
         cls.natural = module.NODE_CLASS_MAPPINGS["ReliefNatural"]()
+
+    def test_pose_bank(self):
+        node = self.module.NODE_CLASS_MAPPINGS["ReliefPose"]()
+        image = torch.full((2, 48, 48, 3), 0.3)
+        mask = torch.ones(image.shape[:3])
+        with tempfile.TemporaryDirectory() as directory, patch.object(
+            self.module, "__file__", str(Path(directory) / "__init__.py")
+        ):
+            path = Path(directory) / "pose.npy"
+            with self.assertRaises(FileNotFoundError):
+                node.reconstruct(image, image, mask, "linear")
+            np.save(path, np.zeros((1, 42), np.float32))
+            with self.assertRaises(ValueError):
+                node.reconstruct(image, image, mask, "linear")
+            np.save(path, np.ones((1, 3+2*128**2), np.float32))
+            result, preview, base, status = node.reconstruct(image, image, mask, "linear")
+            torch.testing.assert_close(result, image)
+            torch.testing.assert_close(base, image)
+            self.assertEqual(preview.shape, image.shape)
+            self.assertEqual(status.count("retained"), 2)
 
     def test_multiscale(self):
         image = torch.full((2, 48, 64, 3), 0.4)

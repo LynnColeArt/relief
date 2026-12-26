@@ -150,3 +150,10 @@ export fn relief_multiscale(width: usize, height: usize, rgb: [*]const [3]f32, p
     stats.* = .{ report.light[0], report.light[1], report.correlation, if (report.refined) 1 else 0 };
     return "ok";
 }
+
+export fn relief_pose(w: usize, h: usize, rgb: [*]const [3]f32, prior: [*]const f32, mask: [*]const f32, templates: [*]const @import("relief").reconstruction.pose.Template, count: usize, base: [*]f32, out: [*]f32, stats: *[9]f32) [*:0]const u8 {
+    const n = std.math.mul(usize, w, h) catch return "Overflow";
+    const r = (@import("relief").reconstruction.pose.solve(std.heap.page_allocator, w, h, rgb[0..n], prior[0..n], mask[0..n], templates[0..count], base[0..n], out[0..n]) catch |err| return @errorName(err)) orelse return "unsupported";
+    stats.* = r.degrees ++ r.light ++ [4]f32{ r.overlap, r.correlation, @floatFromInt(r.initial_index), @floatFromInt(r.index) };
+    return "ok";
+}
