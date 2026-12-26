@@ -2,10 +2,18 @@ import unittest
 
 import numpy as np
 from encode import curvature, pack
+from photo_agreement import alignment_probe
 from screen import metrics, passes
 
 
 class ProjectionTests(unittest.TestCase):
+    def test_nose_is_excluded_from_alignment(self):
+        p = np.random.default_rng(42).normal(size=(468, 2))
+        target = p @ np.array([[0, 2], [-2, 0]]) + [7, 11]
+        self.assertAlmostEqual(alignment_probe(p, target), 0)
+        target[1] += [3, 4]
+        self.assertAlmostEqual(alignment_probe(p, target), 5)
+
     def test_no_alignment_and_missing_detection(self):
         src = np.zeros((4, 468, 2))
         dst = src.copy()

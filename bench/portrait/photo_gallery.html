@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relief | Portrait review</title>
+<style>
+[hidden]{display:none!important}body{background:#10171d;color:#e8eef2;font:16px system-ui;margin:4vw}h1{font:500 2rem Georgia;margin-bottom:.5em}
+small,aside{color:#abcdcf}button,input,select{color:inherit;background:#20303a;border:1px solid #486170;border-radius:5px;padding:9px;font:inherit}
+button{cursor:pointer}nav,section{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+main{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1em;margin:1.6em 0}
+figure{margin:0}.layer{position:relative}svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}body.hide svg{display:none}figcaption{margin:.6em 0}img{width:100%;aspect-ratio:1;display:block;background:#1c252b;border-radius:4px}
+#status{color:#95e0ce}aside{line-height:1.6;max-width:72ch}input{width:6ch}
+@media(max-width:950px){main{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<small>RELIEF &nbsp; / &nbsp; PHOTOGRAPHIC EVALUATION</small>
+<h1>Head pose review</h1>
+<nav>
+<select id="filter" aria-label="Cases">
+<option>All crops</option><option>Accepted</option><option>Fallback</option>
+<option>Features within 10%</option><option>Features beyond 20%</option>
+<option>Profile fit, frontal eye line</option><option>Negative depth agreement</option>
+</select>
+<button id="prev">← Back</button><button id="next">Next →</button><span id="count"></span>
+<label>Crop <input id="key" type="number" min="1"></label><button id="go">Go</button>
+<label><input type="checkbox" checked id="marks">Landmarks</label></nav>
+<p id="status"></p>
+<main>
+<figure><div class="layer"><img id="source" alt="Source on Portabella"><svg id="original" viewBox="0 0 512 512"></svg></div><figcaption>Source</figcaption></figure>
+<figure><img id="multi" alt="Previous solver"><figcaption>Multiscale</figcaption></figure>
+<figure><img id="base" alt="No registered template"><figcaption>Registered template</figcaption></figure>
+<figure><div class="layer"><img id="pose" alt="Pose output"><svg id="overlay" viewBox="0 0 512 512"></svg></div><figcaption id="label"></figcaption></figure>
+</main>
+<p id="metrics"></p>
+<aside><span style="color:#57ffde">● Detected</span> &nbsp; <span style="color:#ffc64c">● Template</span> (unavailable for ±90°). White is near. The source requires the Portabella volume. Fallback retains the input surface from Surface Ownership. Feature error measures median displacement of seven eye, nose and mouth landmarks relative to face box height. Depth agreement compares 468 samples with MediaPipe relative depth. These are diagnostic proxies. Missing values appear as dashes.</aside>
+<script>
+const rows=__DATA__;
+const el=id=>document.getElementById(id);
+let pos=0,list=rows;
+const fmt=(x,k=2)=>x&&Number.isFinite(+x)?(+x).toFixed(k):'—';
+function dots(points,color){
+ return (points||[]).map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="4" stroke="#12212a" stroke-width="1.5" fill="'+color+'"/>').join('');
+}
+el('marks').onchange=()=>document.body.classList.toggle('hide',!el('marks').checked);
+function show(i){
+ for(const element of document.querySelectorAll('main,#metrics'))element.hidden=!list.length;
+ if(!list.length){
+  el('count').textContent='0 / 0';
+  el('status').textContent='No matching cases';
+  return;
+ }
+ pos=(i+list.length)%list.length;
+ const r=list[pos],used=+r.used;
+ el('count').textContent=(pos+1)+' / '+list.length;
+ el('key').value=r.id;
+ el('source').src=r.src;
+ el('original').innerHTML=dots(r.observed,'#57ffde');
+ el('overlay').innerHTML=dots(r.registered,'#ffc64c')+dots(r.observed,'#57ffde');
+ for(const name of ['multi','pose','base']){
+  if(name==='base'&&!used)el(name).removeAttribute('src');
+  else el(name).src=name+'/'+r.id+'.png';
+ }
+ el('status').textContent='#'+r.id+'   ·   '+(used?'Accepted   ·   yaw '+r.yaw+'°   ·   silhouette '+fmt(r.overlap)+'   ·   lighting fit '+fmt(r.fit):'Fallback');
+ el('label').textContent=used?'Joint refinement':'Retained input';
+ el('metrics').textContent='Feature error '+(r.feature_error?Math.round(100*r.feature_error)+'%':'—')+'   ·   Eye-line yaw '+fmt(r.eye_yaw,0)+'°   ·   Depth agreement   '+fmt(r.multi_r)+' → '+fmt(r.pose_r);
+}
+el('filter').onchange=()=>{
+ list=rows.filter(r=>[true,+r.used,!+r.used,r.feature_error&&+r.feature_error<=.1,+r.feature_error>.2,
+ Math.abs(+r.yaw)===90&&r.eye_yaw&&Math.abs(+r.eye_yaw)<=30,+r.used&&+r.pose_r<0][el('filter').selectedIndex]);
+ show(0);
+};
+el('prev').onclick=()=>show(pos-1);
+el('next').onclick=()=>show(pos+1);
+el('go').onclick=()=>{
+ const i=rows.findIndex(r=>r.id===el('key').value);
+ if(i>=0){el('filter').selectedIndex=0;list=rows;show(i)}
+};
+document.onkeydown=e=>{
+ if(['INPUT','SELECT'].includes(e.target.tagName))return;
+ if(e.key==='ArrowLeft')show(pos-1);
+ if(e.key==='ArrowRight')show(pos+1);
+};
+show(0);
+</script></html>
