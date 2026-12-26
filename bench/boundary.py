@@ -35,7 +35,17 @@ def selection_cost(candidate, prior):
     )
 
 
-def compare(rgb, prior, staged):
+def compare(rgb, prior, args):
+    if args.reassign:
+        from reassignment import validate
+
+        maps = {
+            name: joint(rgb, prior, 0.25, passes=count)
+            for name, count in (("base_", 0), ("one_", 1), ("four_", 4))
+        }
+        validate(maps)
+        return maps
+    staged = args.stages
     configs = (
         variants
         if not staged
@@ -62,11 +72,11 @@ def compare(rgb, prior, staged):
     return maps
 
 
-def partitions(im, staged, prior=None):
+def partitions(im, args, prior=None):
     rgb = linear[np.asarray(im)]
     if prior is None:
         prior = solve(bridge(), rgb, 0.65)[0]
-    return compare(rgb, prior, staged)
+    return compare(rgb, prior, args)
 
 
 def metrics(ids, mask):
@@ -88,11 +98,16 @@ def head(job):
     with Image.open(
         args.root / "data/flame-comfy-dns-1000-v2" / (key + "-source.png")
     ) as im:
-        maps = partitions(im.convert("RGB"), args.stages, portrait(bridge(), im)[0])
+        image = im.convert("RGB")
+        maps = partitions(image, args, portrait(bridge(), im)[0])
     with Image.open(args.audit / "geometry" / row["conditioning_image"]) as control:
         truth = np.asarray(control)[:, :, 0] / 255
     mask = truth > 0
     result = {"key": key}
+    if args.reassign:
+        from reassignment import geometry
+
+        result.update(geometry(args.root, key, linear[np.asarray(image)], maps))
     for prefix, (ids, _, z, stats, *_) in maps.items():
         scores = metrics(ids, mask)
         scores.update(owners=stats[1], corr=corr(-z[mask], truth[mask]))
@@ -115,15 +130,15 @@ def reference(job):
     with read(args.root / row["name"]) as source:
         source.thumbnail((512, 512))
         im = ImageOps.exif_transpose(source).convert("RGB")
-    maps = partitions(im, args.stages)
+    maps = partitions(im, args)
     small = partitions(
         im.resize(tuple(round(s * 0.75) for s in im.size), Image.Resampling.LANCZOS),
-        args.stages,
+        args,
     )
     rgb, truth = occlusion(linear[np.asarray(im)], index)
     prior = solve(bridge(), rgb, 0.65)[0]
     result = {"id": index}
-    insertions = compare(rgb, prior, args.stages)
+    insertions = compare(rgb, prior, args)
     for prefix, (inserted, *_) in insertions.items():
         ids = maps[prefix][0]
         scores = metrics(inserted, truth)
@@ -146,7 +161,13 @@ if __name__ == "__main__":
     p.add_argument("mode", choices=("heads", "refs"))
     for key in ("root", "audit", "csv"):
         p.add_argument(key, type=Path)
-    p.add_argument(
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--reassign",
+        action="store_true",
+        help="Compare 0, 1 and 4 local sweeps on a fixed tree",
+    )
+    mode.add_argument(
         "--stages",
         action="store_true",
         help="Run four transport placements and two competing-tree selectors",

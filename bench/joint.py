@@ -36,11 +36,22 @@ def bridge():
     args = lib.relief_boundary_ownership.argtypes
     lib.relief_staged_ownership.argtypes = [*args[:13], ct.c_uint8, *args[13:]]
     lib.relief_staged_ownership.restype = ct.c_char_p
+    args = lib.relief_staged_ownership.argtypes
+    lib.relief_refined_ownership.argtypes = [*args[:14], ct.c_uint8, *args[14:]]
+    lib.relief_refined_ownership.restype = ct.c_char_p
     return lib
 
 
 def joint(
-    rgb, z, strength, angle=None, slant=1.0, transport=0.0, boundary=0.30, stage="both"
+    rgb,
+    z,
+    strength,
+    angle=None,
+    slant=1.0,
+    transport=0.0,
+    boundary=0.30,
+    stage="both",
+    passes=0,
 ):
     rgb = np.ascontiguousarray(rgb, np.float32)
     z = np.ascontiguousarray(z, np.float32)
@@ -51,7 +62,7 @@ def joint(
     fit = np.empty_like(z)
     stats = np.empty(6, np.uintp)
     light = np.zeros(2, np.float32)
-    status = bridge().relief_staged_ownership(
+    status = bridge().relief_refined_ownership(
         w,
         h,
         rgb,
@@ -66,6 +77,7 @@ def joint(
         slant,
         transport,
         ("both", "construction", "pruning", "compete").index(stage),
+        passes,
         ids,
         kinds,
         fit,

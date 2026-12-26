@@ -102,3 +102,86 @@ python3 bench/boundary_stats.py "$OUT"
 CSV prefixes in table order are base, order, prune, both, pick and defer.
 The fewer column is head-only because original reference owner counts
 cannot be used to select a partition of a different, composited image.
+
+## B3 · Geometry-driven boundary reassignment
+
+Can a fixed set of fitted surfaces explain the image better by changing
+which pixels they own? Start from the joint baseline with shading 0.25
+and transport off. Compare zero, one and four sweeps. All prior baseline
+measurements reproduced exactly. All 312 render inputs and 852 reference
+variants retained identical owner and model counts with no empty labels.
+
+### Local optimization
+
+For pixel i, owner k, clamped fitted distance F and input prior D, minimize
+
+    ((F_k(i) − D_i) / sigma)² − sum over cardinal neighbors j owned by k of
+        boundary / (1 + ||sqrt(RGB_i) − sqrt(RGB_j)||² / 0.03
+                        + ((D_i − D_j) / sigma)²)
+
+Only adjacent owners can gain a pixel. The source must have a remaining
+cardinal neighbor and exactly one connected arc of its own pixels around
+the eight-site ring. This provides a four-connected detour and preserves
+singleton owners. Moves must lower the cost by more than 1e−10. With
+fixed models each move decreases the sum of unary errors plus the affinity
+cost of cut edges. Reverse scan direction on alternate passes and stop
+after a pass without changes. Work is linear in pixels per pass with
+constant extra storage. With competing trees, each cut is refined before
+selection. Matched counts apply within a given tree.
+
+The initial implementation increased mean head/background leakage from
+0.0024% to 0.2416% and lowered global depth correlation to .72163. We
+then froze the owner covering strictly more than half of the frame perimeter,
+if any. It can neither gain nor lose pixels. This returned leakage to
+0.0024% on average. A large foreground subject can also own the perimeter.
+The guard was developed on these images, so these comparisons are exploratory.
+
+### Geometry measurements
+
+Reproject the original mesh at floating-point precision using the existing
+multiscale renderer check. Require exact agreement after quantizing to the
+stored depth image. Evaluate horizontal and vertical foreground neighbors.
+A smooth pair differs in depth by at most one projected pixel pitch.
+Contrast edges have RMS square-root RGB difference above .04. A jump of
+at least 10 mm is an internal occlusion proxy, potentially including
+steep surfaces. No mask, pose or mesh is supplied to reassignment.
+
+| Mean over 312 renders | Original | One sweep | Four sweeps |
+|---|---:|---:|---:|
+| Smooth pairs split | 1.554% | 1.339% | 1.139% |
+| Smooth high-contrast pairs split | 11.641% | 11.613% | 10.485% |
+| Large internal jumps separated | 0.803% | 2.032% | 3.894% |
+| Whole-head depth correlation | .72713 | .73518 | .73444 |
+| Facial Laplacian correlation | .0901 | .1203 | .1254 |
+| Fine facial residual correlation | .0061 | .0151 | .0159 |
+| Fine residual RMSE, renderer-equivalent mm | 1.872 | 1.536 | 1.344 |
+| Best single region IoU | 50.33% | 50.82% | 50.23% |
+
+The facial region follows the multiscale study, excluding the rim and
+steep slopes. Compare the Laplacian of Gaussian at sigma 4 px as a
+curvature proxy and the residual from Gaussian smoothing at sigma 2 px
+as fine detail. RMSE uses the renderer scale on both normalized fields.
+Relief does not estimate absolute physical scale. These measures include
+mesh tessellation artifacts.
+
+Four sweeps reduced smooth splits in 311 views and improved global depth
+correlation in 259. Paired 95% intervals over 92 identities were −0.435
+to −0.395 percentage points for smooth splits, +.00615 to +.00845 for
+global correlation and −0.595 to −0.463 renderer-equivalent mm for residual
+RMSE. The low fine correlation and missed jumps limit the claim to cleaner
+boundaries and modest depth gains. A useful control for future work is to
+compare residual RMSE against a depth field with zero local detail.
+
+Original reference triplets improved from 24 to 25 of 60 after four sweeps.
+Mean resize ARI went from .40409 to .40501. Inserted-object IoU stayed at
+31.30%. There is little evidence of a general photographic advantage.
+
+### Reproduce
+
+Use the B1 commands with `--reassign` in place of `--stages` for both
+datasets and a fresh folder. The head run also requires the original
+mesh, identity coefficients and renderer modules used by multiscale_heads.
+The same stats command generates paired contrasts. In ComfyUI use
+ReliefOwnership with `reassign_passes` from 0 (default) to 16. Try one
+sweep for whole-head depth or four for local smoothing. The previous C
+entry points retain zero sweeps.

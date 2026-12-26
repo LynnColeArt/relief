@@ -102,6 +102,19 @@ class TestRelief(unittest.TestCase):
         self.assertRaisesRegex(RuntimeError, "InvalidParameter",
                                self.ownership.reconstruct, *args, transport=1.1)
 
+    def test_local_reassignment(self):
+        image = torch.zeros(1, 64, 80, 3)
+        image[:, :, 40:] = 1
+        depth = image.clone()
+        depth[:, :, 39] = 1
+        args = image, depth, "linear", 400, 0.1, 0.3
+        base = self.ownership.reconstruct(*args)
+        refined = self.ownership.reconstruct(*args, reassign_passes=4)
+        self.assertFalse(torch.equal(base[1], refined[1]))
+        self.assertTrue(torch.equal(refined[1][:,:,39], refined[1][:,:,40]))
+        self.assertRaisesRegex(RuntimeError, "InvalidParameter",
+                               self.ownership.reconstruct, *args, reassign_passes=17)
+
     def test_joint_ownership(self):
         y, x = np.mgrid[-1:1:128j, -1:1:128j]
         # Render a convex quadratic directly with the full diffuse law.

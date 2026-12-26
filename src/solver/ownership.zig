@@ -24,6 +24,8 @@ pub const Options = struct {
     transport: f64 = 0,
     /// Compete compares pruning-only with full transport on identical leaves.
     transport_stage: TransportStage = .both,
+    /// Alternating boundary sweeps after pruning. Zero preserves the tree cut.
+    reassign_passes: u8 = 0,
 };
 
 fn f(n: anytype) f64 {
@@ -211,6 +213,7 @@ fn coalesce(edges: []Edge, nodes: []const Node, stage: TransportStage) []Edge {
 pub fn solve(alloc: Allocator, w: usize, h: usize, rgb: []const RGB, depth: []const f32, opt: Options, ids: []u32, kinds: []u8, fit: []f32) !Report {
     const n = try std.math.mul(usize, w, h);
     if (w < 2 or h < 2 or n > 4096 * 4096 or rgb.len != n or depth.len != n or ids.len != n or kinds.len != n or fit.len != n) return error.InvalidShape;
+    if (opt.reassign_passes > 16) return error.InvalidParameter;
     if (!(opt.sigma >= 0.001 and opt.sigma <= 1 and opt.boundary >= 0 and opt.boundary <= 100 and opt.transport >= 0 and opt.transport <= 1)) return error.InvalidParameter;
     if (opt.scene_vertical) |v| if (!(v >= 0 and v <= 1)) return error.InvalidParameter;
     inline for (.{ ids, kinds, fit }) |out| {
@@ -371,13 +374,127 @@ fn solveTree(alloc: Allocator, w: usize, h: usize, rgb: []const RGB, depth: []co
             report.models[@intFromEnum(node.kind)] += 1;
         }
     }
+    const refine = opt.reassign_passes > 0 and report.owners > 1;
+    if (refine) {
+        for (ids) |*id| id.* = nodes[id.*].owner;
+        reassign(nodes, ids, rgb, depth, w, opt);
+    }
     for (ids, kinds, fit, 0..) |*id, *kind, *z, j| {
-        const node = &nodes[nodes[id.*].owner];
+        const node = &nodes[if (refine) id.* else nodes[id.*].owner];
         id.* = node.label;
         kind.* = @intFromEnum(node.kind);
-        z.* = @floatCast(std.math.clamp(dot(node.params, basis(j, w, h)), 0, 1));
+        z.* = @floatCast(prediction(node, basis(j, w, h)));
     }
     return report;
+}
+
+// The source must have a cardinal neighbour and a single connected arc
+// in the 8-site ring. The arc itself is a four-connected detour around
+// the removed pixel. Treat missing sites at image borders as exterior.
+fn removable(ids: []const u32, w: usize, i: usize) bool {
+    const x = i % w;
+    const up = i >= w;
+    const down = i + w < ids.len;
+    const left = x != 0;
+    const right = x + 1 < w;
+    const a = ids[i];
+    const ring = [_]bool{
+        up and ids[i - w] == a,    up and right and ids[i - w + 1] == a,
+        right and ids[i + 1] == a, right and down and ids[i + w + 1] == a,
+        down and ids[i + w] == a,  down and left and ids[i + w - 1] == a,
+        left and ids[i - 1] == a,  left and up and ids[i - w - 1] == a,
+    };
+    if (!(ring[0] or ring[2] or ring[4] or ring[6])) return false;
+    var starts: usize = 0;
+    for (ring, 0..) |inside, j| starts += @intFromBool(inside and !ring[(j + 7) % 8]);
+    return starts == 1;
+}
+
+fn prediction(node: *const Node, v: Vec) f64 {
+    return std.math.clamp(dot(node.params, v), 0, 1);
+}
+
+// A dominant frame owner is a plausible backdrop. Find a strict majority
+// with a cancellation vote, then verify it before freezing its boundary.
+fn frameOwner(ids: []const u32, w: usize) u32 {
+    var candidate: u32 = none;
+    var votes: usize = 0;
+    const h = ids.len / w;
+    const perimeter = 2 * (w + h - 2);
+    for (0..2) |round| {
+        votes = 0;
+        for (0..perimeter) |j| {
+            // Top and bottom rows, then the two ends of each interior row.
+            const i = if (j < w)
+                j
+            else if (j < 2 * w)
+                ids.len - 2 * w + j
+            else
+                (1 + (j - 2 * w) / 2) * w + (j % 2) * (w - 1);
+            if (round == 0 and votes == 0) candidate = ids[i];
+            if (ids[i] == candidate) votes += 1 else if (round == 0) {
+                votes -= 1;
+            }
+        }
+    }
+    return if (votes > perimeter / 2) candidate else none;
+}
+
+// Coordinate descent on a fixed set of surfaces. Each candidate earns
+// the affinity of its incident same-owner edges, counted once per move.
+fn reassign(nodes: []const Node, ids: []u32, rgb: []const RGB, depth: []const f32, w: usize, opt: Options) void {
+    const n = ids.len;
+    const backdrop = frameOwner(ids, w);
+    const inv = 1 / (opt.sigma * opt.sigma);
+    for (0..opt.reassign_passes) |pass| {
+        var changed = false;
+        for (0..n) |index| {
+            const i = if (pass % 2 == 0) index else n - 1 - index;
+            const a = ids[i];
+            if (a == backdrop) continue;
+            const adjacent = [_]usize{
+                if (i >= w) i - w else i,
+                if (i + w < n) i + w else i,
+                if (i % w > 0) i - 1 else i,
+                if (i % w + 1 < w) i + 1 else i,
+            };
+            if (ids[adjacent[0]] == a and ids[adjacent[1]] == a and ids[adjacent[2]] == a and ids[adjacent[3]] == a) continue;
+            if (!removable(ids, w, i)) continue;
+            const v = basis(i, w, n / w);
+            var labels = [_]u32{ a, none, none, none, none };
+            var costs = [_]f64{0} ** 5;
+            var count: usize = 1;
+            for (adjacent) |j| {
+                if (j == i) continue;
+                const b = ids[j];
+                if (b == backdrop) continue;
+                var k: usize = 0;
+                while (k < count and labels[k] != b) k += 1;
+                if (k == count) {
+                    labels[k] = b;
+                    count += 1;
+                }
+                var contrast: f64 = 0;
+                for (rgb[i], rgb[j]) |c, d| {
+                    const delta = @sqrt(c) - @sqrt(d);
+                    contrast += delta * delta;
+                }
+                const dz = depth[i] - depth[j];
+                costs[k] -= opt.boundary / (1 + contrast / 0.03 + dz * dz * inv);
+            }
+            var best: usize = 0;
+            for (labels[0..count], 0..) |label, k| {
+                const error_z = prediction(&nodes[label], v) - depth[i];
+                costs[k] += error_z * error_z * inv;
+                if (costs[k] < costs[best] - 1e-10) best = k;
+            }
+            if (best != 0) {
+                ids[i] = labels[best];
+                changed = true;
+            }
+        }
+        if (!changed) break;
+    }
 }
 
 test "constant, sloped and curved maps select their lowest adequate model" {
@@ -472,5 +589,44 @@ test "transport placement independently controls order and pruning" {
         try std.testing.expectEqual(pruning_only, merged[0].b == 1);
         const edge = merged[if (pruning_only) 0 else 1];
         try std.testing.expectEqual(@as(f64, if (stage == .construction) 0.25 else 0.375), edge.pruningScore(&nodes, stage));
+    }
+}
+
+test "local moves preserve bridges and singletons, including at the border" {
+    const t = std.testing;
+    const bridge = [_]u32{ 1, 1, 1, 0, 0, 0, 1, 1, 1 };
+    try t.expect(!removable(&bridge, 3, 4));
+    try t.expect(!removable(&bridge, 3, 1));
+    try t.expect(removable(&bridge, 3, 3));
+    const singleton = [_]u32{ 0, 1, 1, 1 };
+    try t.expect(!removable(&singleton, 2, 0));
+    try t.expect(!removable(&singleton, 2, 3));
+    try t.expect(removable(&singleton, 2, 1));
+}
+
+test "boundary reassignment follows depth across a misplaced color boundary" {
+    var nodes = [_]Node{ .{}, .{} };
+    nodes[1].params[0] = 1;
+    const rgb = [_]RGB{@splat(0.5)} ** 12;
+    const depth = [_]f32{ 0, 1, 1, 1 } ** 3;
+    var ids = [_]u32{ 0, 0, 1, 1 } ** 3;
+    reassign(&nodes, &ids, &rgb, &depth, 4, .{ .reassign_passes = 4 });
+    try std.testing.expectEqualSlices(u32, &([_]u32{ 0, 1, 1, 1 } ** 3), &ids);
+}
+
+test "perimeter guard ignores interior votes and protects both sides" {
+    const t = std.testing;
+    const tie = [_]u32{ 0, 0, 1, 1 } ** 3;
+    try t.expectEqual(none, frameOwner(&tie, 4));
+    var nodes = [_]Node{ .{}, .{} };
+    nodes[1].params[0] = 1;
+    const rgb = [_]RGB{@splat(0.5)} ** 12;
+    const initial = [_]u32{ 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0 };
+    try t.expectEqual(0, frameOwner(&initial, 4));
+    for ([_]f32{ 0, 1 }) |z| {
+        var ids = initial;
+        const depth = [_]f32{z} ** 12;
+        reassign(&nodes, &ids, &rgb, &depth, 4, .{ .reassign_passes = 4 });
+        try t.expectEqualSlices(u32, &initial, &ids);
     }
 }

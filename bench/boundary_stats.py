@@ -18,6 +18,9 @@ def summarize(path):
     )
     # On heads only, counts and outcomes refer to the same image. Reference
     # rows mix original counts with inserted-object outcomes.
+    reassign = "four_iou" in rows[0]
+    if reassign:
+        models = ("base", "one", "four")
     count_control = staged and "key" in rows[0]
     for key in rows[0]:
         if not key.startswith("base_"):
@@ -57,7 +60,13 @@ def summarize(path):
         }
         for i, model in enumerate(models):
             result["transport" if model == "new" else model] = values[:, i].mean()
-        if staged:
+        if reassign:
+            contrasts = [
+                (1, 0, "one_vs_base"),
+                (2, 0, "four_vs_base"),
+                (2, 1, "four_vs_one"),
+            ]
+        elif staged:
             result["fewer"] = values[:, -1].mean() if count_control else ""
             contrasts = [(i, 0, models[i] + "_vs_base") for i in range(1, len(models))]
             contrasts.extend([(5, 2, "defer_vs_prune"), (5, 3, "defer_vs_both")])
