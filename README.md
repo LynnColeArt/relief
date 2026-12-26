@@ -416,6 +416,8 @@ The shared [preview](examples/preview.zig) writes `transfer-*.ppm` files.
 
 ## Reconstruction research
 
+[Project Looking Glass](docs/looking-glass.md) compares classical operators with individual attention heads in Depth Anything V2 Small.
+
 **How much detail survives in one image?** A shallow ridge can leave measurable
 contrast even when its height is a fraction of a pixel pitch. Rotate the light
 and the same ridge can become indistinguishable from a groove. Allow arbitrary
