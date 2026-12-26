@@ -90,6 +90,15 @@ corresponding spacing change required ten adaptive depths to pass all
 20. The Zig library evaluates quadratic phase, slopes and Jacobians.
 The NumPy driver discovers components and runs the acquisition study.
 
+### Localized geometry
+
+The [localized atlas](docs/localized.md) tests whether a small ridge survives
+inside a wider ripple. At image σ = 0.01 and a two-pixel Gaussian width,
+19/20 development images passed the whole-tile test without depth. Only
+one passed both the tile and feature tests. Eight adaptive readings brought
+both scores to ≥99% on all 20. The report compares sampling rules and
+checks fixed budgets on new surfaces.
+
 ### Linear baselines
 
 `@import("relief").reconstruction` exposes weighted normal integration

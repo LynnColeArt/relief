@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relief · Localized waves</title>
+<style>
+*{box-sizing:border-box}
+body{max-width:1190px;margin:auto;padding:32px 4vw 60px;color:#153442;background:#faf9f4;font:16px/1.48 system-ui}
+header{font:bold 13px monospace;letter-spacing:2px;color:#126c62;display:flex;justify-content:space-between;border-top:4px solid #183843;padding-top:14px}
+h1,h2{font:normal clamp(35px,4.6vw,58px)/1.12 Georgia;margin:24px 0 10px;letter-spacing:-.9px}
+h2{font-size:30px;margin-top:0}
+p{margin:6px 0 18px;max-width:900px}
+.controls,.maps,.scores{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.maps{grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}
+.controls{grid-template-columns:repeat(4,1fr);background:#eef1eb;padding:16px;border-radius:8px}
+label{font-size:14px;font-weight:650}
+select,input{display:block;width:100%;margin:6px 0 0;accent-color:#00766b}
+select{font:inherit;font-weight:normal;border:1px solid #c6d2cc;color:inherit;background:#fff;padding:6px;border-radius:5px}
+input{height:32px;cursor:pointer}
+canvas{width:100%;display:block;border-radius:5px;aspect-ratio:1}
+figure{margin:0}figcaption{font-size:14px;font-weight:600;margin-bottom:5px}
+aside{color:#536367;font-size:14px}
+section{margin-top:24px;border-top:1px solid #cfd5cf;padding-top:20px}
+.scores{margin:16px 0 8px;gap:10px}
+.scores div{border-left:3px solid #a5cabe;padding-left:10px;font-size:13px;color:#465e66}
+strong{display:block;font-size:24px;color:#06695f;font-weight:650}
+b,output{color:#a34420}
+.grid{overflow:auto;padding:4px}
+.row{display:grid;grid-template-columns:68px repeat(21,1fr);min-width:790px;gap:3px;align-items:center;font:13px monospace;margin-bottom:3px}
+.row span{text-align:center}
+button{cursor:pointer;background:#faf9f4;border:0;font:bold 13px monospace;color:#183843;padding:10px 0;border-radius:3px}
+button:hover,button.active{outline:2px solid #c55b2e;outline-offset:1px}
+@media(max-width:740px){body{padding:20px 4vw}.controls{grid-template-columns:1fr;gap:6px}.maps{grid-template-columns:repeat(2,1fr)}header{letter-spacing:1px;font-size:11px}.scores{grid-template-columns:1fr}strong{display:inline;font-size:18px;margin-right:8px}}
+</style>
+<header><span>RELIEF / RECOVERABILITY ATLAS</span><span>90° · 32 × 32</span></header>
+<h1>Can we recover a tiny ridge?</h1>
+<p>One wave packet shrinks against a wider ripple. Compare the whole tile with the detail inside the circle. A pass requires both scores to reach 99%.</p>
+<div class="controls">
+<label>Width in pixels<select id="level"><option>12</option><option>8</option><option>5</option><option>3</option><option selected>2</option><option>1.5</option></select></label>
+<label>Image noise σ<select id="noise"><option>0.005</option><option selected>0.010</option><option>0.020</option></select></label>
+<label>Sampler and cohort<select id="method"><option value="adaptive">Peak variance</option><option value="holdout">Peak variance · fresh</option><option value="local">Regional error reduction</option></select></label>
+<label>Depth readings &nbsp;<output id="count"></output><input id="budget" type="range" min="0" max="20" value="0"></label>
+</div>
+<div class="maps">
+<figure><figcaption>Noisy image</figcaption><canvas id="exposure"></canvas></figure>
+<figure><figcaption>True height</figcaption><canvas id="truth"></canvas></figure>
+<figure><figcaption>Recovered height</figcaption><canvas id="estimate"></canvas></figure>
+<figure><figcaption>Absolute error</figcaption><canvas id="error"></canvas></figure>
+</div>
+<aside><span id="trial"></span> The circle marks two Gaussian widths. Height maps share a scale and omit the constant offset. White dots are measured sites. Error runs from dark blue at zero to orange at 0.10 height units or more.</aside>
+<div class="scores">
+<div><strong id="score"></strong>Whole tile · example</div>
+<div><strong id="local"></strong>Inside the circle · example</div>
+<div><strong id="cost"></strong>First budget with 20 joint passes</div>
+</div>
+<section><h2>How many readings are enough?</h2>
+<p>Each cell counts successes across 20 paired trials at the selected noise level. Select a cell to inspect that budget. The horizontal axis shows depth readings.</p>
+<div class="grid" id="matrix"></div>
+<aside id="policy"></aside></section>
+<section><h2>What counts as recovery?</h2>
+<p>We subtract one constant height offset across the tile. The first score compares squared error to total height variation. The second compares error inside the circle to the energy of the shrinking packet there. It gives small details a voice even when the background dominates the tile.</p>
+<aside>Calibrated synthetic shading, depth noise σ = 0.005. Width is the standard deviation of the Gaussian envelope in pixels. Choose the fresh cohort to inspect a difficult held-out example. A fixed budget can succeed before the automatic stopping rule trusts the estimate.</aside></section>
+<script>
+const rows=__RESULTS__,examples=__EXAMPLES__,get=id=>document.getElementById(id);
+const palette=[[15,42,67],[21,115,132],[161,219,202],[253,233,175],[235,127,74]];
+function draw(id,field,sites=[]){
+ const canvas=get(id),ctx=canvas.getContext("2d"),source=document.createElement("canvas");
+ source.width=source.height=32;canvas.width=canvas.height=512;
+ const c=source.getContext("2d"),p=c.createImageData(32,32);
+ const colors=id==="exposure"?[[15,22,30],[255,253,235]]:id==="error"?[[15,42,67],[43,139,149],[253,179,103],[240,96,42]]:palette;
+ field.forEach((z,i)=>{
+ const t=id==="exposure"?(z-.25)/.30:id==="error"?z/.10:.5+z/1.25;
+ const x=Math.max(0,Math.min(1,t))*(colors.length-1),lo=Math.min(colors.length-2,Math.floor(x));
+ for(let k=0;k<3;k++)p.data[4*i+k]=colors[lo][k]+(x-lo)*(colors[lo+1][k]-colors[lo][k]);
+ p.data[4*i+3]=255;
+ });
+ c.putImageData(p,0,0);ctx.imageSmoothingEnabled=id!=="exposure";ctx.drawImage(source,0,0,512,512);
+ for(const s of sites){ctx.fillStyle="white";ctx.strokeStyle="#162f38";ctx.lineWidth=2;ctx.beginPath();ctx.arc((s%32)*16+8,Math.floor(s/32)*16+8,5,0,7);ctx.fill();ctx.stroke()}
+}
+function update(){
+ const d=+get("level").value,sd=+get("noise").value,n=+get("budget").value;
+ get("trial").textContent=get("method").value==="holdout"?"Fresh trial 1009.":"Development trial 0.";
+ const ex=examples.find(e=>e.method===get('method').value&&e.radius===d&&e.noise===sd);
+ const series=rows.filter(r=>r.method===get("method").value&&r.noise===sd);
+ const row=series.find(r=>r.radius===d);
+ draw("exposure",ex.image);draw("truth",ex.truth);draw("estimate",ex.fits[n],ex.sites.slice(0,n));
+ draw("error",ex.truth.map((z,i)=>Math.abs(z-ex.fits[n][i])));
+ get("count").value=n+" / 20";get("score").textContent=(100*ex.r2[n]).toFixed(2)+"%";
+ get("local").textContent=(100*ex.local[n]).toFixed(2)+"%";
+ for(const id of ["truth","error"]){
+ const ctx=get(id).getContext("2d");
+ ctx.lineWidth=2;ctx.strokeStyle="white";ctx.setLineDash([7,5]);ctx.beginPath();
+ ctx.arc((16+ex.center[0])*16,(16+ex.center[1])*16,32*d,0,2*Math.PI);ctx.stroke();
+ }
+ get("cost").textContent=row.first_all===null?"None ≤ 20":row.first_all+" readings";
+ get("policy").textContent="Automatic stopping at width "+d+" px used "+row.mean_cost.toFixed(2)+" readings on average. "+row.stops+" trials stopped and "+row.passes+" of those passed. Unresolved trials count as 20 readings.";
+ const matrix=get("matrix");matrix.innerHTML='<div class="row">Width'+Array.from({length:21},(_,i)=>'<span>'+i+'</span>').join("")+"</div>";
+ for(const r of series){
+ const line=document.createElement("div");line.className="row";line.textContent=r.radius+" px";
+ for(let j=0;j<=20;j++){
+ const b=document.createElement("button"),hits=r["n"+j];
+ b.textContent=hits;b.title=r.radius+" px"+", "+j+" readings, "+hits+" passes";b.setAttribute("aria-label",b.title);
+ b.style.background=hits===20?"#0b594f":"hsl(170 42% "+(96-hits*2.65)+"%)";if(hits>=16)b.style.color="white";
+ if(j===n&&r.radius===d)b.className="active";
+ b.onclick=()=>{get("level").value=r.radius;get("budget").value=j;update()};line.append(b)
+ }matrix.append(line)
+ }
+}
+for (const id of ["level","noise","method","budget"])get(id).oninput=update;update();
+</script></html>

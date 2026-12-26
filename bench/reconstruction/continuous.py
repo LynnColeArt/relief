@@ -10,7 +10,7 @@ from adaptive import FLAT, OUT, SD, N, selector
 @cache
 def kernel(columns=4):
     lib = ct.CDLL(str(OUT / "lib/libdesign.so"))
-    fn = lib.waveFields if columns == 4 else lib.chirpFields
+    fn = {4: lib.waveFields, 7: lib.chirpFields, 10: lib.packetFields}[columns]
     arr = np.ctypeslib.ndpointer(np.float64, flags="C_CONTIGUOUS")
     fn.argtypes = [ct.c_size_t, arr, arr, ct.c_size_t]
     fn.restype = ct.c_bool
@@ -18,8 +18,8 @@ def kernel(columns=4):
 
 
 def fields(modes):
-    if modes.ndim != 2 or modes.shape[1] not in (4, 7):
-        raise ValueError("Expected one row of four or seven parameters per mode")
+    if modes.ndim != 2 or modes.shape[1] not in (4, 7, 10):
+        raise ValueError("Expected one row of four, seven or ten parameters per mode")
     data = np.empty((1 + modes.size, 3, N))
     if not kernel(modes.shape[1])(
         len(modes), np.ascontiguousarray(modes, dtype=float), data, data.size
@@ -44,12 +44,26 @@ def system(modes, image, noise, sites, values):
         block = dz[:, sites]
         r = np.r_[r, (d - d.mean()) / SD]
         j = np.column_stack((j, (block - block.mean(1, keepdims=True)) / SD))
-    return r @ r, j @ j.T, j @ r
+    cost, gram, rhs = r @ r, j @ j.T, j @ r
+    if modes.shape[1] == 10:
+        # Small windows provide very little information on phase curvature.
+        # Independent unit Gaussian prior on each Hessian coefficient.
+        idx = np.flatnonzero(np.isin(np.arange(modes.size) % 10, [4, 5, 6]))
+        curvature = modes.ravel()[idx]
+        cost += curvature @ curvature
+        gram[idx, idx] += 1.0
+        rhs[idx] -= curvature
+    return cost, gram, rhs
 
 
 def outside_band(modes):
     if modes.shape[1] == 4:
         return np.max(abs(modes[:, 2:])) >= 16
+    if modes.shape[1] == 10 and (
+        np.max(abs(modes[:, 7:9])) > 16
+        or np.any((modes[:, 9] < 0) | (modes[:, 9] > np.log(32)))
+    ):
+        return True
     # The extrema of each affine frequency coordinate occur at corners.
     radius = 0.5 * (abs(modes[:, [4, 6]]) + abs(modes[:, 5:6]))
     return np.max(abs(modes[:, 2:4]) + radius) >= 16
@@ -246,7 +260,16 @@ def run(
 
 
 def acquire(
-    models, image, noise, read, *, integer=False, budget=16, trace=False, order=None
+    models,
+    image,
+    noise,
+    read,
+    *,
+    integer=False,
+    budget=16,
+    trace=False,
+    order=None,
+    design=None,
 ):
     if not models:
         return
@@ -267,6 +290,7 @@ def acquire(
         predictions = []
         variances = []
         within = []
+        factors = []
         for _, a, gram in fits:
             z, dz, *_ = fields(a)
             if integer:
@@ -275,6 +299,12 @@ def acquire(
                 dz = dz[active]
             cov = np.linalg.inv(gram + 1e-9 * np.eye(len(gram)))
             centered = dz - dz.mean(1, keepdims=True)
+            if design is not None:
+                factors.append(
+                    np.linalg.solve(
+                        np.linalg.cholesky(gram + 1e-9 * np.eye(len(gram))), centered
+                    )
+                )
             within.append(((cov @ centered) * centered).sum() / N)
             if sites:
                 z = z + (values - z[sites]).mean()
@@ -285,6 +315,10 @@ def acquire(
         estimate = weights @ predictions
         risk = weights @ (within + (predictions - estimate).var(1))
         risk /= risk + estimate.var() + 1e-30
+        if design is not None:
+            risk, scores = design(
+                solutions[weights.argmax()], predictions, weights, factors, sites
+            )
         ready = risk <= 0.0025 and (n == 0 or low)
         low = risk <= 0.0025
         yield (
@@ -298,13 +332,15 @@ def acquire(
             break
         mask = np.zeros(N, np.uint8)
         mask[sites] = 1
-        site = (
-            selector()(
+        if order is not None:
+            site = int(order[n])
+        elif design is not None:
+            scores[sites] = -np.inf
+            site = int(np.argmax(scores))
+        else:
+            site = selector()(
                 len(weights), N, weights, predictions, np.maximum(0, variances), mask
             )
-            if order is None
-            else int(order[n])
-        )
         if not 0 <= site < N or mask[site]:
             raise ValueError("Invalid probe")
         sites.append(site)
