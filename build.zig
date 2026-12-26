@@ -20,6 +20,21 @@ pub fn build(b: *std.Build) void {
     });
     b.step("install-design", "Build the sampling experiment bridge").dependOn(&b.addInstallArtifact(design, .{}).step);
 
+    const node = b.addLibrary(.{
+        .name = "relief_comfy",
+        .linkage = .dynamic,
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("comfy/bridge.zig"),
+            .target = target,
+            .optimize = optimize,
+            .imports = &.{.{ .name = "relief", .module = relief }},
+        }),
+    });
+    const comfy = b.step("comfy", "Package the ComfyUI custom node");
+    comfy.dependOn(&b.addInstallFile(node.getEmittedBin(), b.fmt("ComfyUI-Relief/{s}", .{node.out_filename})).step);
+    comfy.dependOn(&b.addInstallFile(b.path("comfy/node.py"), "ComfyUI-Relief/__init__.py").step);
+    comfy.dependOn(&b.addInstallFile(b.path("LICENSE"), "ComfyUI-Relief/LICENSE").step);
+
     const test_step = b.step("test", "Test the library and corrugation experiment");
     const experiment = b.createModule(.{
         .root_source_file = b.path("experiments/corrugation.zig"),

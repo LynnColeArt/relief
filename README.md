@@ -13,6 +13,42 @@ reflections change the illustration without adding bumps to the water.
 The mast, sails and rigging have their own depth. Inlet maps near to red
 and far to blue. Grayscale runs from black to white.
 
+## ComfyUI
+
+Build with Zig 0.16.0 for the machine running ComfyUI. The node uses
+ComfyUI’s existing NumPy and PyTorch packages and runs on the CPU.
+
+```sh
+zig build comfy -Doptimize=ReleaseFast
+python3 comfy/test_node.py
+cp -R zig-out/ComfyUI-Relief /path/to/ComfyUI/custom_nodes/
+```
+
+Start or restart ComfyUI. Load [the example graph](comfy/workflow.json)
+and upload [the calibrated waves](comfy/relief-waves.png) in Load Image.
+The example uses a light from the right at 60° from the camera.
+For your own graph, search for **Relief • Shape from Shading**.
+
+- Use **sRGB** for ordinary PNGs or **linear** for linear RGB. The node
+  converts to linear luminance and area-downsamples to fit **max_side**.
+  All three images have the resulting resolution.
+- **Azimuth** increases clockwise from image right. −90° is above.
+  **Tilt** measures the angle away from the viewing direction.
+  **Smoothing** penalizes slope (η). **Steps** caps the outer iterations
+  with up to 50 inner iterations each.
+- **Depth** maps the nearest point to white and the farthest to black
+  independently per frame. Flat depth is midgray. **Normals** encode
+  right, up and toward the viewer as RGB mapped from [−1, 1] to [0, 1].
+  **Absolute error** is the unsigned linear luminance residual. Inspect it
+  before 8-bit export to retain small differences.
+- **Status** lists one result per frame. An iteration limit or stall
+  returns the last accepted estimate.
+
+This fits an orthographic, unit-albedo diffuse surface with no ambient
+light, starting flat. A low residual measures agreement with that model.
+Paint, shadows and highlights can appear as geometry, and a single
+exposure cannot establish unique or metric depth.
+
 ## Reconstruction on main
 
 The [G4–G8 report](docs/dense.md) covers dense nonlinear fitting,
