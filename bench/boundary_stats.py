@@ -27,6 +27,9 @@ def summarize(path):
     structural = "links_primitive" in rows[0]
     if structural:
         models = ("base", "gate", "b5", "repeat", "b6")
+    bands = "separated_fine" in rows[0] or "separated_resize" in rows[0]
+    if bands:
+        models = ("base", "legacy", "blur", "original", "middle", "separated")
     count_control = staged and "key" in rows[0]
     for key in rows[0]:
         if not key.startswith("base_"):
@@ -66,7 +69,14 @@ def summarize(path):
         }
         for i, model in enumerate(models):
             result["transport" if model == "new" else model] = values[:, i].mean()
-        if structural:
+        if bands:
+            contrasts = [(5, i, "separated_vs_" + models[i]) for i in range(5)]
+            if metric == "excess":
+                lo, hi = np.percentile(means[:, 5], [2.5, 97.5])
+                result.update(
+                    zero_low=lo, zero_high=hi, beats_zero=(values[:, 5] < 0).sum()
+                )
+        elif structural:
             contrasts = [
                 (1, 0, "gate_vs_base"),
                 (2, 0, "b5_vs_base"),

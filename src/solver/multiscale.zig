@@ -5,7 +5,10 @@ const blur = @import("portrait.zig").blur;
 const disjoint = @import("../plane.zig").disjoint;
 const RGB = [3]f32;
 
+const detail = @import("detail.zig");
+pub const Bands = enum(u8) { original, middle, separated };
 pub const Options = struct {
+    bands: Bands = .original,
     /// Zero returns the masked low-pass control. One uses only pixel spacing.
     levels: u8 = 3,
     /// Optional (Lx/Lz, Ly/Lz). Otherwise compete over a hemisphere grid.
@@ -168,6 +171,11 @@ pub fn solve(alloc: std.mem.Allocator, w: usize, h: usize, rgb: []const RGB, pri
     var d: usize = @as(usize, 1) << @intCast(options.levels - 1);
     while (d > 0) : (d /= 2) {
         if (d * 2 >= side) continue;
+        if (d == 1 and options.bands != .original) {
+            detail.middle(w, out, mask, flux);
+            if (options.bands == .separated) try detail.refine(alloc, w, h, rgb, out, mask, fit, flux, image);
+            break;
+        }
         for (image, rgb) |*a, c| a.* = @sqrt(0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]);
         blur(f32, image, w, f(d) * 0.8);
         relax(w, h, out, mask, image, flux, fit, d, f(side));
@@ -223,4 +231,42 @@ test "opposite lights recover the same signed ripple over a bowl" {
     try t.expectError(error.InvalidParameter, solve(t.allocator, w, w, &rgb, &prior, &mask, .{ .levels = 5 }, &out));
     mask[0] = std.math.nan(f32);
     try t.expectError(error.InvalidParameter, solve(t.allocator, w, w, &rgb, &prior, &mask, .{}, &out));
+}
+
+test "differential band recovers both signs of a ripple and preserves masked pixels" {
+    const w = 96;
+    const n = w * w;
+    var rgb: [n]RGB = undefined;
+    var prior: [n]f32 = undefined;
+    var truth: [n]f32 = undefined;
+    var mask = [_]f32{1} ** n;
+    var mid: [n]f32 = undefined;
+    var fine: [n]f32 = undefined;
+    for (&prior, &truth, 0..) |*z, *a, i| {
+        const x = f(i % w) / w - 0.5;
+        const y = f(i / w) / w - 0.5;
+        z.* = 0.4 + 0.4 * (x * x + y * y);
+        a.* = z.* + 0.001 * @sin(x * 24 * std.math.pi);
+        if (i % w < 4) mask[i] = 0;
+    }
+    for ([_]f32{ -1, 1 }) |sign| {
+        for (&rgb, 0..) |*c, i| {
+            const j = std.math.clamp(i, w, n - w - 1);
+            const light = 0.2 + 0.4 * diffuse(normal(&truth, j, 1, w, w / 2), .{ sign, 0 });
+            c.* = @splat(light * light);
+        }
+        _ = try solve(std.testing.allocator, w, w, &rgb, &prior, &mask, .{ .bands = .middle }, &mid);
+        const report = try solve(std.testing.allocator, w, w, &rgb, &prior, &mask, .{ .bands = .separated }, &fine);
+        try std.testing.expect(report.refined);
+        var agreement: f64 = 0;
+        for (fine, 0..) |z, i| {
+            if (mask[i] == 0) try std.testing.expectEqual(prior[i], z);
+            if (i % w >= 16 and i % w < w - 16 and i / w >= 16 and i / w < w - 16) agreement += (z - mid[i]) * (truth[i] - prior[i]);
+        }
+        try std.testing.expect(agreement > 0);
+    }
+    @memset(&rgb, @splat(0.25));
+    const fallback = try solve(std.testing.allocator, w, w, &rgb, &prior, &mask, .{ .bands = .separated }, &fine);
+    try std.testing.expect(!fallback.refined);
+    try std.testing.expectEqualSlices(f32, &prior, &fine);
 }

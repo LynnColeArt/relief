@@ -71,10 +71,10 @@ def _load_solver():
         output, ct.c_uint8, output, np.ctypeslib.ndpointer(dtype=np.uintp, flags="C_CONTIGUOUS"),
     ]
     correspondence.restype = ct.c_char_p
-    multiscale = lib.relief_multiscale
+    multiscale = lib.relief_bands
     multiscale.argtypes = [
         ct.c_size_t, ct.c_size_t, output, output, output, ct.c_uint8,
-        ct.c_uint8, ct.c_float, ct.c_float, output, output,
+        ct.c_uint8, ct.c_float, ct.c_float, ct.c_uint8, output, output,
     ]
     multiscale.restype = ct.c_char_p
     pose = lib.relief_pose
@@ -506,6 +506,7 @@ class ReliefOwnership:
 
 
 class ReliefMultiscale:
+    BANDS = ("original", "middle", "separated")
     CATEGORY = "image/Relief"
     FUNCTION = "reconstruct"
     RETURN_TYPES = ("IMAGE", "IMAGE", "STRING")
@@ -523,9 +524,9 @@ class ReliefMultiscale:
             "subject_mask": ("MASK",),
             "encoding": (["sRGB", "linear"],),
             "levels": ("INT", {"default": 3, "min": 1, "max": 4}),
-        }}
+        }, "optional": {"bands": (list(cls.BANDS),)}}
 
-    def reconstruct(self, image, depth, subject_mask, encoding, levels):
+    def reconstruct(self, image, depth, subject_mask, encoding, levels, bands="original"):
         distance, _ = _scene_distance(image, depth)
         batch, h, w = distance.shape
         if tuple(subject_mask.shape) != (batch, h, w):
@@ -538,7 +539,7 @@ class ReliefMultiscale:
         for i, frame in enumerate(image):
             rgb = _resized_rgb(frame, encoding, h, w)
             status = _multiscale(
-                w, h, rgb, distance[i], masks[i], levels, 0, 0, 0, result[i], stats,
+                w, h, rgb, distance[i], masks[i], levels, 0, 0, 0, self.BANDS.index(bands), result[i], stats,
             ).decode()
             if status != "ok":
                 raise RuntimeError(f"Relief frame {i}: {status}")

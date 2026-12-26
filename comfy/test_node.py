@@ -1,6 +1,7 @@
 """Run after zig build comfy, from the repository root."""
 
 import importlib
+import json
 import sys
 import tempfile
 import unittest
@@ -70,6 +71,17 @@ class TestRelief(unittest.TestCase):
         self.assertEqual(status.count("retained"), 2)
         with self.assertRaises(ValueError):
             self.multi.reconstruct(image, depth, mask[:1], "linear", 3)
+
+    def test_separated_workflow(self):
+        workflow = json.loads(Path(__file__).with_name("bands.json").read_text())
+        widgets = {n["type"]: n["widgets_values"] for n in workflow["nodes"]}
+        self.assertEqual(widgets["ReliefOwnership"][-4:], [0, "both", 4, "off"])
+        image = torch.full((1, 48, 64, 3), 0.25)
+        depth, _, mask, _ = self.portrait.reconstruct(image, *widgets["ReliefPortrait"])
+        fitted = self.ownership.reconstruct(image, depth, *widgets["ReliefOwnership"])[0]
+        output, _, status = self.multi.reconstruct(image, fitted, mask, *widgets["ReliefMultiscale"])
+        torch.testing.assert_close(output, fitted)
+        self.assertIn("retained", status)
 
     def test_ownership(self):
         x = torch.linspace(-1, 1, 64)

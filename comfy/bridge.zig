@@ -170,8 +170,13 @@ export fn relief_structural_ownership(width: usize, height: usize, rgb: [*]const
 }
 
 export fn relief_multiscale(width: usize, height: usize, rgb: [*]const [3]f32, prior: [*]const f32, mask: [*]const f32, levels: u8, manual: u8, lx: f32, ly: f32, out: [*]f32, stats: *[4]f32) [*:0]const u8 {
+    return relief_bands(width, height, rgb, prior, mask, levels, manual, lx, ly, 0, out, stats);
+}
+
+export fn relief_bands(width: usize, height: usize, rgb: [*]const [3]f32, prior: [*]const f32, mask: [*]const f32, levels: u8, manual: u8, lx: f32, ly: f32, bands: u8, out: [*]f32, stats: *[4]f32) [*:0]const u8 {
+    if (bands > 2) return "InvalidParameter";
     const n = std.math.mul(usize, width, height) catch return "Overflow";
-    const report = @import("relief").reconstruction.multiscale.solve(std.heap.page_allocator, width, height, rgb[0..n], prior[0..n], mask[0..n], .{ .levels = levels, .light = if (manual != 0) .{ lx, ly } else null }, out[0..n]) catch |err| return @errorName(err);
+    const report = @import("relief").reconstruction.multiscale.solve(std.heap.page_allocator, width, height, rgb[0..n], prior[0..n], mask[0..n], .{ .bands = @enumFromInt(bands), .levels = levels, .light = if (manual != 0) .{ lx, ly } else null }, out[0..n]) catch |err| return @errorName(err);
     stats.* = .{ report.light[0], report.light[1], report.correlation, if (report.refined) 1 else 0 };
     return "ok";
 }

@@ -15,8 +15,8 @@ from portrait.volume import corr, solve
 from scipy.ndimage import distance_transform_edt, gaussian_filter, minimum_filter
 
 
-def refine(rgb, z, m, levels, light=None):
-    fn = bridge().relief_multiscale
+def refine(rgb, z, m, levels, light=None, bands="original"):
+    fn = bridge().relief_bands
     plane = np.ctypeslib.ndpointer(np.float32, flags="C_CONTIGUOUS")
     fn.argtypes = [
         ct.c_size_t,
@@ -28,6 +28,7 @@ def refine(rgb, z, m, levels, light=None):
         ct.c_uint8,
         ct.c_float,
         ct.c_float,
+        ct.c_uint8,
         plane,
         plane,
     ]
@@ -42,6 +43,7 @@ def refine(rgb, z, m, levels, light=None):
         levels,
         light is not None,
         *(light or (0, 0)),
+        ("original", "middle", "separated").index(bands),
         out,
         stats,
     )
