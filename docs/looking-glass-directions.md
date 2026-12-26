@@ -1,5 +1,7 @@
 # Looking Glass II · directional attention
 
+[Study III](looking-glass-transport.md) tests which parts of the neighboring patch affect depth.
+
 The [first study](looking-glass.md) assigned six heads to the nearest of
 seven simple filters. The winning local Gaussian was a poor approximation.
 Inspection of the sphere trace suggested a simpler operator that the first
