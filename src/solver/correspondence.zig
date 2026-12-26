@@ -32,6 +32,10 @@ const Field = struct {
 /// across an intervening third owner. Shrink uses the identical extra weights
 /// with zero incoming residual to isolate the effect of transferring values.
 pub fn solve(w: usize, h: usize, rgb: []const RGB, prior: []const f32, ids: []const u32, fit: []const f32, mode: Mode, out: []f32) !Report {
+    return filtered(w, h, rgb, prior, ids, fit, mode, out, null);
+}
+
+pub fn filtered(w: usize, h: usize, rgb: []const RGB, prior: []const f32, ids: []const u32, fit: []const f32, mode: Mode, out: []f32, gate: anytype) !Report {
     const n = try std.math.mul(usize, w, h);
     if (w < 2 or h < 2 or n > 4096 * 4096 or rgb.len != n or prior.len != n or ids.len != n or fit.len != n or out.len != n) return error.InvalidShape;
     inline for (.{ rgb, prior, ids, fit }) |input| try disjoint(input, out);
@@ -68,6 +72,7 @@ pub fn solve(w: usize, h: usize, rgb: []const RGB, prior: []const f32, ids: []co
                     }
                     const weight = f.affinity(i, j);
                     if (weight == 0) continue;
+                    if (@TypeOf(gate) != @TypeOf(null) and r > 1 and !gate.accept(i, j)) continue;
                     mass += weight;
                     if (r > 1) {
                         linked = true;

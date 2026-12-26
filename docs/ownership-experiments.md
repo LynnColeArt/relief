@@ -274,3 +274,121 @@ python3 bench/correspondence.py refs "$ROOT" "$BASELINE" "$OUT/refs.csv"
 python3 bench/correspondence.py heads "$HEADS" "$AUDIT" "$OUT/heads.csv"
 python3 bench/boundary_stats.py "$OUT"
 ```
+
+## B5 and B6 · Structural prediction and anchored feedback
+
+Can surface models screen the cross-gap transfers in B4? Does updating
+the underlying ownership and light estimate help beyond running a second
+pass without shapes? All comparisons start from shading 0.25, transport
+off and four reassignment sweeps. The B4 linked baseline reproduced the
+earlier geometry and resize scores on every input.
+
+### B5 · Competing shapes
+
+Fit a separate height function to the **input distance prior** for each
+owner. Map pixel centers into the owner bounding box in [−1,1]². With
+P = (1,x,y), s = x²+y² and positive part [·]₊, compare nine fixed-axis
+families of basis functions.
+
+| Profile | Basis |
+|---|---|
+| Plane | P |
+| Two intersecting planes, two orientations | P plus abs(x) or abs(y) |
+| Cylindrical arc, two orientations | P plus √[1−x²]₊ or √[1−y²]₊ |
+| Ellipsoidal cap | P plus √[1−s]₊ |
+| Radial profile with tilt | P plus s and s² |
+| Bilateral profile | 1, y, x², y², x²y |
+| Quadratic height field | P plus x², xy and y² |
+
+These are normalized depth graphs. The center, axes and footprint are
+fixed by the bounding box. There is no free 3D rotation or semantic
+classification. The fitted coefficients and shape labels are distinct
+from the underlying cut's constant, plane and quadratic model codes.
+
+Skip owners smaller than 64 pixels or narrower than six pixels on either
+axis. Subsample deterministically by hashing pixel indices, targeting
+1,536 samples per large owner. Reserve 4×4 blocks whose block coordinates
+sum to a multiple of four for validation (up to 512 sites). Require 32
+training and 12 validation samples. Solve ridge least squares with diagonal
+1e−6. Minimize validation SSE + 0.0001 per coefficient. Require validation
+RMSE below .03. This checks prediction of the available prior, which can
+itself be wrong. Validation blocks are used for model selection.
+
+* Gate retains a B4 long edge only when both owners qualify and each
+  predicts the opposite endpoint's prior within .03. Local edges stay intact.
+* Primitive (B5) then mixes in 25% of the owner's predicted depth at
+  pixels within .06 of the original prior. Ownership stays unchanged.
+
+### B6 · One feedback update
+
+Let D be the original prior and Z the B5 result. Re-run the joint solver
+on 0.75D + 0.25Z, including tree construction, the existing illumination
+search, pruning and reassignment. Refit the primitives for the new labels
+against D and apply B5 again using D as the anchor. Repeat is the same
+schedule with B4 linked in place of B5 at both steps. This is one bounded
+alternating update. It carries forward the existing regional reflectance
+elimination and ambiguity fallback. It provides no convergence guarantee
+or explicit reflectance map.
+
+### Results
+
+| Mean | B4 | Gate | B5 | Repeat | B6 |
+|---|---:|---:|---:|---:|---:|
+| Global head depth correlation | .73657 | .73676 | .73618 | .74054 | .73966 |
+| Facial Laplacian correlation | .13482 | .13430 | .13752 | .13184 | .13916 |
+| Fine residual correlation | .01675 | .01527 | .01497 | .01606 | .01594 |
+| Fine RMSE, equivalent mm | .9086 | .9184 | .9020 | .8876 | .8892 |
+| Internal jumps separated | 3.89% | 3.89% | 3.89% | 3.48% | 3.56% |
+| Best-owner head IoU | 50.23% | 50.23% | 50.23% | 50.78% | 50.71% |
+| Original reference triplets | 25/60 | 25/60 | 25/60 | 24/60 | 25/60 |
+| Reference resize MAE | .03066 | .03072 | .02995 | .03019 | .02949 |
+| Reference resize ARI | .4050 | .4050 | .4050 | .4031 | .4035 |
+
+B6 gained .00309 global correlation over B4 (paired 95% interval
++.00207 to +.00410). Repeat gained .00397. Against Repeat, B6 lost
+.00088 global correlation (−.00160 to −.00021), gained .00731 Laplacian
+correlation (+.00206 to +.01357), and reduced resize MAE by .00069
+(.00056 to .00083). The Laplacian interval against B4 includes zero.
+Fine detail remains weak. Predicting zero fine residual still scores
+.218 equivalent mm. B6 separated fewer large internal jumps than B4.
+Resize MAE measures consistency, with no dense reference truth.
+
+These are exploratory paired percentile intervals from 10,000 resamples
+of 92 identities (312 views) or 284 reference images. No correction for
+multiple comparisons. Only B5 preserves counts against B4 by design.
+
+### Which transfers survived?
+
+B5 kept 7.29% of directed long edges on renders and 21.83% on references.
+The mean fraction of full-frame pixels reached fell from 3.85% to .33%
+and from 23.33% to 6.70% respectively. Of 2,505 accepted head-region
+fits, 1,677 were quadratic height fields. Counts include background.
+
+A post hoc audit fitted an affine depth calibration on B4 local inside
+each renderer mask and froze it across methods. For 267,174 foreground
+pixels where Gate differed from local by more than 1e−6, pooled absolute
+error in normalized nearness went from .037353 local to .037273 linked
+to .037261 gated. At 2,801,816 pixels where linked changed the answer
+and Gate left it within tolerance, local scored .050687 versus .050848
+linked. Differences are small, these outcome-defined subsets are
+descriptive and pixels are correlated. They cannot certify individual
+links. The identical-input ambiguity from B4 remains.
+
+### Use and reproduction
+
+Rebuild the node and native library together. In ReliefOwnership select
+correspondence linked, gate, primitive, repeat or joint for columns in
+table order. The default stays off. Use the same B3 environment on each
+host. Run the pixel audit on the renderer host and collect both main
+CSVs in one fresh folder before summarizing.
+
+```sh
+zig build comfy -Doptimize=ReleaseFast
+mkdir -p "$OUT"
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+python3 bench/structure.py refs "$ROOT" "$BASELINE" "$OUT/refs.csv" --probes "$PROBES"
+python3 bench/structure.py heads "$HEADS" "$AUDIT" "$OUT/heads.csv"
+python3 bench/structure_audit.py "$HEADS" "$OUT/heads.csv" "$OUT/pixels.csv"
+python3 bench/boundary_stats.py "$OUT"
+python3 bench/structure_plot.py "$OUT"
+```

@@ -24,6 +24,9 @@ def summarize(path):
     reassign = "four_iou" in rows[0]
     if reassign:
         models = ("base", "one", "four")
+    structural = "links_primitive" in rows[0]
+    if structural:
+        models = ("base", "gate", "b5", "repeat", "b6")
     count_control = staged and "key" in rows[0]
     for key in rows[0]:
         if not key.startswith("base_"):
@@ -63,7 +66,17 @@ def summarize(path):
         }
         for i, model in enumerate(models):
             result["transport" if model == "new" else model] = values[:, i].mean()
-        if nonlocal_run:
+        if structural:
+            contrasts = [
+                (1, 0, "gate_vs_base"),
+                (2, 0, "b5_vs_base"),
+                (2, 1, "b5_vs_gate"),
+                (3, 0, "repeat_vs_base"),
+                (4, 0, "b6_vs_base"),
+                (4, 2, "b6_vs_b5"),
+                (4, 3, "b6_vs_repeat"),
+            ]
+        elif nonlocal_run:
             contrasts = [
                 (1, 0, "local_vs_base"),
                 (3, 0, "linked_vs_base"),

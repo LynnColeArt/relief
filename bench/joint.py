@@ -39,6 +39,14 @@ def bridge():
     args = lib.relief_staged_ownership.argtypes
     lib.relief_refined_ownership.argtypes = [*args[:14], ct.c_uint8, *args[14:]]
     lib.relief_refined_ownership.restype = ct.c_char_p
+    args = lib.relief_refined_ownership.argtypes
+    lib.relief_structural_ownership.argtypes = [
+        *args[:15],
+        ct.c_uint8,
+        *args[15:],
+        args[-2],
+    ]
+    lib.relief_structural_ownership.restype = ct.c_char_p
     return lib
 
 
@@ -52,6 +60,8 @@ def joint(
     boundary=0.30,
     stage="both",
     passes=0,
+    structural="off",
+    extra=None,
 ):
     rgb = np.ascontiguousarray(rgb, np.float32)
     z = np.ascontiguousarray(z, np.float32)
@@ -62,7 +72,11 @@ def joint(
     fit = np.empty_like(z)
     stats = np.empty(6, np.uintp)
     light = np.zeros(2, np.float32)
-    status = bridge().relief_refined_ownership(
+    if extra is None:
+        extra = np.zeros(11, np.uintp)
+    if extra.shape != (11,):
+        raise ValueError("expected 11 structural counters")
+    status = bridge().relief_structural_ownership(
         w,
         h,
         rgb,
@@ -78,11 +92,13 @@ def joint(
         transport,
         ("both", "construction", "pruning", "compete").index(stage),
         passes,
+        ("off", "linked", "gate", "primitive", "repeat", "joint").index(structural),
         ids,
         kinds,
         fit,
         stats,
         light,
+        extra,
     )
     if status != b"ok":
         raise ValueError(status)

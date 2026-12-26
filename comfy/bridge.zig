@@ -148,10 +148,22 @@ export fn relief_staged_ownership(width: usize, height: usize, rgb: [*]const [3]
 }
 
 export fn relief_refined_ownership(width: usize, height: usize, rgb: [*]const [3]f32, depth: [*]const f32, scale: f32, sigma: f32, boundary: f32, max_kind: u8, strength: f32, manual: u8, azimuth: f32, slant: f32, transport: f32, stage: u8, passes: u8, ids: [*]u32, kinds: [*]u8, fit: [*]f32, stats: *[6]usize, light: *[2]f32) [*:0]const u8 {
+    return relief_structural_ownership(width, height, rgb, depth, scale, sigma, boundary, max_kind, strength, manual, azimuth, slant, transport, stage, passes, 0, ids, kinds, fit, stats, light, null);
+}
+
+export fn relief_structural_ownership(width: usize, height: usize, rgb: [*]const [3]f32, depth: [*]const f32, scale: f32, sigma: f32, boundary: f32, max_kind: u8, strength: f32, manual: u8, azimuth: f32, slant: f32, transport: f32, stage: u8, passes: u8, structural: u8, ids: [*]u32, kinds: [*]u8, fit: [*]f32, stats: *[6]usize, light: *[2]f32, extra: ?*[11]usize) [*:0]const u8 {
     if (stage > 3) return "InvalidParameter";
     const n = std.math.mul(usize, width, height) catch return "Overflow";
     if (max_kind > 2) return "InvalidParameter";
-    const r = @import("relief").reconstruction.ownership.solve(std.heap.page_allocator, width, height, rgb[0..n], depth[0..n], .{ .scale = scale, .sigma = sigma, .boundary = boundary, .transport = transport, .transport_stage = @enumFromInt(stage), .reassign_passes = passes, .max_kind = @enumFromInt(max_kind), .shading = .{ .strength = strength, .azimuth = if (manual == 1) azimuth else null, .slant = slant } }, ids[0..n], kinds[0..n], fit[0..n]) catch |err| return @errorName(err);
+    const rec = @import("relief").reconstruction;
+    const options: rec.ownership.Options = .{ .scale = scale, .sigma = sigma, .boundary = boundary, .transport = transport, .transport_stage = @enumFromInt(stage), .reassign_passes = passes, .max_kind = @enumFromInt(max_kind), .shading = .{ .strength = strength, .azimuth = if (manual == 1) azimuth else null, .slant = slant } };
+    if (structural > 5) return "InvalidParameter";
+    if (extra) |e| e.* = @splat(0);
+    const r = if (structural == 0) rec.ownership.solve(std.heap.page_allocator, width, height, rgb[0..n], depth[0..n], options, ids[0..n], kinds[0..n], fit[0..n]) catch |err| return @errorName(err) else blk: {
+        const result = rec.structure.solve(std.heap.page_allocator, width, height, rgb[0..n], depth[0..n], options, @enumFromInt(structural - 1), ids[0..n], kinds[0..n], fit[0..n]) catch |err| return @errorName(err);
+        if (extra) |e| e.* = [_]usize{ result.links.supported, result.links.links } ++ result.counts;
+        break :blk result.cut;
+    };
     stats.* = .{ r.leaves, r.owners, r.models[0], r.models[1], r.models[2], @intFromBool(r.prior_fallback) };
     light.* = .{ @floatFromInt(@intFromEnum(r.lighting)), @floatCast(r.azimuth) };
     return "ok";

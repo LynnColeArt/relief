@@ -122,7 +122,7 @@ class TestRelief(unittest.TestCase):
         depth[:, :, 38:42] = 0.9
         args = image, depth, "linear", 400, 0.1, 0.3
         base = self.ownership.reconstruct(*args)
-        for mode in ("local", "shrink", "linked"):
+        for mode in ("local", "shrink", "linked", "gate", "primitive", "repeat", "joint"):
             result = self.ownership.reconstruct(*args, correspondence=mode)
             self.assertIn(mode, result[-1])
             self.assertTrue(torch.isfinite(result[0]).all())

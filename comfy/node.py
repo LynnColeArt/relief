@@ -54,13 +54,14 @@ def _load_solver():
         ct.c_size_t, ct.c_size_t, output, output, output, ct.c_float, output,
     ]
     architecture.restype = ct.c_char_p
-    ownership = lib.relief_refined_ownership
+    ownership = lib.relief_structural_ownership
     ownership.argtypes = [
         ct.c_size_t, ct.c_size_t, output, output, ct.c_float, ct.c_float, ct.c_float, ct.c_uint8,
-        ct.c_float, ct.c_uint8, ct.c_float, ct.c_float, ct.c_float, ct.c_uint8, ct.c_uint8,
+        ct.c_float, ct.c_uint8, ct.c_float, ct.c_float, ct.c_float, ct.c_uint8, ct.c_uint8, ct.c_uint8,
         np.ctypeslib.ndpointer(dtype=np.uint32, flags="C_CONTIGUOUS"),
         np.ctypeslib.ndpointer(dtype=np.uint8, flags="C_CONTIGUOUS"),
         output, np.ctypeslib.ndpointer(dtype=np.uintp, flags="C_CONTIGUOUS"), output,
+        np.ctypeslib.ndpointer(dtype=np.uintp, flags="C_CONTIGUOUS"),
     ]
     ownership.restype = ct.c_char_p
     correspondence = lib.relief_correspondence
@@ -403,7 +404,7 @@ class ReliefArchitecture:
 
 
 class ReliefOwnership:
-    CORRESPONDENCE = ("off", "local", "shrink", "linked")
+    CORRESPONDENCE = ("off", "local", "shrink", "linked", "gate", "primitive", "repeat", "joint")
     TRANSPORT_STAGES = ("both", "construction", "pruning", "compete")
     CATEGORY = "image/Relief"
     FUNCTION = "reconstruct"
@@ -412,7 +413,9 @@ class ReliefOwnership:
     DESCRIPTION = (
         "Experimental surface grouping from RGB and white-near depth. Higher sigma "
         "tolerates larger depth differences. Raise boundary to discourage merges. "
-        "Model colors are slate for constant, teal for plane and amber for quadratic."
+        "Model colors describe the underlying cut. Gate checks distant links, "
+        "primitive blends fitted shapes, repeat runs feedback without shapes, "
+        "and joint runs feedback with shapes."
     )
 
     @classmethod
@@ -442,7 +445,9 @@ class ReliefOwnership:
         batch, h, w = distance.shape
         fit = np.empty_like(distance)
         link_mode = self.CORRESPONDENCE.index(correspondence)
-        if link_mode:
+        structural = max(0, link_mode - 2)
+        counters = np.zeros(11, dtype=np.uintp)
+        if link_mode and not structural:
             filtered = np.empty((h, w), dtype=np.float32)
             counts = np.empty(2, dtype=np.uintp)
         ids = np.empty((h, w), dtype=np.uint32)
@@ -459,7 +464,8 @@ class ReliefOwnership:
                 w, h, rgb, distance[i], merge_scale, sigma, boundary, 2,
                 shading, int(lighting == "manual"), math.radians(azimuth),
                 math.tan(math.radians(slant)), transport,
-                self.TRANSPORT_STAGES.index(transport_stage), reassign_passes, ids, kinds, fit[i], stats, light,
+                self.TRANSPORT_STAGES.index(transport_stage), reassign_passes, structural,
+                ids, kinds, fit[i], stats, light, counters,
             ).decode()
             if status != "ok":
                 raise RuntimeError(f"Relief frame {i}: {status}")
@@ -467,7 +473,11 @@ class ReliefOwnership:
             note = f", lighting {mode}" if shading else ""
             if mode in ("supplied", "inferred"):
                 note += f" ({math.degrees(light[1]):.1f}°)"
-            if link_mode:
+            if structural:
+                note += f", {correspondence} ({counters[0] / (w*h):.1%} linked)"
+                if correspondence in ("gate", "primitive", "joint"):
+                    note += f", {sum(map(int, counters[2:]))} supported shapes"
+            elif link_mode:
                 status = _correspondence(
                     w, h, rgb, distance[i], ids, fit[i], link_mode - 1, filtered, counts,
                 ).decode()
@@ -475,7 +485,7 @@ class ReliefOwnership:
                     raise RuntimeError(f"Relief correspondence frame {i}: {status}")
                 fit[i] = filtered
                 note += f", {correspondence}"
-                if link_mode > 1:
+                if correspondence == "shrink":
                     note += f" ({counts[0] / (w*h):.1%} linked)"
             # A reversible 24-bit permutation gives distinct owner colors.
             color = ((ids + 1) * np.uint32(0x9E3779)) & 0xFFFFFF
