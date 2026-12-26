@@ -9,6 +9,7 @@ pub const natural = @import("solver/natural.zig");
 pub const portrait = @import("solver/portrait.zig");
 pub const scene = @import("solver/scene.zig");
 pub const facade = @import("solver/facade.zig");
+pub const architecture = @import("solver/architecture.zig");
 pub const hypotheses = @import("solver/hypotheses.zig");
 pub const waves = @import("solver/waves.zig");
 pub const design = @import("solver/design.zig");
@@ -30,6 +31,7 @@ test {
     _ = portrait;
     _ = scene;
     _ = facade;
+    _ = architecture;
     _ = hypotheses;
     _ = sampling;
     _ = design;

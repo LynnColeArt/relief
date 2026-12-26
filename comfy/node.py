@@ -49,10 +49,15 @@ def _load_solver():
     facade = lib.relief_refine_facade
     facade.argtypes = [ct.c_size_t, ct.c_size_t, output, output, output, output]
     facade.restype = ct.c_char_p
-    return solve, natural, portrait, spectral, scene, facade
+    architecture = lib.relief_architecture
+    architecture.argtypes = [
+        ct.c_size_t, ct.c_size_t, output, output, output, ct.c_float, output,
+    ]
+    architecture.restype = ct.c_char_p
+    return solve, natural, portrait, spectral, scene, facade, architecture
 
 
-_solve, _natural, _portrait, _spectral, _scene, _facade = _load_solver()
+_solve, _natural, _portrait, _spectral, _scene, _facade, _architecture = _load_solver()
 
 
 def _linear_rgb(frame, encoding):
@@ -310,13 +315,69 @@ class ReliefScene:
         )
 
 
+class ReliefArchitecture:
+    CATEGORY = "image/Relief"
+    FUNCTION = "refine"
+    RETURN_TYPES = ("IMAGE", "IMAGE", "MASK", "STRING")
+    RETURN_NAMES = ("depth", "spectral_preview", "selection", "status")
+    DESCRIPTION = (
+        "Find one family of upright planes and add bounded scene and shading detail. "
+        "Connect the original image and white-near Scene Ordering depth. "
+        "A black selection means no changes."
+    )
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {
+            "image": ("IMAGE",),
+            "depth": ("IMAGE",),
+            "encoding": (["sRGB", "linear"],),
+            "detail": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 0.15, "step": 0.005}),
+        }}
+
+    def refine(self, image, depth, encoding, detail):
+        if image.ndim != 4 or image.shape[-1] != 3 or depth.ndim != 4 or depth.shape[-1] != 3:
+            raise ValueError("Expected RGB image and grayscale IMAGE depth")
+        batch, h, w, _ = depth.shape
+        if image.shape[0] != batch or min(h, w) < 48 or max(h, w) > 1024:
+            raise ValueError("Match batches and set Scene Ordering output to 48–1024 pixels per side")
+        dh, dw = image.shape[1:3]
+        if abs(dh*w - dw*h) > max(dh, dw):
+            raise ValueError("Use the same framing for image and depth")
+        source = depth.detach().to(device="cpu", dtype=torch.float32).numpy()
+        if not np.allclose(source, source[..., :1], atol=1e-5):
+            raise ValueError("Connect white-near grayscale depth, not the spectral preview")
+        distance = np.ascontiguousarray(1 - source[..., 0])
+        selection = np.empty_like(distance)
+        preview = np.empty((batch, h, w, 3), dtype=np.uint8)
+        stats = np.empty(3, dtype=np.float32)
+        statuses = []
+        for i, frame in enumerate(image):
+            rgb = _resized_rgb(frame, encoding, h, w)
+            status = _architecture(w, h, rgb, distance[i], selection[i], detail, stats).decode()
+            if status != "ok":
+                raise RuntimeError(f"Relief architecture {i}: {status}")
+            _spectral(w*h, distance[i], preview[i])
+            statuses.append(
+                f"{int(stats[2])} windows, k={stats[0]:.3f}, mean weight {stats[1]:.1%}"
+                if stats[2] else "unchanged"
+            )
+        near = np.where(selection > 0, 1 - distance, source[..., 0])
+        return (
+            _gray(near), torch.from_numpy(preview).float() / 255,
+            torch.from_numpy(selection), " | ".join(statuses),
+        )
+
+
 NODE_CLASS_MAPPINGS = {
+    "ReliefArchitecture": ReliefArchitecture,
     "ReliefScene": ReliefScene,
     "ReliefFromShading": ReliefFromShading,
     "ReliefNatural": ReliefNatural,
     "ReliefPortrait": ReliefPortrait,
 }
 NODE_DISPLAY_NAME_MAPPINGS = {
+    "ReliefArchitecture": "Relief • Automatic Architecture",
     "ReliefScene": "Relief • Scene Ordering",
     "ReliefFromShading": "Relief • Shape from Shading",
     "ReliefNatural": "Relief • Natural Image",

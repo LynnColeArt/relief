@@ -104,3 +104,61 @@ and noise realizations each. On these synthetic grids all 80 tilted cases
 had the right sign, median absolute k error 0.00482, and all ten controls
 abstained. The benchmark assumes the solver's camera model. Real photographs
 still require independent geometry to measure accuracy.
+
+## Automatic Architecture experiment
+
+The [automatic workflow](../comfy/architecture.json) connects Scene Ordering
+to a separate refinement node. Supply the original RGB and white-near
+grayscale depth at matching framing, 48–1024 pixels per depth dimension.
+Leave the upstream facade mask disconnected. Preview the selection output
+before relying on the result. It reports a blend weight, not a probability
+or an object mask. Zero weight preserves the original depth.
+
+Use `reconstruction.architecture.refine` in Zig with linear RGB, in-place
+zero-near distance, a disjoint f32 selection plane and detail in [0,0.15].
+A global fit, four three-quarter crops and nine half-size crops propose
+planes. Convert their line families to full-frame coordinates. For crop
+width Wc, frame width W and crop center displacement (dx,dy) in pixels,
+
+```
+den = Wc - k_crop dx
+k = k_crop W / den
+c = (c_crop Wc - k_crop dy) / den
+```
+
+Each fit needs six inliers. Require four agreeing windows across at least
+two scales and reject equally strong opposite signs. Project edge pixels
+onto the center column using the proposed convergence. Count distinct
+horizontal bins supporting each row and look for sustained vertical traces.
+Smooth a 24 × 24 weight field, requiring mean support of at least 0.25.
+The weighted scene mean anchors the plane. This handles one dominant
+family only. Crop agreement and local edges cannot establish that two pixels
+belong to the same wall. False positives can blur across occlusions.
+
+Detail is off by default. At 0.045 the optional correction adds bounded
+local scene contrast (55%) and directional shading relief weighted by
+support (45%). Texture and paint can produce spurious relief. This setting
+is experimental and has no demonstrated facial or architectural detail
+accuracy. The unmasked scene and manual mask modes remain available.
+
+### Reproduction
+
+After building the bridge, run the following. The optional reference
+arguments use the original image folder and the output directory of
+bench/references.py. Use a new output directory.
+
+```sh
+python3 bench/architecture.py "$OUT" --references "$ROOT" "$BASELINE"
+```
+
+The 90 synthetic planes use the same camera model as the estimator,
+with target zero-near distance 0.5 (1 - k x). Mean absolute error across
+all cases including abstentions was 0.17936 before refinement, 0.05917
+with the plane and 0.05987 with detail at 0.045. Of 80 tilted planes, 79
+had the correct sign and one was skipped. All ten front-facing controls
+were skipped. These flat targets test texture leakage, not detail recovery.
+
+On 284 private original images resized to at most 512 px, seven triggered
+refinement. Selections included a comic and server racks. One street facade
+triggered only after JPEG re-encoding. The thresholds were developed on
+these examples. There is no independent accuracy estimate for real scenes.

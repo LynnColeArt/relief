@@ -122,3 +122,10 @@ export fn relief_refine_facade(width: usize, height: usize, rgb: [*]const [3]f32
     stats.* = .{ result.gradient, result.offset, @floatFromInt(result.lines), @floatFromInt(result.inliers) };
     return @tagName(result.status);
 }
+
+export fn relief_architecture(width: usize, height: usize, rgb: [*]const [3]f32, distance: [*]f32, selection: [*]f32, detail: f32, stats: *[3]f32) [*:0]const u8 {
+    const n = std.math.mul(usize, width, height) catch return "Overflow";
+    const r = @import("relief").reconstruction.architecture.refine(std.heap.page_allocator, width, height, rgb[0..n], distance[0..n], selection[0..n], detail) catch |err| return @errorName(err);
+    stats.* = .{ r.gradient, r.coverage, @floatFromInt(r.windows) };
+    return "ok";
+}

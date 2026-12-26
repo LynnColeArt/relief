@@ -30,6 +30,7 @@ class TestRelief(unittest.TestCase):
         sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "zig-out"))
         module = importlib.import_module("ComfyUI-Relief")
         cls.node = module.NODE_CLASS_MAPPINGS["ReliefFromShading"]()
+        cls.architecture = module.NODE_CLASS_MAPPINGS["ReliefArchitecture"]()
         cls.scene = module.NODE_CLASS_MAPPINGS["ReliefScene"]()
         cls.portrait = module.NODE_CLASS_MAPPINGS["ReliefPortrait"]()
         cls.natural = module.NODE_CLASS_MAPPINGS["ReliefNatural"]()
@@ -63,6 +64,34 @@ class TestRelief(unittest.TestCase):
         torch.testing.assert_close(depth[:, :, -16:], base[:, :, -16:])
         torch.testing.assert_close(depth.double().mean(), base.double().mean(), atol=1e-7, rtol=0)
         self.assertGreater(depth[0,64,160,0], depth[0,64,32,0]+0.1)
+
+    def test_architecture(self):
+        image = torch.full((2, 96, 128, 3), 0.1)
+        depth = torch.rand(2, 48, 64, 1).expand(-1, -1, -1, 3)
+        z, preview, mask, status = self.architecture.refine(image, depth, "linear", 0.045)
+        self.assertTrue(torch.equal(z, depth))
+        self.assertEqual(status, "unchanged | unchanged")
+        self.assertFalse(mask.any())
+        with self.assertRaises(ValueError):
+            self.architecture.refine(image, preview, "linear", 0.045)
+
+    def test_architecture_signed_grid(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bench"))
+        try:
+            from facade import render
+        finally:
+            sys.path.pop(0)
+        image = torch.from_numpy(np.stack([render(k, 1) for k in (-0.8, 0, 0.8)])).float()
+        depth = torch.full_like(image, 0.5)
+        z, _, mask, _ = self.architecture.refine(image, depth, "linear", 0)
+        self.assertTrue(torch.equal(z[1], depth[1]))
+        self.assertFalse(mask[1].any())
+        self.assertGreater(z[0, :, :64].mean(), z[0, :, -64:].mean())
+        self.assertLess(z[2, :, :64].mean(), z[2, :, -64:].mean())
+        detailed = self.architecture.refine(image, depth, "linear", 0.045)[0]
+        delta = (z - detailed).abs().max()
+        self.assertGreater(delta, 0)
+        self.assertLessEqual(delta, 0.04501)
 
     def test_calibrated(self):
         z, expected, image = surface(48, 64)

@@ -30,6 +30,8 @@ Start or restart ComfyUI.
 
 For mixed scenes try the experimental [Scene Ordering solver](docs/scene.md)
 and [workflow](comfy/scene.json). It exposes the vertical prior separately.
+The optional [Automatic Architecture workflow](comfy/architecture.json) tests
+converging planes without a supplied mask.
 
 For a single subject against a smooth backdrop, try the experimental
 [Portrait Depth solver](docs/portrait-depth.md) and its [ComfyUI workflow](comfy/portrait.json).
