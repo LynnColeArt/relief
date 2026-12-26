@@ -28,6 +28,12 @@ def _load_solver():
         ct.c_size_t, output, output, output,
     ]
     natural.restype = ct.c_char_p
+    material = lib.relief_material
+    material.argtypes = [
+        ct.c_size_t, ct.c_size_t, output, output, ct.c_uint8, ct.c_uint8,
+        output, output, output,
+    ]
+    material.restype = ct.c_char_p
     portrait = lib.relief_portrait
     portrait.argtypes = [
         ct.c_size_t, ct.c_size_t, output, ct.c_void_p, ct.c_float, ct.c_float,
@@ -83,10 +89,10 @@ def _load_solver():
         ct.c_size_t, output, output, output,
     ]
     pose.restype = ct.c_char_p
-    return pose, multiscale, solve, natural, portrait, spectral, scene, facade, architecture, ownership, correspondence
+    return pose, multiscale, solve, natural, portrait, spectral, scene, facade, architecture, ownership, correspondence, material
 
 
-_pose, _multiscale, _solve, _natural, _portrait, _spectral, _scene, _facade, _architecture, _ownership, _correspondence = _load_solver()
+_pose, _multiscale, _solve, _natural, _portrait, _spectral, _scene, _facade, _architecture, _ownership, _correspondence, _material = _load_solver()
 
 
 def _linear_rgb(frame, encoding):
@@ -249,6 +255,9 @@ class ReliefPortrait:
         }
 
     def reconstruct(self, image, encoding, contrast, detail, max_side, subject_mask=None):
+        return self._portrait_pass(image, encoding, contrast, detail, max_side, subject_mask, None)
+
+    def _portrait_pass(self, image, encoding, contrast, detail, max_side, subject_mask, preparation):
         if image.ndim != 4 or image.shape[-1] != 3 or min(image.shape[1:3]) < 2:
             raise ValueError("Relief requires RGB images at least 2 × 2")
         batch, h, w, _ = image.shape
@@ -265,6 +274,10 @@ class ReliefPortrait:
         subject = np.empty_like(depth)
         preview = np.empty((batch, h, w, 3), dtype=np.uint8)
         relief, support = np.empty((2, h, w), dtype=np.float32)
+        if preparation is not None:
+            clean = np.empty((batch, h, w, 3), dtype=np.float32)
+            revised = np.empty((h, w), dtype=np.float32)
+            stats = np.empty(4, dtype=np.float32)
         statuses = []
         for i, frame in enumerate(image):
             rgb = _resized_rgb(frame, encoding, h, w)
@@ -275,11 +288,53 @@ class ReliefPortrait:
             ).decode()
             if status not in ("estimated", "supplied_mask", "no_boundary", "uncertain_boundary"):
                 raise RuntimeError(f"Relief frame {i}: {status}")
+            if preparation is not None:
+                repair, remove = preparation
+                result = _material(
+                    w, h, rgb, subject[i], repair and mask is None, remove,
+                    clean[i], revised, stats,
+                ).decode()
+                if result != "ok":
+                    raise RuntimeError(f"Relief frame {i}: {result}")
+                result = _portrait(
+                    w, h, clean[i], revised.ctypes.data, contrast, detail,
+                    depth[i], subject[i], relief, support,
+                ).decode()
+                if result != "supplied_mask":
+                    raise RuntimeError(f"Relief frame {i}: {result}")
+                status += f", added {int(stats[0])} pixels, pattern amplitude {stats[3]:.4f}"
             _spectral(w*h, depth[i], preview[i])
             statuses.append(f"{status} ({subject[i].mean():.1%} subject)")
-        return (
+        outputs = (
             _gray(1 - depth), torch.from_numpy(preview).float() / 255,
             torch.from_numpy(subject), ", ".join(statuses),
+        )
+        return outputs if preparation is None else (*outputs, torch.from_numpy(clean))
+
+
+class ReliefMaterialPortrait(ReliefPortrait):
+    RETURN_TYPES = ReliefPortrait.RETURN_TYPES + ("IMAGE",)
+    RETURN_NAMES = ReliefPortrait.RETURN_NAMES + ("linear_image",)
+    DESCRIPTION = (
+        "Experimental flat-backdrop mask repair and periodic reflectance suppression. "
+        "Feed linear_image to Ownership and Multiscale with linear encoding. "
+        "Disable pattern removal for real repeating relief."
+    )
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        inputs = super().INPUT_TYPES()
+        inputs["required"].update({
+            "repair_mask": ("BOOLEAN", {"default": True}),
+            "remove_pattern": ("BOOLEAN", {"default": False}),
+        })
+        return inputs
+
+    def reconstruct(self, image, encoding, contrast, detail, max_side,
+                    repair_mask, remove_pattern, subject_mask=None):
+        return self._portrait_pass(
+            image, encoding, contrast, detail, max_side, subject_mask,
+            (repair_mask, remove_pattern),
         )
 
 
@@ -615,6 +670,7 @@ NODE_CLASS_MAPPINGS = {
     "ReliefFromShading": ReliefFromShading,
     "ReliefNatural": ReliefNatural,
     "ReliefPortrait": ReliefPortrait,
+    "ReliefMaterialPortrait": ReliefMaterialPortrait,
 }
 NODE_DISPLAY_NAME_MAPPINGS = {
     "ReliefPose": "Relief • Head Pose",
@@ -625,4 +681,5 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "ReliefFromShading": "Relief • Shape from Shading",
     "ReliefNatural": "Relief • Natural Image",
     "ReliefPortrait": "Relief • Portrait Depth",
+    "ReliefMaterialPortrait": "Relief • Material Portrait",
 }

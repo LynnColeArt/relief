@@ -7,6 +7,7 @@ pub const patches = @import("solver/patches.zig");
 pub const dense = @import("solver/dense.zig");
 pub const natural = @import("solver/natural.zig");
 pub const portrait = @import("solver/portrait.zig");
+pub const material = @import("solver/material.zig");
 pub const multiscale = @import("solver/multiscale.zig");
 pub const pose = @import("solver/pose.zig");
 pub const scene = @import("solver/scene.zig");
@@ -34,6 +35,7 @@ test {
     _ = dense;
     _ = natural;
     _ = portrait;
+    _ = material;
     _ = multiscale;
     _ = pose;
     _ = scene;

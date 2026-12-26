@@ -195,3 +195,10 @@ export fn relief_correspondence(w: usize, h: usize, rgb: [*]const [3]f32, prior:
     stats.* = .{ result.supported, result.links };
     return "ok";
 }
+
+export fn relief_material(w: usize, h: usize, rgb: [*]const [3]f32, input: [*]const f32, fix: u8, filter: u8, out: [*][3]f32, mask: [*]f32, stats: *[4]f32) [*:0]const u8 {
+    const n = std.math.mul(usize, w, h) catch return "Overflow";
+    const r = @import("relief").reconstruction.material.solve(std.heap.page_allocator, w, h, rgb[0..n], input[0..n], fix != 0, filter != 0, out[0..n], mask[0..n]) catch |err| return @errorName(err);
+    stats.* = .{ @floatFromInt(r.repaired), r.frequency[0], r.frequency[1], r.amplitude };
+    return "ok";
+}

@@ -72,6 +72,31 @@ class TestRelief(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.multi.reconstruct(image, depth, mask[:1], "linear", 3)
 
+    def test_material_workflow(self):
+        workflow = json.loads(Path(__file__).with_name("material.json").read_text())
+        widgets = {n["type"]: n["widgets_values"] for n in workflow["nodes"]}
+        node = self.module.NODE_CLASS_MAPPINGS["ReliefMaterialPortrait"]()
+        image = torch.full((1, 128, 128, 3), 0.45)
+        depth, _, mask, _, clean = node.reconstruct(image, *widgets["ReliefMaterialPortrait"])
+        self.assertTrue(torch.all(clean < image))
+        for name in ("ReliefOwnership", "ReliefMultiscale"):
+            self.assertEqual(widgets[name][0], "linear")
+        fitted = self.ownership.reconstruct(clean, depth, *widgets["ReliefOwnership"])[0]
+        output = self.multi.reconstruct(clean, fitted, mask, *widgets["ReliefMultiscale"])[0]
+        torch.testing.assert_close(output, fitted)
+
+        y, x = torch.meshgrid(torch.arange(128), torch.arange(128), indexing="ij")
+        image = (0.3 * torch.exp(0.26 * torch.sin(2 * torch.pi * (0.07*x - 0.04*y))))
+        image = image[None, :, :, None].expand(1, 128, 128, 3)
+        supplied = torch.ones(image.shape[:3])
+        supplied[:, 40:50, 40:50] = 0
+        _, _, mask, _, clean = node.reconstruct(
+            image, "linear", 0.09, 0.045, 512, True, True, supplied
+        )
+        torch.testing.assert_close(mask, supplied)
+        self.assertLess(clean.std(), image.std() / 2)
+        torch.testing.assert_close(clean[mask == 0], image[mask == 0])
+
     def test_separated_workflow(self):
         workflow = json.loads(Path(__file__).with_name("bands.json").read_text())
         widgets = {n["type"]: n["widgets_values"] for n in workflow["nodes"]}
