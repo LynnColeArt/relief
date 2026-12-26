@@ -33,6 +33,7 @@ and [workflow](comfy/scene.json). It exposes the vertical prior separately.
 The optional [Automatic Architecture workflow](comfy/architecture.json) tests
 converging planes without a supplied mask.
 [Bidirectional boundary transport](docs/boundary-transport.md) is an opt-in experiment in the ownership node.
+See the [ownership research notebook](docs/ownership-experiments.md) for competing hierarchies and the placement experiment.
 
 [Surface Ownership](docs/ownership.md) compares connected surface fits in a
 [separate workflow](comfy/ownership.json).

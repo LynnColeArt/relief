@@ -10,6 +10,15 @@ import numpy as np
 def summarize(path):
     with path.open() as f:
         rows = list(csv.DictReader(f))
+    staged = "picked_order" in rows[0]
+    models = (
+        ("base", "order", "prune", "both", "pick", "defer")
+        if staged
+        else ("base", "weak", "new")
+    )
+    # On heads only, counts and outcomes refer to the same image. Reference
+    # rows mix original counts with inserted-object outcomes.
+    count_control = staged and "key" in rows[0]
     for key in rows[0]:
         if not key.startswith("base_"):
             continue
@@ -19,9 +28,15 @@ def summarize(path):
             if not r[key]:
                 continue
             unit = r["id"] if "id" in r else r["key"].rsplit("-", 1)[0]
-            groups.setdefault(unit, []).append(
-                [float(r[p + metric]) for p in ("base_", "weak_", "new_")]
-            )
+            scores = [float(r[p + "_" + metric]) for p in models]
+            if count_control:
+                lean = (
+                    "both"
+                    if int(r["both_owners"]) < int(r["prune_owners"])
+                    else "prune"
+                )
+                scores.append(float(r[lean + "_" + metric]))
+            groups.setdefault(unit, []).append(scores)
         if not groups:
             continue
         values = np.concatenate(list(groups.values()))
@@ -40,11 +55,21 @@ def summarize(path):
             "n": len(values),
             "clusters": len(groups),
         }
-        for i, model in enumerate(("base", "weak", "transport")):
-            result[model] = values[:, i].mean()
-        for i, model in enumerate(("base", "weak")):
-            delta = values[:, 2] - values[:, i]
-            low, high = np.percentile(means[:, 2] - means[:, i], [2.5, 97.5])
+        for i, model in enumerate(models):
+            result["transport" if model == "new" else model] = values[:, i].mean()
+        if staged:
+            result["fewer"] = values[:, -1].mean() if count_control else ""
+            contrasts = [(i, 0, models[i] + "_vs_base") for i in range(1, len(models))]
+            contrasts.extend([(5, 2, "defer_vs_prune"), (5, 3, "defer_vs_both")])
+            if count_control:
+                contrasts.append((5, 6, "defer_vs_fewer"))
+        else:
+            contrasts = [(2, 0, "base"), (2, 1, "weak")]
+        for target, reference, model in contrasts:
+            delta = values[:, target] - values[:, reference]
+            low, high = np.percentile(
+                means[:, target] - means[:, reference], [2.5, 97.5]
+            )
             result.update(
                 {
                     model + "_" + k: v
@@ -65,6 +90,6 @@ if __name__ == "__main__":
         r for name in ("refs", "heads") for r in summarize(folder / (name + ".csv"))
     ]
     with (folder / "summary.csv").open("w") as f:
-        writer = csv.DictWriter(f, stats[0].keys())
+        writer = csv.DictWriter(f, dict.fromkeys(k for row in stats for k in row))
         writer.writeheader()
         writer.writerows(stats)

@@ -9,6 +9,7 @@ const Vec = [6]f64;
 const none = std.math.maxInt(u32);
 pub const Kind = enum(u8) { constant, plane, quadratic };
 pub const Report = struct { leaves: usize, owners: usize = 0, models: [3]usize = @splat(0), prior_fallback: bool = false, lighting: enum { off, supplied, inferred, ambiguous, unsupported } = .off, azimuth: f64 = 0 };
+pub const TransportStage = enum(u8) { both, construction, pruning, compete };
 pub const Options = struct {
     scale: f32 = 400,
     shading: photometric.Options = .{},
@@ -21,6 +22,8 @@ pub const Options = struct {
     boundary: f64 = 0.30,
     /// Blend multiscale continuation evidence into edge costs in [0,1].
     transport: f64 = 0,
+    /// Compete compares pruning-only with full transport on identical leaves.
+    transport_stage: TransportStage = .both,
 };
 
 fn f(n: anytype) f64 {
@@ -36,6 +39,7 @@ fn dot(a: Vec, b: Vec) f64 {
     for (a, b) |x, y| s += x * y;
     return s;
 }
+const model_cost = [_]f64{ 1, 2.2, 4.5 };
 const Node = struct {
     gram: [6]Vec = @splat(@splat(0)),
     rhs: Vec = @splat(0),
@@ -95,9 +99,9 @@ const Node = struct {
             t[i] /= L[i][i];
             residual -= t[i] * t[i];
             const complexity: f64 = switch (i) {
-                0 => 1,
-                2 => 2.2,
-                5 => 4.5,
+                0 => model_cost[0],
+                2 => model_cost[1],
+                5 => model_cost[2],
                 else => continue,
             };
             var cost = weight * @max(0, residual) + complexity + self.penalty;
@@ -155,7 +159,10 @@ const Edge = struct {
     fn cheaper(_: void, a: Edge, b: Edge) bool {
         return a.score < b.score or (a.score == b.score and byId({}, a, b));
     }
-    fn update(e: *Edge, nodes: []const Node) void {
+    fn multiplier(e: Edge) f64 {
+        return 1 + e.adjustment / f(e.count);
+    }
+    fn rawScore(e: Edge, nodes: []const Node) f64 {
         const a = &nodes[e.a];
         const b = &nodes[e.b];
         var dc: f64 = 0;
@@ -164,12 +171,19 @@ const Edge = struct {
             dc += d * d;
         }
         const dz = @abs(a.rhs[0] / a.gram[0][0] - b.rhs[0] / b.gram[0][0]);
-        e.score = e.contrast / f(e.count) + 0.4 * @sqrt(dc / 3) + 0.25 * dz + e.jump / f(e.count);
-        e.score *= 1 + e.adjustment / f(e.count);
+        return e.contrast / f(e.count) + 0.4 * @sqrt(dc / 3) + 0.25 * dz + e.jump / f(e.count);
+    }
+    fn pruningScore(e: Edge, nodes: []const Node, stage: TransportStage) f64 {
+        return switch (stage) {
+            .both => e.score,
+            .compete => unreachable,
+            .construction => e.rawScore(nodes),
+            .pruning => e.score * e.multiplier(),
+        };
     }
 };
 
-fn coalesce(edges: []Edge, nodes: []const Node) []Edge {
+fn coalesce(edges: []Edge, nodes: []const Node, stage: TransportStage) []Edge {
     std.mem.sortUnstable(Edge, edges, {}, Edge.byId);
     var n: usize = 0;
     for (edges) |e| {
@@ -184,7 +198,10 @@ fn coalesce(edges: []Edge, nodes: []const Node) []Edge {
             n += 1;
         }
     }
-    for (edges[0..n]) |*e| e.update(nodes);
+    for (edges[0..n]) |*e| {
+        e.score = e.rawScore(nodes);
+        if (stage != .pruning) e.score *= e.multiplier();
+    }
     std.mem.sortUnstable(Edge, edges[0..n], {}, Edge.cheaper);
     return edges[0..n];
 }
@@ -208,6 +225,44 @@ pub fn solve(alloc: Allocator, w: usize, h: usize, rgb: []const RGB, depth: []co
     if (!(sh.strength >= 0 and sh.strength <= 2 and sh.slant >= 0 and sh.slant <= 2)) return error.InvalidParameter;
     if (sh.azimuth) |angle| if (!std.math.isFinite(angle)) return error.InvalidParameter;
     const leaves = try scene.segment(alloc, w, rgb, .{ .scale = opt.scale }, ids);
+    if (opt.transport_stage != .compete) return solveTree(alloc, w, h, rgb, depth, opt, leaves, ids, kinds, fit);
+    var candidate = opt;
+    candidate.transport_stage = .pruning;
+    if (opt.transport == 0 or leaves <= 2) return solveTree(alloc, w, h, rgb, depth, candidate, leaves, ids, kinds, fit);
+
+    // Keep only the alternate output planes alive across solves. Both trees
+    // start from the same connected labels, with identical pruning rules.
+    const alt_ids = try alloc.dupe(u32, ids);
+    defer alloc.free(alt_ids);
+    const first = try solveTree(alloc, w, h, rgb, depth, candidate, leaves, ids, kinds, fit);
+    candidate.transport_stage = .both;
+    const alt_kinds = try alloc.alloc(u8, n);
+    defer alloc.free(alt_kinds);
+    const alt_fit = try alloc.alloc(f32, n);
+    defer alloc.free(alt_fit);
+    const second = try solveTree(alloc, w, h, rgb, depth, candidate, leaves, alt_ids, alt_kinds, alt_fit);
+    if (selectionCost(first, fit, depth, opt.sigma) <= selectionCost(second, alt_fit, depth, opt.sigma)) return first;
+    @memcpy(ids, alt_ids);
+    @memcpy(kinds, alt_kinds);
+    @memcpy(fit, alt_fit);
+    return second;
+}
+
+// Tree barriers depend on merge history. Compare the returned fits using
+// only the common depth residual and per-model complexity.
+fn selectionCost(report: Report, fit: []const f32, depth: []const f32, sigma: f64) f64 {
+    var squared: f64 = 0;
+    for (fit, depth) |z, target| {
+        const d: f64 = z - target;
+        squared += d * d;
+    }
+    const m = report.models;
+    return 1000 * squared / (f(depth.len) * sigma * sigma) + model_cost[0] * f(m[0]) + model_cost[1] * f(m[1]) + model_cost[2] * f(m[2]);
+}
+
+fn solveTree(alloc: Allocator, w: usize, h: usize, rgb: []const RGB, depth: []const f32, opt: Options, leaves: usize, ids: []u32, kinds: []u8, fit: []f32) !Report {
+    const n = depth.len;
+    const sh = opt.shading;
     var report = Report{ .leaves = leaves };
     const nodes = try alloc.alloc(Node, 2 * leaves - 1);
     defer alloc.free(nodes);
@@ -241,7 +296,7 @@ pub fn solve(alloc: Allocator, w: usize, h: usize, rgb: []const RGB, depth: []co
     var used: u32 = @intCast(leaves);
     var edges = list.items;
     while (used < nodes.len) {
-        edges = coalesce(edges, nodes);
+        edges = coalesce(edges, nodes, opt.transport_stage);
         std.debug.assert(edges.len != 0);
         // Disjoint adjacent pairs merge in increasing order each round.
         for (edges) |edge| {
@@ -251,7 +306,8 @@ pub fn solve(alloc: Allocator, w: usize, h: usize, rgb: []const RGB, depth: []co
             // A paint edge alone is weak evidence for a split. Repeated
             // depth jumps across the actual interface reinforce it.
             const jump = edge.jump / f(edge.count);
-            const barrier = opt.boundary * edge.score * edge.score / 0.09 + jump * jump / 0.04;
+            const penalty = edge.pruningScore(nodes, opt.transport_stage);
+            const barrier = opt.boundary * penalty * penalty / 0.09 + jump * jump / 0.04;
             nodes[used] = Node.join(a, b, barrier);
             if (photo.len != 0) photo[used] = photometric.Moments.join(&photo[edge.a], &photo[edge.b]);
             a.parent = used;
@@ -368,8 +424,8 @@ test "tree joins painted stripes but keeps a depth step" {
         p.* = @splat(if (i % w / 10 % 2 == 0) @as(f32, 0.24) else 0.36);
         d.* = if (i % w < 30) 0.2 else 0.8;
     }
-    for ([_]f64{ 0, 1 }) |strength| {
-        const report = try solve(t.allocator, w, w, &rgb, &z, .{ .transport = strength }, &ids, &kinds, &fit);
+    for ([_]Options{ .{}, .{ .transport = 1 }, .{ .transport = 1, .transport_stage = .compete } }) |options| {
+        const report = try solve(t.allocator, w, w, &rgb, &z, options, &ids, &kinds, &fit);
         try t.expectEqual(6, report.leaves);
         try t.expectEqual(2, report.owners);
         try t.expect(ids[0] != ids[30]);
@@ -399,4 +455,22 @@ test "a full-frame copy of the scene prior falls back to constant patches" {
     var compare: [n]u32 = undefined;
     _ = try solve(t.allocator, w, w, &rgb, &z, .{ .max_kind = .constant }, &compare, &kinds, &fit);
     try t.expectEqualSlices(u32, &ids, &compare);
+}
+
+test "transport placement independently controls order and pruning" {
+    var nodes = [_]Node{.{}} ** 3;
+    for (&nodes) |*node| node.gram[0][0] = 1;
+    for ([_]TransportStage{ .construction, .pruning, .both }) |stage| {
+        var edges = [_]Edge{
+            .{ .a = 0, .b = 1, .contrast = 0.25, .jump = 0, .adjustment = 0.5 },
+            .{ .a = 0, .b = 1, .contrast = 0.25, .jump = 0, .adjustment = 0.5 },
+            .{ .a = 0, .b = 2, .contrast = 0.3125, .jump = 0 },
+        };
+        const merged = coalesce(&edges, &nodes, stage);
+        try std.testing.expectEqual(2, merged.len);
+        const pruning_only = stage == .pruning;
+        try std.testing.expectEqual(pruning_only, merged[0].b == 1);
+        const edge = merged[if (pruning_only) 0 else 1];
+        try std.testing.expectEqual(@as(f64, if (stage == .construction) 0.25 else 0.375), edge.pruningScore(&nodes, stage));
+    }
 }

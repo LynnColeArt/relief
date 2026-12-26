@@ -140,9 +140,14 @@ export fn relief_joint_ownership(width: usize, height: usize, rgb: [*]const [3]f
 }
 
 export fn relief_boundary_ownership(width: usize, height: usize, rgb: [*]const [3]f32, depth: [*]const f32, scale: f32, sigma: f32, boundary: f32, max_kind: u8, strength: f32, manual: u8, azimuth: f32, slant: f32, transport: f32, ids: [*]u32, kinds: [*]u8, fit: [*]f32, stats: *[6]usize, light: *[2]f32) [*:0]const u8 {
+    return relief_staged_ownership(width, height, rgb, depth, scale, sigma, boundary, max_kind, strength, manual, azimuth, slant, transport, 0, ids, kinds, fit, stats, light);
+}
+
+export fn relief_staged_ownership(width: usize, height: usize, rgb: [*]const [3]f32, depth: [*]const f32, scale: f32, sigma: f32, boundary: f32, max_kind: u8, strength: f32, manual: u8, azimuth: f32, slant: f32, transport: f32, stage: u8, ids: [*]u32, kinds: [*]u8, fit: [*]f32, stats: *[6]usize, light: *[2]f32) [*:0]const u8 {
+    if (stage > 3) return "InvalidParameter";
     const n = std.math.mul(usize, width, height) catch return "Overflow";
     if (max_kind > 2) return "InvalidParameter";
-    const r = @import("relief").reconstruction.ownership.solve(std.heap.page_allocator, width, height, rgb[0..n], depth[0..n], .{ .scale = scale, .sigma = sigma, .boundary = boundary, .transport = transport, .max_kind = @enumFromInt(max_kind), .shading = .{ .strength = strength, .azimuth = if (manual == 1) azimuth else null, .slant = slant } }, ids[0..n], kinds[0..n], fit[0..n]) catch |err| return @errorName(err);
+    const r = @import("relief").reconstruction.ownership.solve(std.heap.page_allocator, width, height, rgb[0..n], depth[0..n], .{ .scale = scale, .sigma = sigma, .boundary = boundary, .transport = transport, .transport_stage = @enumFromInt(stage), .max_kind = @enumFromInt(max_kind), .shading = .{ .strength = strength, .azimuth = if (manual == 1) azimuth else null, .slant = slant } }, ids[0..n], kinds[0..n], fit[0..n]) catch |err| return @errorName(err);
     stats.* = .{ r.leaves, r.owners, r.models[0], r.models[1], r.models[2], @intFromBool(r.prior_fallback) };
     light.* = .{ @floatFromInt(@intFromEnum(r.lighting)), @floatCast(r.azimuth) };
     return "ok";

@@ -23,15 +23,50 @@ linear = np.where(t <= 0.04045, t / 12.92, ((t + 0.055) / 1.055) ** 2.4)
 variants = {"base_": {}, "new_": {"transport": 1}, "weak_": {"boundary": 0.30 * 0.2**2}}
 
 
-def compare(rgb, prior):
-    return {key: joint(rgb, prior, 0.25, **opts) for key, opts in variants.items()}
+def selection_cost(candidate, prior):
+    """Compare final maps without a tree-dependent merge history or labels."""
+    _, _, fit, stats, *_ = candidate
+    residual = np.mean(np.square(fit - prior, dtype=np.float64))
+    return (
+        1000 * residual / float(np.float32(0.10)) ** 2
+        + stats[2]
+        + 2.2 * stats[3]
+        + 4.5 * stats[4]
+    )
 
 
-def partitions(im, prior=None):
+def compare(rgb, prior, staged):
+    configs = (
+        variants
+        if not staged
+        else {
+            "base_": {},
+            "order_": {"transport": 1, "stage": "construction"},
+            "prune_": {"transport": 1, "stage": "pruning"},
+            "both_": {"transport": 1},
+        }
+    )
+    maps = {key: joint(rgb, prior, 0.25, **opts) for key, opts in configs.items()}
+    if staged:
+        # Within each pair, only construction differs. Prefer standard order on ties.
+        for key, first, second in [
+            ("pick_", "base_", "order_"),
+            ("defer_", "prune_", "both_"),
+        ]:
+            maps[key] = min(
+                (maps[first], maps[second]), key=lambda m: selection_cost(m, prior)
+            )
+        native = joint(rgb, prior, 0.25, transport=1, stage="compete")
+        for got, expected in zip(native, maps["defer_"]):
+            np.testing.assert_array_equal(got, expected)
+    return maps
+
+
+def partitions(im, staged, prior=None):
     rgb = linear[np.asarray(im)]
     if prior is None:
         prior = solve(bridge(), rgb, 0.65)[0]
-    return compare(rgb, prior)
+    return compare(rgb, prior, staged)
 
 
 def metrics(ids, mask):
@@ -53,7 +88,7 @@ def head(job):
     with Image.open(
         args.root / "data/flame-comfy-dns-1000-v2" / (key + "-source.png")
     ) as im:
-        maps = partitions(im.convert("RGB"), portrait(bridge(), im)[0])
+        maps = partitions(im.convert("RGB"), args.stages, portrait(bridge(), im)[0])
     with Image.open(args.audit / "geometry" / row["conditioning_image"]) as control:
         truth = np.asarray(control)[:, :, 0] / 255
     mask = truth > 0
@@ -62,7 +97,16 @@ def head(job):
         scores = metrics(ids, mask)
         scores.update(owners=stats[1], corr=corr(-z[mask], truth[mask]))
         result.update({prefix + k: v for k, v in scores.items()})
+    if args.stages:
+        result.update(choices(maps))
     return result
+
+
+def choices(maps):
+    return {
+        "picked_order": int(maps["pick_"] is maps["order_"]),
+        "picked_both": int(maps["defer_"] is maps["both_"]),
+    }
 
 
 def reference(job):
@@ -71,14 +115,16 @@ def reference(job):
     with read(args.root / row["name"]) as source:
         source.thumbnail((512, 512))
         im = ImageOps.exif_transpose(source).convert("RGB")
-    maps = partitions(im)
+    maps = partitions(im, args.stages)
     small = partitions(
-        im.resize(tuple(round(s * 0.75) for s in im.size), Image.Resampling.LANCZOS)
+        im.resize(tuple(round(s * 0.75) for s in im.size), Image.Resampling.LANCZOS),
+        args.stages,
     )
     rgb, truth = occlusion(linear[np.asarray(im)], index)
     prior = solve(bridge(), rgb, 0.65)[0]
     result = {"id": index}
-    for prefix, (inserted, *_) in compare(rgb, prior).items():
+    insertions = compare(rgb, prior, args.stages)
+    for prefix, (inserted, *_) in insertions.items():
         ids = maps[prefix][0]
         scores = metrics(inserted, truth)
         scores.update(owners=maps[prefix][3][1], ari=stability(ids, small[prefix][0]))
@@ -89,6 +135,9 @@ def reference(job):
             )
         )
         result.update({prefix + k: v for k, v in scores.items()})
+    if args.stages:
+        result.update(choices(maps))
+        result.update({"insert_" + k: v for k, v in choices(insertions).items()})
     return result
 
 
@@ -97,6 +146,11 @@ if __name__ == "__main__":
     p.add_argument("mode", choices=("heads", "refs"))
     for key in ("root", "audit", "csv"):
         p.add_argument(key, type=Path)
+    p.add_argument(
+        "--stages",
+        action="store_true",
+        help="Run four transport placements and two competing-tree selectors",
+    )
     p.add_argument("--probes", type=Path)
     p.add_argument("--workers", type=int, default=6)
     args = p.parse_args()

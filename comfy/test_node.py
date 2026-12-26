@@ -95,6 +95,10 @@ class TestRelief(unittest.TestCase):
         on = self.ownership.reconstruct(*args, transport=1.0)
         torch.testing.assert_close(old[1], off[1])
         self.assertFalse(torch.equal(old[1], on[1]))
+        # With two leaves, order cannot change. Only the pruning penalty matters.
+        for stage, expected in [("construction", old), ("pruning", on), ("both", on), ("compete", on)]:
+            staged = self.ownership.reconstruct(*args, transport=1.0, transport_stage=stage)
+            torch.testing.assert_close(staged[1], expected[1])
         self.assertRaisesRegex(RuntimeError, "InvalidParameter",
                                self.ownership.reconstruct, *args, transport=1.1)
 
