@@ -1,5 +1,7 @@
 # Project Looking Glass · first operator study
 
+[Study II](looking-glass-directions.md) tests directed neighbor reads on the six local heads.
+
 Can a familiar image operator replace a learned spatial relationship?
 On these synthetic inputs, a head's resemblance to a Gaussian filter
 was a poor guide to which heads could be replaced together.
