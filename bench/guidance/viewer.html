@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Relief · Artist constraint lab</title>
+<style>
+*{box-sizing:border-box}body{background:#101720;color:#f1f4f7;font:16px/1.5 system-ui;margin:3vh auto;padding:0 3%;max-width:1240px}
+header,nav,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font-size:clamp(25px,3.5vw,42px);letter-spacing:-.04em;margin:0 auto 0 0}
+b{color:#72e5cd}p,footer{color:#b7c9da}section{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:24px 0}
+button,select{background:#233243;color:white;border:1px solid #435267;padding:9px 13px;border-radius:7px;font:inherit;cursor:pointer}
+button:hover,select:hover{border-color:#72e5cd}button.primary{background:#72e5cd;color:#112233;font-weight:650}
+canvas{width:100%;background:#0c1218;border-radius:8px;display:block;margin:10px 0}
+#input{cursor:crosshair}small{color:#b7c9da}strong{font-variant-numeric:tabular-nums;color:white}
+footer{border-top:1px solid #3a4b59;padding-top:15px}
+@media(max-width:760px){section{grid-template-columns:1fr 1fr}article:first-child{grid-column:1/-1}}
+</style>
+<header><h1>Relief <b> / </b> Artist constraint lab</h1><select id="example" aria-label="Example"><option>Head 5 · frontal</option><option selected>Head 5 · −30°</option><option>Head 519 · frontal</option></select></header>
+<p>Click a face to sample the rendered depth. Each mint dot supplies one measurement. The gold ring suggests the next location using remaining variance and image evidence.</p>
+<nav><select id="model" aria-label="Correction"><option>Plane correction</option><option>Local correction</option></select>
+<button class="primary" id="preset">Eight facial samples</button><button id="next">Add suggestion</button><button id="undo">Undo</button><button id="reset">Clear</button></nav>
+<section>
+<article>01 &nbsp; Input · <b id="count"></b><canvas id="input" width="192" height="192"></canvas><small id="message">Select up to 16 points.</small></article>
+<article>02 &nbsp; Edited depth<canvas id="depth" width="192" height="192"></canvas><small>White is near · fixed range</small></article>
+<article>03 &nbsp; <select id="mode" aria-label="Diagnostic" style="padding:0 6px"><option>Absolute error</option><option>Remaining variance</option><option>True depth</option><option>Original depth</option><option>Photometric residual</option><option>Observability</option><option>Mask certainty</option><option>Reflectance ambiguity</option><option>Click residual</option></select><canvas id="diag" width="192" height="192"></canvas><small id="legend"></small></article>
+</section>
+<footer>Facial depth RMSE <strong id="score"></strong> <b id="delta"></b></footer>
+<p><small>These are synthetic development examples. The score excludes benchmark click sites and your own samples. Plane edits preserve curvature inside a connected surface until clipping. Local edits can reshape features. The eight-point preset uses fixed portrait priorities and Gaussian variance for placement. Interactive suggestions follow the selected model. All computation runs locally in Zig compiled to WebAssembly.</small></p>
+<script>
+const cases=SAMPLE_DATA;
+const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const $=id=>document.getElementById(id);
+const n=192*192, clamp=x=>Math.max(0,Math.min(1,x));
+let buf,solve,example,anchors=[],proposal=n,planes,pixels,valid,face;
+function load(){
+ example=cases[$('example').selectedIndex]; anchors=[];
+ planes=new Float32Array(bytes(example.planes).buffer);
+ pixels=bytes(example.image); valid=bytes(example.valid); face=bytes(example.face);
+ buf.set(planes.subarray(0,2*n));redraw();
+}
+function paint(id,color){
+ const ctx=$(id).getContext('2d'),img=ctx.createImageData(192,192);
+ for(let i=0;i<n;i++){
+  const c=color(i); img.data.set([c[0],c[1],c[2],255],i*4);
+ }
+ ctx.putImageData(img,0,0);return ctx;
+}
+function redraw(){
+ const plane=$('model').selectedIndex===0,mode=$('mode').selectedIndex;
+ for(let i=0;i<n;i++){
+  const ok=valid[i]&&buf[n+i]>.9&&Math.hypot(i%192-96,Math.floor(i/192)-86)<=54;
+  buf[5*n+i]=ok?(1-planes[4*n+i]+.5*planes[6*n+i])*planes[5*n+i]/1.5:0;
+ }
+ anchors.forEach((v,i)=>{buf[6*n+2*i]=v;buf[6*n+2*i+1]=planes[2*n+v];buf[5*n+v]=0});
+ proposal=solve(anchors.length,+plane);
+ if(proposal>n)throw Error("Invalid native input");
+ const ctx=paint('input',i=>pixels.subarray(3*i,3*i+3));
+ function mark(i,fill){
+  if(i>=n)return;
+  ctx.beginPath();ctx.arc(i%192+.5,Math.floor(i/192)+.5,fill?2.5:4,0,2*Math.PI);
+  ctx.strokeStyle='#0f1420';ctx.lineWidth=2;ctx.stroke();
+  if(fill){ctx.fillStyle='#68ffe2';ctx.fill()}else{ctx.strokeStyle='#ffe169';ctx.lineWidth=1;ctx.stroke()}
+ }
+ anchors.forEach(i=>mark(i,true));if(anchors.length<16)mark(proposal,false);
+ const gray=z=>Array(3).fill(255*clamp((.56-z)/.29));
+ paint('depth',i=>gray(buf[2*n+i]));
+ paint('diag',i=>{
+  if(mode===2||mode===3)return gray(planes[(mode===2?2:0)*n+i]);
+  const v=clamp(mode===0?Math.abs(buf[2*n+i]-planes[2*n+i])*16:mode===1?buf[3*n+i]:mode===8?buf[4*n+i]*16:planes[(mode-1)*n+i]*(mode===4?5:1));
+  return mode===0&&!face[i]?[18,28,40]:[20+235*v,29+184*Math.sqrt(v),49+93*Math.sin(Math.PI*v)];
+ });
+ $('legend').textContent=['Facial error · dark 0 to gold 30 mm','Dark 0 to gold 1','White is near','White is near','Dark 0 to gold 0.2','Dark 0 to gold 1','Dark 0 to gold 1','Dark 0 to gold 1','Dark 0 to gold 30 mm'][mode];
+ let a=0,b=0,k=0;
+ for(let i=0;i<n;i++)if(face[i]&&!anchors.includes(i)){
+  a+=(buf[i]-planes[2*n+i])**2;b+=(buf[2*n+i]-planes[2*n+i])**2;k++;
+ }
+ $('count').textContent=anchors.length+' / 16';
+ $('score').textContent=(480*Math.sqrt(a/k)).toFixed(2)+' → '+(480*Math.sqrt(b/k)).toFixed(2)+' mm';
+ $('delta').textContent=((Math.sqrt(b/a)-1)*100).toFixed(1)+'%';
+}
+function add(i){
+ if(i>=n||!valid[i]||buf[n+i]<.5||anchors.includes(i)||anchors.length>=16)return;
+ anchors.push(i);redraw();
+}
+WebAssembly.instantiate(bytes("WASM_DATA")).then(({instance})=>{
+ const wasm=instance.exports;buf=new Float32Array(wasm.memory.buffer,wasm.address(),7*n);solve=wasm.update;
+ $('example').onchange=load;$('mode').onchange=$('model').onchange=redraw;
+ $('input').onclick=e=>{const r=e.target.getBoundingClientRect();add(Math.floor((e.clientY-r.top)*192/r.height)*192+Math.floor((e.clientX-r.left)*192/r.width))};
+ $('preset').onclick=()=>{anchors=example.preset.slice();redraw()};
+ $('next').onclick=()=>add(proposal);$('undo').onclick=()=>{anchors.pop();redraw()};$('reset').onclick=()=>{anchors=[];redraw()};load();
+}).catch(e=>{$('message').textContent=String(e)});
+</script></html>

@@ -45,6 +45,7 @@ For matte subjects, [Multiscale refinement](docs/multiscale.md) adds lighting se
 and local detail after surface ownership in a [dedicated workflow](comfy/multiscale.json).
 Try the opt-in [frequency-separated workflow](comfy/bands.json) for [B3 with a separate fine-detail pass](docs/bands.md).
 Try the opt-in [material workflow](comfy/material.json) for [foreground repair and periodic reflectance suppression](docs/material.md).
+The [artist guidance experiments](docs/guidance.md) add native sparse depth edits, ordinal constraints, diagnostics and an offline WebAssembly viewer.
 [Head Pose](docs/pose.md) adds optional pose-conditioned reconstruction with a private template bank.
 
 Use **Relief • Natural Image**. Load [the natural workflow](comfy/natural.json),
