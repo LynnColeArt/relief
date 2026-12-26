@@ -6,6 +6,7 @@ pub const Image = solver.Image;
 pub const patches = @import("solver/patches.zig");
 pub const dense = @import("solver/dense.zig");
 pub const hypotheses = @import("solver/hypotheses.zig");
+pub const waves = @import("solver/waves.zig");
 pub const design = @import("solver/design.zig");
 pub const sampling = @import("solver/sampling.zig");
 pub const Problem = solver.Problem;
@@ -24,4 +25,5 @@ test {
     _ = hypotheses;
     _ = sampling;
     _ = design;
+    _ = waves;
 }

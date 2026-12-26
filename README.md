@@ -72,6 +72,15 @@ fresh draws. A stricter three-reading policy repaired all 100 at higher
 cost. Zig computes conditional evidence and selects sites. The NumPy
 experiment fits the surfaces and manages the acquisition loop.
 
+### Continuous frequencies
+
+The [finite-window experiment](docs/continuous.md) fits real-valued
+wavevectors using a Zig height and slope Jacobian kernel. With image
+noise σ = 0.03, seven adaptive depths passed 59/60 fresh half-bin and
+random-offset tiles at ≥99% height R². A wider search passed all 30
+fresh half-bin cases with eight depths. The report includes an exact
+integer-frequency approximation bound and separate stopping costs.
+
 ### Linear baselines
 
 `@import("relief").reconstruction` exposes weighted normal integration
