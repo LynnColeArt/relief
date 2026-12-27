@@ -136,6 +136,8 @@ or retain experimental status.
 
 ## S1 · Locate the first broken decision
 
+[Basket ownership and corridor perspective](s1-scenes.md) · controlled substitutions and shape tests.
+
 Run this substitution study before implementing a general optimizer. Start
 from the same automatic run each time. Replace one input with known truth,
 then try selected pairs of substitutions. Report both the affected stage
