@@ -246,6 +246,8 @@ and evaluate a separate, documented conditioning bandwidth.
 
 [One known orientation](orientation.md) · propagation, cycle checks and lighting reversals.
 
+[Independent lighting evidence](illumination.md) · shadows, plane calibration, second sign checks and continuous curvature.
+
 1. On the S0 fixtures measure how often a single initial leaf spans a true
    cut. Sweep the existing merge scale. Compare a finer partition, a local
    split only at disputed boundaries and the current tree. Track fragmentation
