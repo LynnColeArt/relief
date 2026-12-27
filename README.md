@@ -28,6 +28,9 @@ Start or restart ComfyUI.
 
 ### Photographs and artwork
 
+The [diffusion conditioning roadmap](docs/scene-roadmap.md) lays out how to test
+monochrome and colored depth against source geometry and generated images.
+
 For mixed scenes try the experimental [Scene Ordering solver](docs/scene.md)
 and [workflow](comfy/scene.json). It exposes the vertical prior separately.
 The optional [Automatic Architecture workflow](comfy/architecture.json) tests
