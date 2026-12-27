@@ -41,7 +41,7 @@ CASES = [
 ]
 
 
-def scene(case, seed, turn=None):
+def scene(case, seed, turn=None, *, with_tilt=False):
     rng = np.random.default_rng(seed)
     signs = rng.permutation(np.tile([-1, 1], N // 2))
     az = rng.uniform(0, 360)
@@ -81,7 +81,8 @@ def scene(case, seed, turn=None):
             im = np.where(mask, im, 0).astype(np.uint8)
         surfaces.append(im)
         vectors.append(moment(im, (64, 64, 54), mask))
-    return np.array(surfaces), np.array(vectors), signs, angle
+    result = np.array(surfaces), np.array(vectors), signs, angle
+    return (*result, tilt) if with_tilt else result
 
 
 def predictions(case, vec, truth, local_only=False):
