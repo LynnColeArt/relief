@@ -73,6 +73,8 @@ lab. Stage numbers express dependencies, not a calendar.
 
 ## S0 · Make a failure reproducible
 
+[First basket and corridor run](s0-scenes.md) · fixtures, measurements and replay.
+
 Extend [the scene harness](../bench/scene.py) and its [tests](../bench/test_scene.py).
 Keep image loading and reporting in the bench. Exercise the same native Zig
 entry points as the workflows. A small PNG/JPEG batch runner is useful here
