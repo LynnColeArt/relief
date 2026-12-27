@@ -250,6 +250,8 @@ and evaluate a separate, documented conditioning bandwidth.
 
 [Shadow ownership on real photographs and controls](receiver.md) · projection, receiver planes, lighting changes and curvature transitions.
 
+[Multiple shadow owners](multi-shadow.md) · overlapping projections, object removals and receiver relief.
+
 1. On the S0 fixtures measure how often a single initial leaf spans a true
    cut. Sweep the existing merge scale. Compare a finer partition, a local
    split only at disputed boundaries and the current tree. Track fragmentation
