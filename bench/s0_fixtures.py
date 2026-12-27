@@ -23,7 +23,10 @@ def encode(linear):
     ).astype(np.uint8)
 
 
-def basket(background="print", light=-1, painted=False):
+FRUIT = ((244, 168, 52), (181, 202, 55), (309, 191, 63))
+
+
+def basket(background="print", light=-1, painted=False, *, fruit=FRUIT):
     """Orthographic height surfaces in pixels. The printed front is planar."""
     y, x = np.mgrid[:384, :512].astype(float)
     ids = np.zeros(x.shape, np.uint8)
@@ -63,11 +66,12 @@ def basket(background="print", light=-1, painted=False):
         np.stack([q * u / r, q * v / r, -t], axis=-1) / 8,
         [0.74, 0.33, 0.08],
     )
-    for label, cx, cy, radius, cz, color in [
-        (2, 244, 168, 52, 169, [0.77, 0.18, 0.045]),
-        (3, 181, 202, 55, 115, [0.64, 0.045, 0.035]),
-        (4, 309, 191, 63, 107, [0.36, 0.61, 0.055]),
+    for label, cz, color in [
+        (2, 169, [0.77, 0.18, 0.045]),
+        (3, 115, [0.64, 0.045, 0.035]),
+        (4, 107, [0.36, 0.61, 0.055]),
     ]:
+        cx, cy, radius = fruit[label - 2]
         dx, dy = x - cx, y - cy
         t = np.sqrt(np.maximum(0, radius**2 - dx**2 - dy**2))
         surface(label, t > 0, cz - t, np.stack([dx, dy, -t], axis=-1) / radius, color)
@@ -94,6 +98,8 @@ def basket(background="print", light=-1, painted=False):
         "crown": ((309, 191), (256, 191)),
         "front": ((256, 285), (70, 285)),
     }
+    if fruit != FRUIT:
+        probes = {}
     if painted:
         # A flat print with exactly the same RGB values.
         z.fill(300)
@@ -110,10 +116,10 @@ def basket(background="print", light=-1, painted=False):
     )
 
 
-def corridor(post=150, textured=True):
+def corridor(post=150, textured=True, *, center=(256, 192), focal=320):
     """Pinhole rays hit a rectangular room and a thin freestanding panel."""
     y, x = np.mgrid[:384, :512].astype(float)
-    u, v = (x - 256) / 320, (y - 192) / 320
+    u, v = (x - center[0]) / focal, (y - center[1]) / focal
     wall = 2.4 / np.maximum(abs(u), 1e-12)
     slab = 1.6 / np.maximum(abs(v), 1e-12)
     z = np.minimum(12, np.minimum(wall, slab))
@@ -158,6 +164,8 @@ def corridor(post=150, textured=True):
         "top": ((post, 108), (256, 192)),
         "bottom": ((post, 305), (256, 192)),
     }
+    if center != (256, 192) or focal != 320:
+        probes = {}
     return Fixture(
         encode(rgb),
         z,
@@ -167,8 +175,8 @@ def corridor(post=150, textured=True):
         probes,
         {
             "projection": "pinhole",
-            "focal": 320,
-            "center": [256, 192],
+            "focal": focal,
+            "center": list(center),
             "near": 2,
             "far": 12,
         },
