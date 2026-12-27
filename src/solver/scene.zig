@@ -159,16 +159,30 @@ pub fn solve(alloc: Allocator, w: usize, h: usize, rgb: []const RGB, opt: Option
     }
     try disjoint(distance, prior);
     const count = try segment(alloc, w, rgb, opt, labels);
+    return order(alloc, w, h, labels, count, opt.vertical, distance, prior);
+}
+
+/// Order supplied surfaces with the same junction votes as solve. IDs must
+/// cover [0, count). Disconnected pixels with one ID share a single depth.
+pub fn order(alloc: Allocator, w: usize, h: usize, labels: []const u32, count: usize, vertical: f32, distance: []f32, prior: []f32) !Report {
+    const n = try std.math.mul(usize, w, h);
+    if (w < 2 or h < 2 or n > end / 2 or labels.len != n or distance.len != n or prior.len != n) return error.InvalidShape;
+    if (count == 0 or count > n or !(vertical >= 0 and vertical <= 1)) return error.InvalidParameter;
+    try disjoint(labels, distance);
+    try disjoint(labels, prior);
+    try disjoint(distance, prior);
     const regions = try alloc.alloc(Region, count);
     defer alloc.free(regions);
     @memset(regions, .{});
     for (labels, 0..) |id, i| {
+        if (id >= count) return error.InvalidLabel;
         regions[id].area += 1;
         regions[id].rows += @floatFromInt(i / w);
     }
     for (regions) |*reg| {
+        if (reg.area == 0) return error.InvalidLabel;
         const mean: f32 = @floatCast(reg.rows / @as(f64, @floatFromInt(reg.area)));
-        reg.base = 0.5 + opt.vertical * (mean / float(h - 1) - 0.5);
+        reg.base = 0.5 + vertical * (mean / float(h - 1) - 0.5);
         reg.value = reg.base;
     }
     var graph: std.ArrayList(Junction) = .empty;
@@ -266,4 +280,22 @@ test "X junction and uniform surface supply no ordering" {
     try t.expectError(error.OverlappingBuffers, solve(t.allocator, w, w, &pixels, .{}, &ids, &z, &z));
     pixels[0][0] = std.math.nan(f32);
     try t.expectError(error.InvalidColor, solve(t.allocator, w, w, &pixels, .{}, &ids, &z, &prior));
+}
+
+test "supplied owners replay automatic ordering and reject missing or invalid IDs" {
+    const t = std.testing;
+    var rgb: [1024]RGB = undefined;
+    for (&rgb, 0..) |*pixel, i| pixel.* = @splat(if (i < 512) @as(f32, 0.5) else if (i % 32 < 16) @as(f32, 0) else @as(f32, 1));
+    var ids: [1024]u32 = undefined;
+    var z: [1024]f32 = undefined;
+    var prior: [1024]f32 = undefined;
+    const report = try solve(t.allocator, 32, 32, &rgb, .{}, &ids, &z, &prior);
+    const expected = z;
+    const base = prior;
+    try t.expectEqual(report, try order(t.allocator, 32, 32, &ids, report.regions, 0.65, &z, &prior));
+    try t.expectEqualSlices(f32, &expected, &z);
+    try t.expectEqualSlices(f32, &base, &prior);
+    try t.expectError(error.InvalidLabel, order(t.allocator, 32, 32, &ids, 4, 0, &z, &prior));
+    ids[0] = 3;
+    try t.expectError(error.InvalidLabel, order(t.allocator, 32, 32, &ids, 3, 0, &z, &prior));
 }
