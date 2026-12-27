@@ -244,6 +244,8 @@ and evaluate a separate, documented conditioning bandwidth.
 
 [Monochrome geometry and competing hypotheses](s2-monochrome.md) · sign ambiguity, shared light and seam refinement.
 
+[One known orientation](orientation.md) · propagation, cycle checks and lighting reversals.
+
 1. On the S0 fixtures measure how often a single initial leaf spans a true
    cut. Sweep the existing merge scale. Compare a finer partition, a local
    split only at disputed boundaries and the current tree. Track fragmentation

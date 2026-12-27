@@ -147,7 +147,7 @@ def report(out):
     summary = []
     for (case, method, turn), group in groups.items():
 
-        def mean(field):
+        def mean(field, group=group):
             return float(np.mean([r[field] for r in group]))
 
         summary.append(
@@ -269,7 +269,7 @@ def gallery(out):
         ):
             label(36, top + 99 + 29 * j, f"{val:2d}  {txt}", 19, colors[j + 1])
 
-        def point(i):
+        def point(i, top=top):
             return (1164 + int(X[i]) * 63, top + 23 + int(Y[i]) * 56)
 
         for i, j, _ in edges:
