@@ -254,6 +254,8 @@ and evaluate a separate, documented conditioning bandwidth.
 
 [Receiver discovery](shadow-discovery.md) · seam localization, light calibration, material classification and alternative caster sets.
 
+[Silhouettes as structured light](curve-receiver.md) · continuous curvature, correspondence, joint illumination and held-out photographic evidence.
+
 1. On the S0 fixtures measure how often a single initial leaf spans a true
    cut. Sweep the existing merge scale. Compare a finer partition, a local
    split only at disputed boundaries and the current tree. Track fragmentation
