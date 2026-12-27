@@ -248,6 +248,8 @@ and evaluate a separate, documented conditioning bandwidth.
 
 [Independent lighting evidence](illumination.md) · shadows, plane calibration, second sign checks and continuous curvature.
 
+[Shadow ownership on real photographs and controls](receiver.md) · projection, receiver planes, lighting changes and curvature transitions.
+
 1. On the S0 fixtures measure how often a single initial leaf spans a true
    cut. Sweep the existing merge scale. Compare a finer partition, a local
    split only at disputed boundaries and the current tree. Track fragmentation
