@@ -240,6 +240,8 @@ and evaluate a separate, documented conditioning bandwidth.
 
 ## S2 · Where does one surface end and another begin?
 
+[RGB-only arcs and room contacts](s2-scenes.md) · automatic proposals, JPEG stress and failures.
+
 1. On the S0 fixtures measure how often a single initial leaf spans a true
    cut. Sweep the existing merge scale. Compare a finer partition, a local
    split only at disputed boundaries and the current tree. Track fragmentation
