@@ -242,6 +242,8 @@ and evaluate a separate, documented conditioning bandwidth.
 
 [RGB-only arcs and room contacts](s2-scenes.md) · automatic proposals, JPEG stress and failures.
 
+[Monochrome geometry and competing hypotheses](s2-monochrome.md) · sign ambiguity, shared light and seam refinement.
+
 1. On the S0 fixtures measure how often a single initial leaf spans a true
    cut. Sweep the existing merge scale. Compare a finer partition, a local
    split only at disputed boundaries and the current tree. Track fragmentation
