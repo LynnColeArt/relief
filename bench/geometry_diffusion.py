@@ -43,16 +43,16 @@ def build(name, seed, w, h, arms=ARMS):
     )
 
 
-def run(folder, server):
+def run(folder, server, arms=ARMS):
     rows = []
     for name in SCENES:
         source = gray(folder / f"{name}-source.png")
         h, w = source.shape
         for seed in SEEDS[:2]:
-            workflow = build(name, seed, w, h)
+            workflow = build(name, seed, w, h, arms)
             if server:
                 execute(server, workflow, folder)
-            for arm in ARMS:
+            for arm in arms:
                 with Image.open(folder / f"{name}-{arm}-{seed}.png") as im:
                     sample = np.asarray(im.convert("L").resize((w, h)), dtype="f") / 255
                 rows.append(
@@ -65,5 +65,8 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("folder", type=Path)
     p.add_argument("--server")
+    p.add_argument(
+        "--arms", nargs="+", default=ARMS, help="prepared control map suffixes"
+    )
     args = p.parse_args()
-    run(args.folder, args.server)
+    run(args.folder, args.server, args.arms)

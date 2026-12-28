@@ -39,10 +39,14 @@ region prior or subject mask. Fusion writes split and matched maps in both
 encodings plus geometry and support. Status and warnings go to the terminal.
 
 Experimental `--mode joint` needs SciPy and OpenCV (opencv-python-headless).
-It exports joint, protected, single-scale and surface-only fits with matching
+It exports joint, protected, single-scale, surface-only and bounded fits with matching
 spectral PNGs. Use an input at least 512 pixels on its long side and at least
 48 on the short side after resizing to 512. The protected fit preserves
 surface boundaries, including mistakes in the supplied estimates.
+
+The [boundary experiment G5](docs/persistent-boundaries.md) adds `bounded.png`
+and `bounded_spectral.png` to that command. It uses the single-scale order,
+restores local jumps at recurring boundaries and limits steep changes elsewhere.
 
 [Geometry experiments G1–G4](docs/geometry-lab.md) compare the shipped paths
 with experimental surface fits and multiscale ordering.

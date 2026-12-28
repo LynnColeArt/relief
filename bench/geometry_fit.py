@@ -6,13 +6,18 @@ from scipy.fft import dctn, idctn
 from surface_proposals import propose
 
 
-def joint(anchor, natural, strength=0.26):
-    """Screened gradient fit with reflecting boundaries."""
-    h, w = anchor.shape
-    lap = 4 * (
+def laplacian(h, w):
+    """Eigenvalues of the positive Neumann grid Laplacian in the DCT-II basis."""
+    return 4 * (
         np.sin(np.pi * np.arange(h)[:, None] / (2 * h)) ** 2
         + np.sin(np.pi * np.arange(w) / (2 * w)) ** 2
     )
+
+
+def joint(anchor, natural, strength=0.26):
+    """Screened gradient fit with reflecting boundaries."""
+    h, w = anchor.shape
+    lap = laplacian(h, w)
     weight = lap / (lap + (2 * np.pi / 96) ** 2)
     # Minimize ||z-anchor||² + lambda ||gradient(z-strength*natural)||².
     return idctn(

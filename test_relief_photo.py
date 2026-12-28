@@ -29,7 +29,7 @@ class PhotoCLI(unittest.TestCase):
                 contextlib.redirect_stdout(io.StringIO()),
             ):
                 relief_photo.main()
-            for name in ("joint", "protected", "surface", "single"):
+            for name in ("joint", "protected", "surface", "single", "bounded"):
                 with Image.open(dest / f"{name}_spectral.png") as im:
                     self.assertEqual(im.size, (512, 384))
                     self.assertEqual(im.mode, "RGB")

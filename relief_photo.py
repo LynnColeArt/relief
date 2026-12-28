@@ -33,6 +33,7 @@ def experimental(node, image):
     try:
         from geometry_fit import reconstruct
         from junction_audit import stage
+        from persistent_edges import bounded
     finally:
         sys.path.pop(0)
     h, w = image.shape[1:3]
@@ -48,8 +49,9 @@ def experimental(node, image):
         f"vote coverage {model['single_support']:.1%} -> {model['multi_support']:.1%}, "
         f"opposed {model['opposed']:.1%}"
     )
+    maps["bounded"] = bounded(maps, levels)
     result = {}
-    for key in ("joint", "protected", "surface", "single"):
+    for key in ("joint", "protected", "surface", "single", "bounded"):
         # Use the same float32 distance plane as the bench PNG encoder.
         distance = np.asarray(1 - maps[key].clip(0, 1), dtype="f")
         result[key] = 1 - distance
