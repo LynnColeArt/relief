@@ -14,7 +14,7 @@ XY = np.dstack([X, Y])
 
 def project(sheet, stone, owner, pose):
     """Where was each target material sample in this earlier view?"""
-    cx, cy, k, sx, sy, angle = POSES[pose]
+    cx, cy, k, sx, sy, angle = POSES[pose] if isinstance(pose, str) else pose
     u, v = (sheet - [86, 302]).transpose(2, 0, 1) * 2
     uv = np.dstack([cx + (np.sin(k * u) / k if k else u), cy + v])
     c, t = np.cos(np.radians(angle)), np.sin(np.radians(angle))

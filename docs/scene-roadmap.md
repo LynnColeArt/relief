@@ -260,6 +260,7 @@ and evaluate a separate, documented conditioning bandwidth.
 [Fixed-seed ComfyUI evaluation](fixed-diffusion.md) · integrated geometry, Natural detail and paired monochrome and spectral diffusion controls.
 [Surface identity](surface-identity.md) · gain sweep, spectral decoding, paint versus shape and landmark checks.
 [Appearance transport](appearance-transport.md) · visibility, cached observations and sampler protection on moving geometry.
+[Persistent surface memory](persistent-memory.md) · recursive generation, subpixel tracking and repeated occlusion.
 
 1. On the S0 fixtures measure how often a single initial leaf spans a true
    cut. Sweep the existing merge scale. Compare a finer partition, a local

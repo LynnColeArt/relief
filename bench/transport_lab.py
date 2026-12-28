@@ -24,7 +24,7 @@ def remap(a, uv):
 
 
 def geometry(pose):
-    cx, cy, k, sx, sy, angle = POSES[pose]
+    cx, cy, k, sx, sy, angle = POSES[pose] if isinstance(pose, str) else pose
     # Orthographic projection of a cylindrical strip parametrized by arc length.
     theta = np.arcsin(np.clip(k * (X - cx), -1, 1))
     s = theta / k if k else X - cx
