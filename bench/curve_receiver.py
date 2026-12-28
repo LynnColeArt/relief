@@ -125,7 +125,7 @@ def combine(rows):
     )
 
 
-def fit(rows, degree, oracle=None, local=False):
+def fit(rows, degree, oracle=None, local=False, *, information=False):
     x, y, t = rows
     A = design(x, y, degree)
     if local:
@@ -159,6 +159,8 @@ def fit(rows, degree, oracle=None, local=False):
         )
     light = c[0] / GAP
     z = -((FLEX if local else BASIS)[:, :, 1 : len(c)] @ c[1:]) / max(light, 0.1)
+    if information:
+        return z, light, observed, A.T @ (weight[:, None] * A), penalty
     return z, light, observed
 
 
