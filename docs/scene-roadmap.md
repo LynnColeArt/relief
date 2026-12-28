@@ -262,6 +262,7 @@ and evaluate a separate, documented conditioning bandwidth.
 [Appearance transport](appearance-transport.md) · visibility, cached observations and sampler protection on moving geometry.
 [Persistent surface memory](persistent-memory.md) · recursive generation, subpixel tracking and repeated occlusion.
 [Surface intent](surface-intent.md) · bounded atlas, edit provenance and 50 successive generations.
+[New surface identity](surface-admission.md) · proposal, authorship, independent observations and a held-out check.
 
 1. On the S0 fixtures measure how often a single initial leaf spans a true
    cut. Sweep the existing merge scale. Compare a finer partition, a local

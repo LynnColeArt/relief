@@ -1,0 +1,13 @@
+condition,shadow,changed,n,accepted,wrong
+clean,True,False,17017,0,0
+clean,True,True,17017,12404,0
+clean,False,True,17017,17011,0
+moving,True,False,17017,0,0
+moving,True,True,17017,7841,0
+moving,False,True,17017,9489,0
+stationary,True,False,17017,0,0
+stationary,True,True,17017,16774,4260
+stationary,False,True,17017,12288,2
+glare,True,False,17017,0,0
+glare,True,True,17017,12137,0
+glare,False,True,17017,12252,0
