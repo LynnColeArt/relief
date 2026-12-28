@@ -83,3 +83,5 @@ PYTHONPATH=bench python3 -m unittest test_admission
 ```
 
 Priority review questions are how to validate acquisition independence, how to replace a disputed candidate without losing its provenance, and how to adapt the tolerance to local registration uncertainty. Stable shared bias remains the critical failure case.
+
+See [Choosing the next observation](next-observation.md) for measured challenges without independence labels.
