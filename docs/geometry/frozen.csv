@@ -1,0 +1,17 @@
+scene,radius,tolerance,accepted
+library,6,1,17
+library,6,2,29
+library,7,1,9
+library,7,2,17
+apples,6,1,1
+apples,6,2,12
+apples,8,1,2
+apples,8,2,2
+field,6,1,2
+field,6,2,10
+field,7,1,0
+field,7,2,5
+bust,6,1,1
+bust,6,2,7
+bust,8,1,0
+bust,8,2,1

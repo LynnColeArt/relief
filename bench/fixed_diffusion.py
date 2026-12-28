@@ -99,14 +99,22 @@ def graph(scene, seed, arms):
             detail=1.0,
             **options,
         )
+    return sample_graph(workflow, scene, seed, arms, CONTROLS, PROMPTS[scene], 448, 512)
+
+
+def sample_graph(workflow, scene, seed, arms, controls, prompt, width, height):
+    """Attach paired samplers to either computed or pre-rendered control maps."""
+
+    def add(idx, kind, **inputs):
+        workflow[str(idx)] = {"class_type": kind, "inputs": inputs}
+
     add(8, "CheckpointLoaderSimple", ckpt_name=CHECKPOINT)
     add(9, "ControlNetLoader", control_net_name=CONTROL)
     add(
         10,
         "CLIPTextEncode",
         clip=["8", 1],
-        text=PROMPTS[scene]
-        + ", natural lighting, intricate surface details, sharp focus",
+        text=prompt + ", natural lighting, intricate surface details, sharp focus",
     )
     add(
         11,
@@ -114,18 +122,18 @@ def graph(scene, seed, arms):
         clip=["8", 1],
         text="text, watermark, illustration, cartoon, blurry, low quality",
     )
-    add(12, "EmptyLatentImage", width=448, height=512, batch_size=1)
+    add(12, "EmptyLatentImage", width=width, height=height, batch_size=1)
     for arm in arms:
-        i = 20 + 5 * list(CONTROLS).index(arm)
+        i = 20 + 5 * list(controls).index(arm)
         pos, neg = ["10", 0], ["11", 0]
-        if CONTROLS[arm]:
+        if controls[arm]:
             add(
                 i,
                 "ControlNetApplyAdvanced",
                 positive=pos,
                 negative=neg,
                 control_net=["9", 0],
-                image=CONTROLS[arm],
+                image=controls[arm],
                 strength=1.0,
                 start_percent=0.0,
                 end_percent=1.0,
@@ -134,7 +142,7 @@ def graph(scene, seed, arms):
             add(
                 i + 4,
                 "SaveImage",
-                images=CONTROLS[arm],
+                images=controls[arm],
                 filename_prefix=f"relief_evaluation/{scene}-{arm}-map",
             )
         add(

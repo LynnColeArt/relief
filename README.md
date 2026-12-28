@@ -13,6 +13,40 @@ reflections change the illustration without adding bumps to the water.
 The mast, sails and rigging have their own depth. Inlet maps near to red
 and far to blue. Grayscale runs from black to white.
 
+## PNG and JPEG command line
+
+Run a single photo without installing ComfyUI. Build the shared library with
+Zig 0.16.0. Use Python 3.10+ with Pillow, NumPy and PyTorch (CPU is fine).
+Fusion also needs SciPy. The CLI calls the same non-neural solvers as the nodes.
+
+```sh
+zig build comfy -Doptimize=ReleaseFast
+python3 relief_photo.py library.jpg out/natural
+python3 relief_photo.py library.jpg out/joint --mode joint
+python3 relief_photo.py library.jpg out/scene --mode scene --max-side 1024
+python3 relief_photo.py bust.png out/portrait --mode portrait
+python3 relief_photo.py library.jpg out/fusion --mode fusion --max-side 1024
+python3 relief_photo.py bust.png out/fusion-bust --mode fusion --geometry portrait
+```
+
+Use a new or empty output directory per run. Inputs follow EXIF orientation,
+use sRGB and ignore alpha. The default long side is at most 512 pixels.
+Natural, Scene and Portrait accept a maximum of 2048. Fusion requires the
+resized dimensions to be between 48 and 1024. Outputs are 8-bit display PNGs.
+Natural writes white-raised local depth, normals, confidence and a spectral
+preview. Scene and Portrait write white-near depth, a spectral preview and a
+region prior or subject mask. Fusion writes split and matched maps in both
+encodings plus geometry and support. Status and warnings go to the terminal.
+
+Experimental `--mode joint` needs SciPy and OpenCV (opencv-python-headless).
+It exports joint, protected, single-scale and surface-only fits with matching
+spectral PNGs. Use an input at least 512 pixels on its long side and at least
+48 on the short side after resizing to 512. The protected fit preserves
+surface boundaries, including mistakes in the supplied estimates.
+
+[Geometry experiments G1–G4](docs/geometry-lab.md) compare the shipped paths
+with experimental surface fits and multiscale ordering.
+
 ## ComfyUI
 
 Build with Zig 0.16.0 for the machine running ComfyUI. Relief runs on the CPU
