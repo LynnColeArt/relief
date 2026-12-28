@@ -258,6 +258,7 @@ and evaluate a separate, documented conditioning bandwidth.
 
 [Observability and fusion](observable-fusion.md) · derivative uncertainty, protected detail, silhouette hypotheses and physical stereo controls.
 [Fixed-seed ComfyUI evaluation](fixed-diffusion.md) · integrated geometry, Natural detail and paired monochrome and spectral diffusion controls.
+[Surface identity](surface-identity.md) · gain sweep, spectral decoding, paint versus shape and landmark checks.
 
 1. On the S0 fixtures measure how often a single initial leaf spans a true
    cut. Sweep the existing merge scale. Compare a finer partition, a local
