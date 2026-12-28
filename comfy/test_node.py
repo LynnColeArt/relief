@@ -41,6 +41,38 @@ class TestRelief(unittest.TestCase):
         cls.portrait = module.NODE_CLASS_MAPPINGS["ReliefPortrait"]()
         cls.natural = module.NODE_CLASS_MAPPINGS["ReliefNatural"]()
 
+    def test_fusion_bands(self):
+        x = np.pi * (np.arange(96) + .5) / 96
+        broad = np.broadcast_to(np.cos(2*x), (63, 96))
+        fine = np.cos(12*x)
+        np.testing.assert_allclose(self.module._fusion_low(broad + fine), broad, atol=1e-12)
+        split, matched, gain = self.module._fusion_maps(broad + fine, broad, 1.)
+        np.testing.assert_allclose(split, matched, atol=1e-4)
+        self.assertAlmostEqual(gain, 1., places=3)
+
+    def test_fusion_pair(self):
+        node = self.module.ReliefExperimentalFusion()
+        _, _, image = surface(65, 81)
+        image = image.repeat(2, 1, 1, 1)
+        depth = image.clone()
+        result = node.reconstruct(image, depth=depth, support=torch.zeros(image.shape[:3]))
+        self.assertIn("light auto", result[-1])
+        torch.testing.assert_close(result[4], depth)
+        for mono, color in (result[:2], result[2:4]):
+            self.assertEqual(mono.shape, image.shape)
+            self.assertTrue(torch.isfinite(mono).all())
+            for field, rgb in zip(mono, color):
+                preview = np.empty(rgb.shape, np.uint8)
+                self.module._spectral(65*81, 1-field[..., 0].numpy(), preview)
+                np.testing.assert_array_equal(preview, (rgb.numpy()*255).round())
+        with self.assertRaisesRegex(ValueError, "support"):
+            node.reconstruct(image, depth=depth, support=torch.ones(1, 65, 81))
+        with self.assertRaisesRegex(ValueError, "grayscale"):
+            node.reconstruct(image, depth=result[1])
+        flat = node.reconstruct(torch.full((1, 64, 64, 3), .5))
+        self.assertIn("scene", flat[-1])
+        self.assertTrue(torch.isfinite(flat[0]).all())
+
     def test_pose_bank(self):
         node = self.module.NODE_CLASS_MAPPINGS["ReliefPose"]()
         image = torch.full((2, 48, 48, 3), 0.3)

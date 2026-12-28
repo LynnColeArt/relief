@@ -15,8 +15,9 @@ and far to blue. Grayscale runs from black to white.
 
 ## ComfyUI
 
-Build with Zig 0.16.0 for the machine running ComfyUI. Both nodes use
-ComfyUI’s existing NumPy and PyTorch packages and runs on the CPU.
+Build with Zig 0.16.0 for the machine running ComfyUI. Relief runs on the CPU
+with NumPy and PyTorch. [Experimental Fusion](docs/fixed-diffusion.md) also
+uses SciPy and includes a [paired ControlNet workflow](comfy/experimental.json).
 
 ```sh
 zig build comfy -Doptimize=ReleaseFast

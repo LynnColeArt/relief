@@ -661,7 +661,149 @@ class ReliefPose:
         return _gray(1-result), torch.from_numpy(preview).float()/255, _gray(1-base), " | ".join(notes)
 
 
+def _fusion_low(a):
+    from scipy.fft import dctn, idctn
+
+    h, w = a.shape
+    f = np.hypot(np.arange(h)[:, None] / (2 * h), np.arange(w) / (2 * w))
+    weight = 0.5 - 0.5 * np.cos(np.pi * np.clip(2 - 48 * f, 0, 1))
+    return idctn(dctn(a, norm="ortho") * weight, norm="ortho")
+
+
+def _fusion_light(shape, rgb, support):
+    from scipy.ndimage import gaussian_filter
+
+    y, x = np.gradient(shape)
+    normals = np.stack([-x, -y, np.ones_like(x)], axis=-1)
+    normals /= np.linalg.norm(normals, axis=-1, keepdims=True)
+    a = normals[::3, ::3].reshape(-1, 3)
+    gray = rgb @ [0.2126, 0.7152, 0.0722]
+    b = gaussian_filter(gray, 3)[::3, ::3].ravel()
+    prior = support[::3, ::3].ravel()
+    weights = prior
+    for _ in range(4):
+        light = np.linalg.solve(
+            a.T @ (weights[:, None] * a) + 0.01 * np.eye(3), a.T @ (weights * b)
+        )
+        weights = prior / np.hypot(1, (a @ light - b) / 0.04)
+    if np.linalg.norm(light[:2]) < 0.01:
+        return None
+    return math.atan2(light[1], light[0])
+
+
+def _fusion_maps(natural, geometry, detail):
+    n = natural.astype(float) - natural.mean(dtype=float)
+    residual = (n - _fusion_low(n)) * detail
+    broad = _fusion_low(geometry - geometry.mean())
+
+    def rms(x):
+        return np.sqrt(np.mean(x * x))
+
+    target = max(0.05, np.quantile(abs(n), 0.995))
+    lo, hi = 0.0, 1.0
+    for _ in range(14):
+        mid = (lo + hi) / 2
+        if np.quantile(abs(residual + mid * broad), 0.995) < target:
+            lo = mid
+        else:
+            hi = mid
+    gain = max(hi, 0.25 * min(1.0, rms(n) / max(1e-9, rms(broad))))
+
+    def display(a):
+        return np.clip(0.5 + 0.5 * a / max(0.05, np.quantile(abs(a), 0.995)), 0, 1)
+
+    return display(residual + broad), display(residual + gain * broad), gain
+
+
+class ReliefExperimentalFusion:
+    CATEGORY = "image/Relief/experimental"
+    FUNCTION = "reconstruct"
+    RETURN_TYPES = ("IMAGE", "IMAGE", "IMAGE", "IMAGE", "IMAGE", "MASK", "STRING")
+    RETURN_NAMES = (
+        "split",
+        "split_spectral",
+        "matched",
+        "matched_spectral",
+        "geometry",
+        "support",
+        "status",
+    )
+    DESCRIPTION = (
+        "Fuse white-near depth with local Natural relief. Without depth, use Scene Ordering. "
+        "Optional support weights lighting only. Spectral outputs are RGB encodings."
+    )
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "image": ("IMAGE",),
+                "lighting": (["guided", "auto", "auto flipped"],),
+                "span": ("FLOAT", {"default": 32.0, "min": 0.1, "max": 256.0}),
+                "detail": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 5.0}),
+            },
+            "optional": {"depth": ("IMAGE",), "support": ("MASK",)},
+        }
+
+    def reconstruct(
+        self, image, lighting="guided", span=32.0, detail=1.0, depth=None, support=None
+    ):
+        source = "supplied"
+        if depth is None:
+            depth = ReliefScene().reconstruct(image, "sRGB", 400.0, 0.65, 1024)[0]
+            source = "scene"
+        _, g = _scene_distance(image, depth)
+        if not np.isfinite(g).all() or g.min() < 0 or g.max() > 1:
+            raise ValueError("Expected finite normalized depth")
+        batch, h, w = g.shape
+        if support is None:
+            weights = np.ones_like(g)
+        else:
+            weights = support.detach().cpu().float().numpy()
+            if weights.shape != g.shape or not np.isfinite(weights).all():
+                raise ValueError("Match support to the depth batch and dimensions")
+            weights = weights.clip(0, 1)
+        mono = np.empty((2, batch, h, w), np.float32)
+        color = np.empty((*mono.shape, 3), np.uint8)
+        log = []
+        for i, frame in enumerate(image):
+            rgb = _resized_rgb(frame, "sRGB", h, w)
+            shape = g[i].astype(float) * span
+            angle = (
+                _fusion_light(shape, rgb, weights[i]) if lighting == "guided" else None
+            )
+            mode = 0 if angle is not None else (2 if lighting == "auto flipped" else 1)
+            z, conf = np.empty((2, h, w), np.float32)
+            status = _natural(
+                w,
+                h,
+                rgb,
+                mode,
+                angle or 0.0,
+                0.65,
+                16,
+                z,
+                conf,
+                np.empty(3, np.float32),
+            )
+            if status != b"ok":
+                raise RuntimeError(f"Relief frame {i}: {status}")
+            mono[0, i], mono[1, i], gain = _fusion_maps(z, shape, detail)
+            for j in range(2):
+                _spectral(w * h, 1 - mono[j, i], color[j, i])
+            direction = (
+                f"{math.degrees(angle):.1f} deg"
+                if angle is not None
+                else ("auto" if mode == 1 else "auto flipped")
+            )
+            log.append(f"{source}, light {direction}, matched gain {gain:.4f}")
+        return (_gray(mono[0]), torch.from_numpy(color[0]).float()/255,
+                _gray(mono[1]), torch.from_numpy(color[1]).float()/255,
+                _gray(g), torch.from_numpy(weights), " | ".join(log))
+
+
 NODE_CLASS_MAPPINGS = {
+    "ReliefExperimentalFusion": ReliefExperimentalFusion,
     "ReliefPose": ReliefPose,
     "ReliefMultiscale": ReliefMultiscale,
     "ReliefOwnership": ReliefOwnership,
@@ -673,6 +815,7 @@ NODE_CLASS_MAPPINGS = {
     "ReliefMaterialPortrait": ReliefMaterialPortrait,
 }
 NODE_DISPLAY_NAME_MAPPINGS = {
+    "ReliefExperimentalFusion": "Relief • Experimental Fusion",
     "ReliefPose": "Relief • Head Pose",
     "ReliefMultiscale": "Relief • Multiscale",
     "ReliefOwnership": "Relief • Surface Ownership",
