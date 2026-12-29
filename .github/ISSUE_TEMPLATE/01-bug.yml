@@ -1,0 +1,31 @@
+name: Bug report
+description: Show us what went wrong and how to reproduce it.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report is public. If users could be at risk, [report privately](https://github.com/LynnColeArt/relief/security/advisories/new).
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What went wrong?
+      description: What did you expect, and what happened instead?
+      placeholder: The basket handle appears behind the grass in the depth map.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the command or node, input size, settings, and seed if relevant.
+  - type: input
+    id: environment
+    attributes:
+      label: Relief version and system
+      description: Include the release or commit, OS version, and architecture if known.
+      placeholder: Relief commit, Zig 0.16.0, Ubuntu 24.04, x86_64
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Supporting files or output
+      description: Attach a shareable input, output maps, workflow, or logs. Remove private data and image metadata first.

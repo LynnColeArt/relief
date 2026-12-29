@@ -1,0 +1,25 @@
+name: Technical discussion
+description: Discuss a design decision, algorithm, or major refactor before implementation.
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: What decision do we need to make?
+      description: Describe the problem and the part of Relief it affects.
+    validations:
+      required: true
+  - type: textarea
+    id: approaches
+    attributes:
+      label: Approaches and trade-offs
+      description: Compare options, including keeping the current design. What would each cost us?
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence and open questions
+      description: Include examples, measurements, references, or derivations where useful. Go long if the math is juicy.
+  - type: textarea
+    id: verification
+    attributes:
+      label: How could we test the proposal?
+      description: Identify behavior to preserve, edge cases to exercise, or benchmarks to compare.

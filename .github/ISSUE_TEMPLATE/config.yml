@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a vulnerability privately
+    url: https://github.com/LynnColeArt/relief/security/advisories/new
+    about: Start here if publishing details could put users at risk or you're unsure.
+  - name: Questions and experiments
+    url: https://github.com/LynnColeArt/relief/discussions
+    about: Ask for help, compare maps, or share an experiment.

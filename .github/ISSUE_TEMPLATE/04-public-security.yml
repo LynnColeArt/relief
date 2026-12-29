@@ -1,0 +1,44 @@
+name: Public security concern
+description: Only for concerns that are safe to discuss in public. Give us all the details.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Anyone can read this issue.** If you're unsure, [report privately](https://github.com/LynnColeArt/relief/security/advisories/new).
+
+        Be verbose. Include everything you know that is safe to publish, even if the report is incomplete.
+        Remove secrets and personal information from text and attachments. [Security policy](https://github.com/LynnColeArt/relief/blob/main/SECURITY.md)
+  - type: checkboxes
+    id: disclosure
+    attributes:
+      label: Public disclosure
+      options:
+        - label: I have checked that this report and its attachments are safe to publish.
+          required: true
+  - type: textarea
+    id: observations
+    attributes:
+      label: What did you discover?
+      description: Explain how you found the problem, what you expected, and what you observed.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Affected builds and environments
+      description: Include versions, commits, OS, architecture, dependencies, settings, and unaffected builds you tested.
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact and exposure
+      description: Who could be affected and under what conditions? Separate confirmed effects from suspected ones.
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction and evidence
+      description: Include safe reproduction steps, prerequisites, sanitized logs, stack traces, and sample files.
+  - type: textarea
+    id: analysis
+    attributes:
+      label: Analysis and additional findings
+      description: Share suspected causes, mitigations, proposed fixes, remaining questions, and anything else you learned.

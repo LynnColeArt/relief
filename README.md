@@ -500,6 +500,15 @@ the favorable case gives an expected estimate of 0.049971 and a noise standard
 deviation of 0.001820. This is a known-pattern measurement over 256 samples.
 It establishes neither subpixel lateral resolution nor accuracy on photographs.
 
+## Community
+
+[Ask a question or share an experiment](https://github.com/LynnColeArt/relief/discussions)
+or [open an issue](https://github.com/LynnColeArt/relief/issues/new/choose).
+**Every pull request must reference a Relief issue.** See the
+[contribution guide](CONTRIBUTING.md) and [code of conduct](CODE_OF_CONDUCT.md).
+For sensitive reports, follow the
+[security policy](SECURITY.md).
+
 ## License
 
 Relief is available under the [MIT License](LICENSE), including version
