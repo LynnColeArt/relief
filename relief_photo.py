@@ -33,6 +33,7 @@ def experimental(node, image):
     try:
         from geometry_fit import reconstruct
         from junction_audit import stage
+        from ownership_votes import encode, owned
         from persistent_edges import bounded
     finally:
         sys.path.pop(0)
@@ -50,12 +51,16 @@ def experimental(node, image):
         f"opposed {model['opposed']:.1%}"
     )
     maps["bounded"] = bounded(maps, levels)
+    maps["owned"] = owned(maps, levels)
     result = {}
-    for key in ("joint", "protected", "surface", "single", "bounded"):
+    for key in ("joint", "protected", "surface", "single", "bounded", "owned"):
         # Use the same float32 distance plane as the bench PNG encoder.
         distance = np.asarray(1 - maps[key].clip(0, 1), dtype="f")
         result[key] = 1 - distance
         result[key + "_spectral"] = spectral(node, distance)
+    for key in ("bounded", "owned"):
+        mono = np.rint(result[key] * 255).astype(float) / 255
+        result[key + "_luma"] = encode(mono, result[key + "_spectral"])["luma"]
     return result
 
 
@@ -129,7 +134,7 @@ def main():
             if (
                 values.ndim == 3
                 and name not in ("normals", "spectral_preview")
-                and not name.endswith("_spectral")
+                and not name.endswith(("_spectral", "_luma"))
             ):
                 values = values[..., 0]
             Image.fromarray(np.rint(values.clip(0, 1) * 255).astype("uint8")).save(

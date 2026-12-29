@@ -43,12 +43,12 @@ def build(name, seed, w, h, arms=ARMS):
     )
 
 
-def run(folder, server, arms=ARMS):
+def run(folder, server, arms=ARMS, *, seeds=SEEDS[:2], report="diffusion.csv"):
     rows = []
     for name in SCENES:
         source = gray(folder / f"{name}-source.png")
         h, w = source.shape
-        for seed in SEEDS[:2]:
+        for seed in seeds:
             workflow = build(name, seed, w, h, arms)
             if server:
                 execute(server, workflow, folder)
@@ -58,7 +58,7 @@ def run(folder, server, arms=ARMS):
                 rows.append(
                     dict(scene=name, seed=seed, arm=arm, **score(source, sample))
                 )
-    write(folder / "diffusion.csv", rows)
+    write(folder / report, rows)
 
 
 if __name__ == "__main__":

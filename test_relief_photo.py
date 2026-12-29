@@ -29,11 +29,24 @@ class PhotoCLI(unittest.TestCase):
                 contextlib.redirect_stdout(io.StringIO()),
             ):
                 relief_photo.main()
-            for name in ("joint", "protected", "surface", "single", "bounded"):
+            for name in ("joint", "protected", "surface", "single", "bounded", "owned"):
                 with Image.open(dest / f"{name}_spectral.png") as im:
                     self.assertEqual(im.size, (512, 384))
                     self.assertEqual(im.mode, "RGB")
                 self.assertTrue((dest / f"{name}.png").is_file())
+
+            for key in ("bounded", "owned"):
+                with (
+                    Image.open(dest / f"{key}.png") as mono,
+                    Image.open(dest / f"{key}_luma.png") as color,
+                ):
+                    self.assertEqual(color.mode, "RGB")
+                    self.assertLessEqual(
+                        abs(
+                            np.asarray(color) @ [0.299, 0.587, 0.114] - np.asarray(mono)
+                        ).max(),
+                        0.5,
+                    )
 
     def test_exports(self):
         with tempfile.TemporaryDirectory() as tmp:

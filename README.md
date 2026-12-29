@@ -48,6 +48,11 @@ The [boundary experiment G5](docs/persistent-boundaries.md) adds `bounded.png`
 and `bounded_spectral.png` to that command. It uses the single-scale order,
 restores local jumps at recurring boundaries and limits steep changes elsewhere.
 
+[G6–G9](docs/owner-encoding.md) add local surface matching and a direction check
+in `owned.png` and `owned_spectral.png`. For a depth conditioner, compare
+`bounded_luma.png` and `owned_luma.png`. Their spectral colors preserve
+the brightness of their respective monochrome maps to half an 8-bit level.
+
 [Geometry experiments G1–G4](docs/geometry-lab.md) compare the shipped paths
 with experimental surface fits and multiscale ordering.
 
