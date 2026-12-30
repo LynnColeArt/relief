@@ -192,3 +192,68 @@ cover curves of 2 to 257 points at and around every control point, gamma 0.45,
 4. A new palette, mapping or histogram invalidates the whole frame. Schedule
    percentile refits after the stroke, then publish a completed frame with
    the corresponding legend. Keep the previous frame until the new one is ready.
+
+## Saved 8-bit depth maps
+
+[Issue #7](https://github.com/LynnColeArt/relief/issues/7) covers a separate
+input type for decoded maps. Each code has one exact scalar result for a
+fixed mapping, encoding and palette. An immutable snapshot stores the
+1,024-byte table plus four bytes for masked pixels. A fresh render computes
+256 scalar samples and then does one lookup per valid pixel. Reuse can
+matter for small tiles where setup dominates.
+
+### Four G9 maps
+
+Ryzen 5 5600X, Linux x86-64, Zig 0.17.1 ReleaseFast, one pinned thread.
+The table shows medians in microseconds over 21 measured rounds on each
+of logical CPUs 2 and 4, pooled per scene. The speedup column is the median
+of the 42 paired ratios. Each run uses a 64-point custom curve and the
+inlet palette. Fresh includes table setup.
+
+| Scene | Dimensions | Vector µs | Fresh µs | Reused µs | Fresh speedup |
+|---|---:|---:|---:|---:|---:|
+| Sculpture | 411 × 512 | 2617.30 | 95.96 | 94.27 | 27.93× |
+| Library | 512 × 387 | 2461.37 | 85.72 | 85.25 | 28.75× |
+| Basket | 512 × 435 | 2510.81 | 84.80 | 89.02 | 29.14× |
+| Field | 512 × 384 | 2329.37 | 75.41 | 78.05 | 28.56× |
+
+[All 80 measurements and RGBA checksums](byte-lookup.csv) cover four
+maps, five curve lengths, Zig 0.16.0 and 0.17.1 and two independent core
+runs. Fresh won every median comparison with the vector path. The median
+paired speedup across conditions was 28.81×. Setup alone ranged from 2.09
+to 6.50 µs. Reuse sometimes measured slightly slower than fresh under
+variable desktop load. A separate 0.17.1 linear spectral check on CPU 4
+gave 3.65–3.81× with fresh tables. These numbers measure colorization only.
+
+Every measured output matched scalar sampling byte for byte. Additional
+checks exercised all four maps with independently padded rows, a sparse
+mask, an appended zero-distance column, both encodings and both reversal
+settings. For full-precision G9 inputs, the stripped ReleaseFast float-only
+benchmark executable was identical before and after this change on each
+compiler (baseline `6f61888`). The float path performs no grid detection
+or quantization. Saved bytes cannot reconstruct the original float samples.
+
+### Reproduce
+
+Use the [benchmark](../bench/byte_lookup.zig) with a packed grayscale
+byte plane. For example, from a single-channel 411-pixel-wide sculpture
+PNG, using Pillow and Linux CPU affinity,
+
+```sh
+python - <<'PY'
+from PIL import Image
+from pathlib import Path
+
+with Image.open("owned.png") as im:
+    assert im.mode == "L" and im.width == 411
+    Path("bust.u8").write_bytes(im.tobytes())
+PY
+taskset -c 4 zig build bench-bytes -Doptimize=ReleaseFast -- 411 bust.u8 2> timings.csv
+```
+
+The runner constructs the corresponding white-near float input before
+timing. It samples a parabola at 4, 16, 64, 256 and 1024 evenly spaced
+points. Each condition rotates the three paths over three warmups and
+21 recorded rounds. CSV times use thread CPU nanoseconds. Setup is timed
+separately in batches of 64. File I/O, allocation, reconstruction, palette
+compilation, checksums and output comparisons are outside the timers.

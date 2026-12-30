@@ -79,6 +79,7 @@ pub fn build(b: *std.Build) void {
         .{ .name = "geometry", .path = "examples/geometry.zig", .description = "Explore normals and graph cuts on a signed surface" },
         .{ .name = "preview", .path = "examples/preview.zig", .description = "Render the sailboat and depth previews under zig-out" },
         .{ .name = "bench", .path = "bench/color.zig", .description = "Benchmark colorization and fitting (use -Doptimize=ReleaseFast)" },
+        .{ .name = "bench-bytes", .path = "bench/byte_lookup.zig", .description = "Benchmark white-near depth bytes (-- width file.u8)" },
     }) |tool| {
         const exe = b.addExecutable(.{
             .name = tool.name,
@@ -90,7 +91,7 @@ pub fn build(b: *std.Build) void {
             }),
         });
         const run = b.addRunArtifact(exe);
-        if (std.mem.eql(u8, tool.name, "dense-bench")) forwardArgs(b, run);
+        if (std.mem.eql(u8, tool.name, "dense-bench") or std.mem.eql(u8, tool.name, "bench-bytes")) forwardArgs(b, run);
         if (std.mem.eql(u8, tool.name, "dense")) {
             const install = b.addInstallArtifact(exe, .{});
             b.step("install-dense", "Install the headless estimator").dependOn(&install.step);

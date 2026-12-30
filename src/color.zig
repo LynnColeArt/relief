@@ -4,6 +4,7 @@ const std = @import("std");
 /// Straight-alpha sRGB in memory order R, G, B, A.
 pub const Pixel = [4]u8;
 pub const Depth = View([]const f32);
+pub const ByteDepth = View([]const u8);
 pub const Mask = View([]const u8);
 pub const Target = View([]Pixel);
 
@@ -78,6 +79,64 @@ pub const Preset = palettes.Preset;
 pub const Stop = palettes.Stop;
 pub const Space = palettes.Space;
 
+fn validateViews(depth: anytype, mask: ?Mask, target: Target) !void {
+    try depth.validate();
+    try target.validate();
+    if (target.width != depth.width or target.height != depth.height) return error.ShapeMismatch;
+    if (mask) |m| {
+        try m.validate();
+        if (m.width != depth.width or m.height != depth.height) return error.ShapeMismatch;
+    }
+}
+
+/// The near endpoint of a normalized 8-bit depth map, independent of palette reversal.
+pub const ByteEncoding = enum { black_near, white_near };
+
+/// Snapshot of a mapping, palette and encoding. No borrowed data survives init.
+pub const ByteTable = struct {
+    pixels: [256]Pixel,
+    invalid: Pixel,
+
+    pub fn init(encoding: ByteEncoding, mapping: Mapping, palette: *const Palette) !ByteTable {
+        try mapping.validate();
+        var table: ByteTable = .{ .pixels = undefined, .invalid = mapping.invalid };
+        for (&table.pixels, 0..) |*pixel, i| {
+            // Subtract before f32 conversion. 1 - (i / 255) can round differently.
+            const distance = if (encoding == .white_near) 255 - i else i;
+            const depth = @as(f32, @floatFromInt(distance)) / 255;
+            pixel.* = palette.sample(mapping, depth);
+        }
+        return table;
+    }
+
+    /// As with renderInto, the target must not overlap any input.
+    pub fn renderInto(self: *const ByteTable, depth: ByteDepth, mask: ?Mask, target: Target) !void {
+        try validateViews(depth, mask, target);
+        if (depth.width == 0) return;
+        for (0..depth.height) |y| {
+            const src = depth.row(y);
+            const dst = target.row(y);
+            if (mask) |m| {
+                for (src, m.row(y), dst) |code, flag, *pixel| {
+                    pixel.* = if (flag == 0) self.invalid else self.pixels[code];
+                }
+            } else {
+                for (src, dst) |code, *pixel| pixel.* = self.pixels[code];
+            }
+        }
+    }
+};
+
+/// Compile once per render. Use ByteTable directly for repeated frames or tiles.
+pub fn renderBytesInto(depth: ByteDepth, mask: ?Mask, target: Target, encoding: ByteEncoding, mapping: Mapping, palette: *const Palette) !void {
+    const table = try ByteTable.init(encoding, mapping, palette);
+    try table.renderInto(depth, mask, target);
+}
+
+test {
+    _ = @import("color/byte_test.zig");
+}
+
 /// Validate all inputs before writing. Target storage must not overlap inputs.
 pub fn renderInto(depth: Depth, mask: ?Mask, target: Target, mapping: Mapping, palette: *const Palette) !void {
     const job = Render{ .depth = depth, .mask = mask, .target = target, .mapping = mapping, .palette = palette };
@@ -112,13 +171,7 @@ const Render = struct {
 
     fn validate(self: Render) !void {
         try self.mapping.validate();
-        try self.depth.validate();
-        try self.target.validate();
-        if (self.target.width != self.depth.width or self.target.height != self.depth.height) return error.ShapeMismatch;
-        if (self.mask) |m| {
-            try m.validate();
-            if (m.width != self.depth.width or m.height != self.depth.height) return error.ShapeMismatch;
-        }
+        try validateViews(self.depth, self.mask, self.target);
     }
 
     fn worker(self: *const Render, first: usize, end: usize) std.Io.Cancelable!void {

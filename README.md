@@ -376,6 +376,34 @@ Strides count elements. Source and destination memory must be disjoint.
 Reuse the palette and mapping across calls. For a dirty rectangle, pass
 matching `.subview(rect)` results for depth, target and any mask.
 
+## Colorize a saved 8-bit depth map
+
+Pass decoded grayscale bytes as a `color.ByteDepth` with the same view and
+mask rules as above. For a white-near PNG, use normalized distance bounds.
+
+```zig
+const mapping = color.Mapping{ .near = 0, .far = 1 };
+const palette = color.Palette.init(.spectral);
+try color.renderBytesInto(bytes, mask, target, .white_near, mapping, &palette);
+```
+
+For repeated frames or tiles, compile once and share the immutable table.
+
+```zig
+const table = try color.ByteTable.init(.white_near, mapping, &palette);
+try table.renderInto(bytes, mask, target);
+```
+
+For code `q`, `.white_near` uses `f32(255 - q) / 255` and `.black_near`
+uses `f32(q) / 255`. Palette reversal remains independent. The table owns
+256 RGBA pixels and the masked-out color. Rebuild it when the encoding,
+bounds, constant mode, transfer (including curve points or histogram),
+reversal, invalid color or palette changes. Changing the mask alone is fine.
+
+Use `renderInto` or `renderParallel` directly for full-precision depths.
+Converting those samples to bytes loses information. See the
+[byte lookup measurements](docs/performance.md#saved-8-bit-depth-maps).
+
 ## Interactive rendering
 
 Use `renderInto` for brush rectangles. For large redraws, pass the host's
