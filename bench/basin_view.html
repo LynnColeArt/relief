@@ -1,0 +1,52 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Relief | Following drainage</title>
+<style>
+body{background:#101c24;color:#e5edf0;margin:3.5vw auto;padding:0 3vw;max-width:1320px;font:16px/1.55 system-ui}small{color:#70d7bf;letter-spacing:.14em}h1{font-size:clamp(28px,3.6vw,54px);line-height:1.15;margin:.24em 0}p{max-width:920px;color:#b9cbd4}nav{display:flex;gap:14px 20px;flex-wrap:wrap;align-items:center;margin:1em 0}select{background:#203642;color:#fff;border:1px solid #476171;border-radius:6px;padding:.52em;font:inherit}input{accent-color:#72d7ba}main{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}article{min-width:0}canvas{width:100%;border-radius:6px;cursor:crosshair;touch-action:none;display:block}h3{margin:0 0 8px;font-size:.95rem}output{font-variant-numeric:tabular-nums;color:#8ce5d5}footer{font-size:13px;color:#92acb8;border-top:1px solid #38505b;padding:16px 0}a{color:#8ce5d5}@media(max-width:720px){main{grid-template-columns:1fr}select{max-width:92vw}}
+</style>
+<small>RELIEF &nbsp; / &nbsp; G50 – G53</small>
+<h1>Where do the branches lead?</h1>
+<p>Trace a drop through two drainage networks. Move or tap on any panel to start the drop at the same pixel on all three. The white path ends at a pit, a flat or a tile edge. Change the middle panel to see what heights can be reconstructed from a network alone.</p>
+<nav><select id="scene" aria-label="Area"></select>
+<select id="mode" aria-label="Height estimate"><option value="estimate">Photo · local lighting</option><option value="lines">Photo · distance to channel</option><option value="distance">Photo · distance to outlet</option><option value="full">Photo · connected network</option><option value="refLines">Reference · distance to channel</option><option value="refDistance">Reference · distance to outlet</option><option value="refFull">Reference · connected network</option></select>
+<output id="rho"></output></nav>
+<nav><label style="color:#50def8"><input type=checkbox id="rivers" checked> Channels</label><label style="color:#ffc467"><input type=checkbox id="forks" checked> Confluences</label><label style="color:#fe90b6"><input type=checkbox id="divides"> Basin divides</label><label><input type=checkbox id="paths" checked> Trace drop</label></nav>
+<main><article><h3>01 &nbsp; Photograph · inferred network</h3><canvas id="a" width=768 height=768></canvas></article><article><h3 id="heading"></h3><canvas id="b" width=768 height=768></canvas></article><article><h3>03 &nbsp; Reference elevation · reference network</h3><canvas id="c" width=768 height=768></canvas></article></main>
+<p id="note"></p><p>White is higher. Grayscale is normalized per panel. The rank correlation uses unquantized interior heights. Networks on the left and right come from the shading estimate and reference elevation respectively. The middle overlay shows the network used to make that estimate. Reference modes are diagnostic and require external terrain data. They omit explicit heights during reconstruction.</p>
+<footer>USDA and USGS · <a href="https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer">The National Map orthoimagery</a> · <a href="https://registry.opendata.aws/terrain-tiles/">Mapzen Terrain Tiles</a> · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Data credits</a>. These are drainage hypotheses, including dry terrain. No ground survey of active streams is implied.</footer>
+<script>
+const data=RECORDS;
+const $=id=>document.getElementById(id);
+const names={panamint:'Panamint',zion:'Zion',sanjuan:'San Juan',henry:'Henry Mountains',badlands:'Badlands',bighorn:'Bighorn'};
+for(const suffix of ['a','b',''])for(const [s,t] of Object.entries(names))$('scene').add(new Option(t+' · '+(suffix?suffix.toUpperCase():'development'),s+suffix));
+$('scene').value='henryb';
+let layers=[],pos=128*256+128,revision=0;
+function draw(){
+ for(const [id,net,layer] of layers){
+ const ctx=$(id).getContext('2d');ctx.drawImage(layer,0,0);
+ if(!$('paths').checked)continue;
+ let i=pos;ctx.beginPath();
+ for(let n=0;n<=65536;n++){
+ const x=(i%256)*3+1.5,y=(i>>8)*3+1.5;
+ if(!n)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+ let j=net[i]&15;if(j===4)break;
+ i+=(Math.floor(j/3)-1)*256+(j%3-1)}
+ ctx.lineJoin='round';ctx.strokeStyle='#0d1724';ctx.lineWidth=9;ctx.stroke();ctx.strokeStyle='white';ctx.lineWidth=4;ctx.stroke();
+ for(let [p,color] of [[i,'#ff5f60'],[pos,'#fff']]){ctx.beginPath();ctx.arc(p%256*3+1.5,(p>>8)*3+1.5,7,0,2*Math.PI);ctx.fillStyle=color;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#131820';ctx.stroke()}
+ }}
+async function load(){
+ const now=++revision, rec=data[$('scene').value],mode=$('mode').value,ref=mode.startsWith('ref');
+ $('rho').textContent='Height rank ρ = '+rec[mode].rho.toFixed(3);
+ $('heading').textContent='02   '+(ref?'Reference network only':mode==='estimate'?'From the photograph':'Inferred network only');
+ $('note').textContent='Zoom 13 · tile '+rec.location.join(' / ')+' · white start, red endpoint. Small differences near a divide can send water to different outlets.';
+ let graphs=rec.graph.map(b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0)));
+ let prepared=await Promise.all([['a',0,rec.photo],['b',+ref,rec[mode].map],['c',1,rec.target.map]].map(async ([id,j,src])=>{
+ let layer=document.createElement('canvas');layer.width=layer.height=768;
+ let ctx=layer.getContext('2d'),im=new Image();im.src=src;await im.decode();ctx.drawImage(im,0,0,768,768);
+ const g=graphs[j];
+ for(const [control,bit,color,radius] of [['divides',64,'#ff6da4cc',1],['rivers',16,'#19bcf0cc',1.45],['forks',32,'#ffb633',3.6]]){
+ if(!$(control).checked)continue;ctx.fillStyle=color;
+ for(let i=0;i<g.length;i++)if(g[i]&bit)ctx.fillRect(i%256*3+1.5-radius,(i>>8)*3+1.5-radius,2*radius,2*radius)}
+ return [id,g,layer]}));
+ if(now===revision){layers=prepared;draw()}}
+for(let el of document.querySelectorAll('select,input'))el.onchange=load;
+for(let el of document.querySelectorAll('canvas'))el.onpointerdown=el.onpointermove=e=>{let r=el.getBoundingClientRect();let v=x=>Math.min(255,Math.max(0,Math.floor(x*256)));pos=v((e.clientX-r.left)/r.width)+256*v((e.clientY-r.top)/r.height);draw()};load()
+</script>
