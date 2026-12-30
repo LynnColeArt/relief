@@ -56,6 +56,9 @@ the brightness of their respective monochrome maps to half an 8-bit level.
 [G10–G13](docs/plane-evidence.md) test whether another viewpoint can distinguish
 a print from a three-dimensional scene and how spectral strength affects generation.
 
+[G14–G17](docs/local-plane.md) recover local protrusions on a print with
+registered views and test folded surfaces in physical stereo.
+
 [Geometry experiments G1–G4](docs/geometry-lab.md) compare the shipped paths
 with experimental surface fits and multiscale ordering.
 
