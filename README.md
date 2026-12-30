@@ -72,6 +72,7 @@ and compare ways to preserve the skyline in diffusion controls.
 and measure how closely diffusion preserves its placement.
 [G34–G37](docs/depth-only.md) test how depth values affect ridge placement when generation starts from noise.
 [G38–G41](docs/peaks.md) compare automatic depth curves and peak preservation on four new mountain views.
+[G42–G45](docs/volume.md) measure mountain volume, saddle relief and duplicate peaks.
 
 [Geometry experiments G1–G4](docs/geometry-lab.md) compare the shipped paths
 with experimental surface fits and multiscale ordering.
