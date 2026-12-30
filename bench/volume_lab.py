@@ -47,7 +47,8 @@ def rounded(y, h):
     return 0.015 + smooth((drop >= 0).astype(float), 1.3) * (z - 0.015)
 
 
-def axis(y, h, sx=0.075, sy=0.18):
+def axis_front(y, h, sx=0.075, sy=0.18):
+    """Continuous interior extended beyond the skyline for slope estimation."""
     row = np.arange(h)[:, None]
     t = (row - y) / h
     face = np.maximum(0, t) ** 0.58
@@ -55,9 +56,12 @@ def axis(y, h, sx=0.075, sy=0.18):
     face = cv.GaussianBlur(
         face, (0, 0), sx * h, sigmaY=sy * h, borderType=cv.BORDER_REPLICATE
     )
-    return 0.015 + smooth((t >= 0).astype(float), 1.3) * (
-        0.062 + 0.47 * face + 0.066 * (row / h) ** 2
-    )
+    return 0.062 + 0.47 * face + 0.066 * (row / h) ** 2
+
+
+def axis(y, h, sx=0.075, sy=0.18):
+    land = (np.arange(h)[:, None] >= y).astype(float)
+    return 0.015 + smooth(land, 1.3) * axis_front(y, h, sx, sy)
 
 
 def read(path):
