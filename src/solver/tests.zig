@@ -12,8 +12,8 @@ fn workspace(comptime n: usize) type {
 }
 test "flat measured normals and a frontal light exit before PCG" {
     const dom = g.Domain{ .width = 3, .height = 3 };
-    const zero = [_]f64{0} ** 9;
-    const z = [_]f64{-1} ** 9;
+    const zero: [9]f64 = @splat(0);
+    const z: [9]f64 = @splat(-1);
     var buf: workspace(9) align(8) = undefined;
     var out: [9]f64 = undefined;
     const a = try g.integrateInto(cam, dom, .{ .x = view(&zero, 3), .y = view(&zero, 3), .z = view(&z, 3) }, strict, &out, &buf);
@@ -56,7 +56,7 @@ fn ringOracle(dx: [9]f64, dy: [9]f64, weights: [9]f64) [9]f64 {
             a[i][k] = (u * c - v * b) / len;
         }
     };
-    var z = [_]f64{0} ** 9;
+    var z: [9]f64 = @splat(0);
     var mean: f64 = 0;
     for (0..7) |step| {
         const j = 6 - step;
@@ -76,7 +76,7 @@ test "inconsistent circulation around a hole agrees with independent weighted QR
     const dom = g.Domain{ .width = 3, .height = 3, .support = .{ .data = &mask, .width = 3, .height = 3, .stride = 3 } };
     const x = [_]f64{ 1, 2, 1, 0, 0, 0, -1, -2, -2 };
     const y = [_]f64{ -1, 0, 1, -2, 0, 1, -1, 0, 2 };
-    const z = [_]f64{-1} ** 9;
+    const z: [9]f64 = @splat(-1);
     const weights = [_]f64{ 1, 0.5, 0.25, 2, 0, 0.9, 0.8, 0.7, 1 };
     var buf: workspace(9) align(8) = undefined;
     var out: [9]f64 = undefined;
@@ -87,12 +87,12 @@ test "inconsistent circulation around a hole agrees with independent weighted QR
 }
 
 test "cut components retain anchored offsets independently" {
-    const right = [_]u8{ 1, 0, 1, 0 } ** 3;
+    const right = [_]u8{ 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0 };
     const dom = g.Domain{ .width = 4, .height = 3, .right = .{ .data = &right, .width = 4, .height = 3, .stride = 4 } };
-    var x = [_]f64{ 1, 1, -3, -3 } ** 3;
-    const y = [_]f64{2} ** 12;
-    const z = [_]f64{-1} ** 12;
-    var b = [_]f64{0} ** 12;
+    var x = [_]f64{ 1, 1, -3, -3, 1, 1, -3, -3, 1, 1, -3, -3 };
+    const y: [12]f64 = @splat(2);
+    const z: [12]f64 = @splat(-1);
+    var b: [12]f64 = @splat(0);
     var h = b;
     b[0] = 2;
     h[0] = 37;
@@ -171,7 +171,7 @@ test "periodic linear gain matches discrete symbol for mixed and null modes" {
 test "zero precision disconnects the weighted graph and reports unused sites" {
     const dom = g.Domain{ .width = 4, .height = 1 };
     const x = [_]f64{ 1, std.math.nan(f64), 2, 0 };
-    const z = [_]f64{-1} ** 4;
+    const z: [4]f64 = @splat(-1);
     const w = [_]f64{ 1, 0, 0, 0 };
     var buf: workspace(4) align(8) = undefined;
     var out: [4]f64 = undefined;
@@ -184,9 +184,9 @@ test "zero precision disconnects the weighted graph and reports unused sites" {
 test "solver rejects invalid and overlapping storage, calibration and grazing samples atomically" {
     const dom = g.Domain{ .width = 2, .height = 2 };
     var buf: workspace(4) align(8) = undefined;
-    const x = [_]f64{1} ** 4;
-    const z = [_]f64{-1} ** 4;
-    var out = [_]f64{23} ** 4;
+    const x: [4]f64 = @splat(1);
+    const z: [4]f64 = @splat(-1);
+    var out: [4]f64 = @splat(23);
     var input = r.MeasuredNormals{ .x = view(&x, 2), .y = view(&x, 2), .z = view(&z, 2) };
     try t.expectError(error.ShortBuffer, r.integrateInto(cam, dom, input, strict, &out, buf[1..]));
     try t.expectError(error.Overflow, r.workspaceRequirements(std.math.maxInt(usize), 2));
@@ -205,7 +205,7 @@ test "solver rejects invalid and overlapping storage, calibration and grazing sa
 test "tilted reference returns its plane on zero correction and rejects a shadow" {
     const dom = g.Domain{ .width = 3, .height = 2 };
     var buf: workspace(6) align(8) = undefined;
-    const img = [_]f64{0.6 * (0.1 + 0.8)} ** 6;
+    const img: [6]f64 = @splat(0.6 * (0.1 + 0.8));
     var out: [6]f64 = undefined;
     var input = r.Image{ .light = .{ 0, 0, -1 }, .albedo = 0.6, .ambient = 0.1, .reference = .{ .x = 0.75, .y = 0 }, .intensity = view(&img, 3) };
     const info = try r.linearInto(cam, dom, input, strict, &out, &buf);
@@ -220,7 +220,7 @@ test "an iteration budget is a status, not a successful solve" {
     var buf: workspace(4) align(8) = undefined;
     var out: [4]f64 = undefined;
     const x = [_]f64{ 1, 2, 3, 4 };
-    const z = [_]f64{-1} ** 4;
+    const z: [4]f64 = @splat(-1);
     const info = try r.integrateInto(cam, .{ .width = 2, .height = 2 }, .{ .x = view(&x, 2), .y = view(&z, 2), .z = view(&z, 2) }, .{ .max_iterations = 1 }, &out, &buf);
     try t.expect(info.status == .iteration_limit and info.iterations == 1);
     try t.expect(info.relativeResidual() > 1e-9);
@@ -228,8 +228,8 @@ test "an iteration budget is a status, not a successful solve" {
 
 test "prior predicts the exposure, unconstrained DC survives and bad input is atomic" {
     const dom = g.Domain{ .width = 3, .height = 3 };
-    const prior = [_]f64{ 1, 1.25, 1.5 } ** 3;
-    const image = [_]f64{0.95} ** 9;
+    const prior = [_]f64{ 1, 1.25, 1.5, 1, 1.25, 1.5, 1, 1.25, 1.5 };
+    const image: [9]f64 = @splat(0.95);
     var im = r.Image{ .intensity = view(&image, 3), .light = .{ 0.6, 0, -0.8 }, .albedo = 1, .prior = &prior, .eta = 1 };
     var buf: workspace(9) align(8) = undefined;
     var out: [9]f64 = undefined;

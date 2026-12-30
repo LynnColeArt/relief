@@ -69,7 +69,7 @@ fn propose(w: usize, h: usize, signal: []const f32) Pair {
         a.* = phase(f(i) * f(j) / side);
     };
     for (table, 0..) |wave, u| {
-        var lines = [_]Pair{.{ 0, 0 }} ** side;
+        var lines: [side]Pair = @splat(.{ 0, 0 });
         for (&lines, 0..) |*line, y| {
             const start = ((h - side) / 2 + y) * w + (w - side) / 2;
             for (wave, signal[start..][0..side]) |a, v| {
@@ -143,9 +143,9 @@ fn separate(alloc: Allocator, w: usize, h: usize, rgb: []const RGB, mask: []cons
         delta *= 0.4;
     }
     if (best < 0.045 * 0.045 or best > 0.30 * 0.30) return;
-    var energy = [_]f32{0} ** 4;
-    var gain = [_]f32{0} ** 4;
-    var sizes = [_]usize{0} ** 4;
+    var energy: [4]f32 = @splat(0);
+    var gain: [4]f32 = @splat(0);
+    var sizes: [4]usize = @splat(0);
     for (points[0..count]) |p| {
         const q: usize = @as(usize, @intFromBool(p.x >= f(w) / 2)) + 2 * @as(usize, @intFromBool(p.y >= f(h) / 2));
         const a = phase(k[0] * p.x + k[1] * p.y);
@@ -186,9 +186,9 @@ pub fn solve(alloc: Allocator, w: usize, h: usize, rgb: []const RGB, input: []co
 }
 
 test "mask recovery requires consistent corners and preserves prior coverage" {
-    var rgb = [_]RGB{.{ 0, 0, 0 }} ** 256;
+    var rgb: [256]RGB = @splat(.{ 0, 0, 0 });
     @memset(rgb[100..140], .{ 1, 1, 1 });
-    var mask = [_]f32{0} ** 256;
+    var mask: [256]f32 = @splat(0);
     mask[50] = 0.8;
     rgb[15] = .{ 1, 0, 0 };
     try std.testing.expectEqual(0, repair(16, &rgb, &mask));
@@ -205,8 +205,8 @@ test "mask recovery requires consistent corners and preserves prior coverage" {
 
 test "coherent modulation is suppressed while constant color passes unchanged" {
     const n = 128 * 128;
-    var rgb = [_]RGB{.{ 0.3, 0.3, 0.3 }} ** n;
-    const mask = [_]f32{1} ** n;
+    var rgb: [n]RGB = @splat(.{ 0.3, 0.3, 0.3 });
+    const mask: [n]f32 = @splat(1);
     var out: [n]RGB = undefined;
     var dst: [n]f32 = undefined;
     const a = std.testing.allocator;

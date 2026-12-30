@@ -256,7 +256,7 @@ pub fn suggest(variance: []const f32, importance: []const f32) !?usize {
 }
 
 test "component cuts, exclusion, and edit variance" {
-    const z = [_]f32{0.5} ** 6;
+    const z: [6]f32 = @splat(0.5);
     var out: [6]f32 = undefined;
     var v: [6]f32 = undefined;
     var c = Constraints{ .anchors = &.{.{ .x = 0, .y = 0, .depth = 0.2 }}, .cuts = &.{ 0, 1, 0, 0, 1, 0 } };
@@ -273,7 +273,7 @@ test "component cuts, exclusion, and edit variance" {
 }
 
 test "duplicate clicks and cyclic orders expose unsatisfied evidence" {
-    const z = [_]f32{0.5} ** 2;
+    const z: [2]f32 = @splat(0.5);
     var out: [2]f32 = undefined;
     var residual: [2]f32 = undefined;
     const c = Constraints{ .ownership = &.{ 0, 1 }, .occlusions = &.{.{ .nearer = 0, .farther = 1, .gap = 0.2 }} };

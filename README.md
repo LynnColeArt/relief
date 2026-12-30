@@ -15,7 +15,7 @@ and far to blue. Grayscale runs from black to white.
 
 ## ComfyUI
 
-Build with Zig 0.16.0 for the machine running ComfyUI. Relief runs on the CPU
+Build with Zig 0.16 or 0.17 for the machine running ComfyUI. Relief runs on the CPU
 with NumPy and PyTorch. [Experimental Fusion](docs/fixed-diffusion.md) also
 uses SciPy and includes a [paired ControlNet workflow](comfy/experimental.json).
 
@@ -232,7 +232,7 @@ See [G1 geometry](docs/geometry.md) for the API, conventions and tests.
 
 ## Use Relief 0.1.0
 
-Unpack the source archive and run `zig build test` with Zig 0.16.0.
+Unpack the source archive and run `zig build test` with Zig 0.16 or 0.17.
 To use Relief in another project, place the extracted directory at
 `vendor/relief` inside that project. Add the following entry under
 `.dependencies` in its `build.zig.zon`.
@@ -254,7 +254,7 @@ experimental results and limitations.
 
 ## Run the preview
 
-With Zig 0.16.0 in the repository root, run
+With Zig 0.16 or 0.17 in the repository root, run
 
 ```sh
 zig build test
@@ -434,7 +434,7 @@ and the same ridge can become indistinguishable from a groove. Allow arbitrary
 paint and a flat sheet can reproduce both images individually. Resolution alone
 cannot answer the question.
 
-Generate the **[recoverability atlas](docs/recoverability-atlas.md)** with Zig 0.16.
+Generate the **[recoverability atlas](docs/recoverability-atlas.md)** with Zig 0.16 or 0.17.
 Open the printed HTML path to inspect individual trials, switch estimators
 and download a case for replay. The report works offline.
 
@@ -484,7 +484,7 @@ signs of the dominant wave. Compare corrections with abstentions using
 
 ## Reproduce the first experiment
 
-With Zig 0.16.0, from the repository root run
+With Zig 0.16 or 0.17, from the repository root run
 
 ```sh
 zig test experiments/corrugation.zig

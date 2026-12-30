@@ -66,7 +66,7 @@ pub fn build(b: *std.Build) void {
         const runner = b.addRunArtifact(b.addExecutable(.{ .name = suite.name, .root_module = module }));
         runner.setCwd(b.path("."));
         runner.stdio = .inherit;
-        if (b.args) |args| runner.addArgs(args);
+        forwardArgs(b, runner);
         b.step(suite.name, suite.description).dependOn(&runner.step);
     }
 
@@ -90,16 +90,21 @@ pub fn build(b: *std.Build) void {
             }),
         });
         const run = b.addRunArtifact(exe);
-        if (std.mem.eql(u8, tool.name, "dense-bench")) {
-            if (b.args) |args| run.addArgs(args);
-        }
+        if (std.mem.eql(u8, tool.name, "dense-bench")) forwardArgs(b, run);
         if (std.mem.eql(u8, tool.name, "dense")) {
             const install = b.addInstallArtifact(exe, .{});
             b.step("install-dense", "Install the headless estimator").dependOn(&install.step);
-            if (b.args) |args| run.addArgs(args);
+            forwardArgs(b, run);
         }
         run.setCwd(b.path("."));
         run.stdio = .inherit;
         b.step(tool.name, tool.description).dependOn(&run.step);
     }
+}
+
+/// Pass everything after `--` to run. Zig 0.17 replaced Build.args with addPassthruArgs.
+fn forwardArgs(b: *std.Build, run: *std.Build.Step.Run) void {
+    if (@hasDecl(std.Build.Step.Run, "addPassthruArgs")) {
+        run.addPassthruArgs();
+    } else if (b.args) |args| run.addArgs(args);
 }
