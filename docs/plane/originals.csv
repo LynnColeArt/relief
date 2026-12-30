@@ -1,0 +1,9 @@
+scene,view,state,tracks,cells,shift,p95,worst_patch,peak_z,changed
+apples,single,unknown,0,0,,,,,0
+apples,simulated_print,plane,1496,16,4.0,0.0010776519775390625,0.0,0.0,222720
+bust,single,unknown,0,0,,,,,0
+bust,simulated_print,plane,1073,12,4.0000152587890625,0.0015136715956032276,0.0,0.0,210432
+field,single,unknown,0,0,,,,,0
+field,simulated_print,plane,1200,16,4.0,0.0015418995171785355,0.0,0.0,196608
+library,single,unknown,0,0,,,,,0
+library,simulated_print,plane,1476,16,4.0,0.0008001327514648438,0.0,0.0,198144

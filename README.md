@@ -53,6 +53,9 @@ in `owned.png` and `owned_spectral.png`. For a depth conditioner, compare
 `bounded_luma.png` and `owned_luma.png`. Their spectral colors preserve
 the brightness of their respective monochrome maps to half an 8-bit level.
 
+[G10–G13](docs/plane-evidence.md) test whether another viewpoint can distinguish
+a print from a three-dimensional scene and how spectral strength affects generation.
+
 [Geometry experiments G1–G4](docs/geometry-lab.md) compare the shipped paths
 with experimental surface fits and multiscale ordering.
 
