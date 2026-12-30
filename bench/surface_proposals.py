@@ -11,7 +11,8 @@ def perspective(gray):
     lines = cv.createLineSegmentDetector().detect(gray)[0]
     if lines is None:
         return None
-    a, b = np.split(lines[:, 0], 2, axis=1)
+    # OpenCV 4 returns (N, 1, 4) and OpenCV 5 returns (N, 4).
+    a, b = np.split(lines.reshape(-1, 4), 2, axis=1)
     delta = b - a
     length = np.linalg.norm(delta, axis=1)
     keep = (length > w * 0.075) & (abs(delta).min(1) > 0.15 * length)

@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 from geometry_diffusion import ARMS, build
@@ -18,6 +19,18 @@ class GeometryTest(unittest.TestCase):
         self.assertEqual(list(track(low, high)), [(30, 30, 60, 60, "pass")])
         labels[:30, :30] = 3
         self.assertFalse(audit(labels, 3))
+
+    def test_segment_layouts(self):
+        gray = np.zeros((128, 128), np.uint8)
+        lines = np.array(
+            [[x, y, 64, 64] for x in (4, 124) for y in (4, 32, 96, 124)],
+            dtype=np.float32,
+        )
+        with patch("surface_proposals.cv.createLineSegmentDetector") as detector:
+            for segments in (lines[:, None, :], lines):
+                with self.subTest(shape=segments.shape):
+                    detector.return_value.detect.return_value = (segments,)
+                    np.testing.assert_allclose(perspective(gray), [64, 64])
 
     def test_ambiguous(self):
         gray = np.zeros((128, 128), np.uint8)
