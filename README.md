@@ -59,6 +59,9 @@ a print from a three-dimensional scene and how spectral strength affects generat
 [G14–G17](docs/local-plane.md) recover local protrusions on a print with
 registered views and test folded surfaces in physical stereo.
 
+[G18–G21](docs/active-view.md) choose camera motion from a reference patch
+and test when the observed texture can distinguish relief from a flat print.
+
 [Geometry experiments G1–G4](docs/geometry-lab.md) compare the shipped paths
 with experimental surface fits and multiscale ordering.
 
