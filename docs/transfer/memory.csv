@@ -1,0 +1,3046 @@
+scene,shift,seed,policy,state,cost,views,remaining,actions
+blank,0,1001,last,unknown,4,3,,0 2 13
+blank,0,1001,memory,unknown,4,3,16,0 2 13
+blank,0,1001,fixed,unknown,6,3,16,0 10 21
+blank,0,1001,gain,unknown,0,0,16,
+blank,0,1001,priced,unknown,0,0,16,
+blank,0,1002,last,unknown,4,3,,0 2 13
+blank,0,1002,memory,unknown,4,3,16,0 2 13
+blank,0,1002,fixed,unknown,6,3,16,0 10 21
+blank,0,1002,gain,unknown,0,0,16,
+blank,0,1002,priced,unknown,0,0,16,
+blank,0,1003,last,unknown,4,3,,0 2 13
+blank,0,1003,memory,unknown,4,3,16,0 2 13
+blank,0,1003,fixed,unknown,6,3,16,0 10 21
+blank,0,1003,gain,unknown,0,0,16,
+blank,0,1003,priced,unknown,0,0,16,
+blank,0.5,1001,last,unknown,4,3,,0 2 13
+blank,0.5,1001,memory,unknown,4,3,16,0 2 13
+blank,0.5,1001,fixed,unknown,6,3,16,0 10 21
+blank,0.5,1001,gain,unknown,0,0,16,
+blank,0.5,1001,priced,unknown,0,0,16,
+blank,0.5,1002,last,unknown,4,3,,0 2 13
+blank,0.5,1002,memory,unknown,4,3,16,0 2 13
+blank,0.5,1002,fixed,unknown,6,3,16,0 10 21
+blank,0.5,1002,gain,unknown,0,0,16,
+blank,0.5,1002,priced,unknown,0,0,16,
+blank,0.5,1003,last,unknown,4,3,,0 2 13
+blank,0.5,1003,memory,unknown,4,3,16,0 2 13
+blank,0.5,1003,fixed,unknown,6,3,16,0 10 21
+blank,0.5,1003,gain,unknown,0,0,16,
+blank,0.5,1003,priced,unknown,0,0,16,
+blank,1,1001,last,unknown,4,3,,0 2 13
+blank,1,1001,memory,unknown,4,3,16,0 2 13
+blank,1,1001,fixed,unknown,6,3,16,0 10 21
+blank,1,1001,gain,unknown,0,0,16,
+blank,1,1001,priced,unknown,0,0,16,
+blank,1,1002,last,unknown,4,3,,0 2 13
+blank,1,1002,memory,unknown,4,3,16,0 2 13
+blank,1,1002,fixed,unknown,6,3,16,0 10 21
+blank,1,1002,gain,unknown,0,0,16,
+blank,1,1002,priced,unknown,0,0,16,
+blank,1,1003,last,unknown,4,3,,0 2 13
+blank,1,1003,memory,unknown,4,3,16,0 2 13
+blank,1,1003,fixed,unknown,6,3,16,0 10 21
+blank,1,1003,gain,unknown,0,0,16,
+blank,1,1003,priced,unknown,0,0,16,
+blank,2,1001,last,unknown,4,3,,0 2 13
+blank,2,1001,memory,unknown,4,3,16,0 2 13
+blank,2,1001,fixed,unknown,6,3,16,0 10 21
+blank,2,1001,gain,unknown,0,0,16,
+blank,2,1001,priced,unknown,0,0,16,
+blank,2,1002,last,unknown,4,3,,0 2 13
+blank,2,1002,memory,unknown,4,3,16,0 2 13
+blank,2,1002,fixed,unknown,6,3,16,0 10 21
+blank,2,1002,gain,unknown,0,0,16,
+blank,2,1002,priced,unknown,0,0,16,
+blank,2,1003,last,unknown,4,3,,0 2 13
+blank,2,1003,memory,unknown,4,3,16,0 2 13
+blank,2,1003,fixed,unknown,6,3,16,0 10 21
+blank,2,1003,gain,unknown,0,0,16,
+blank,2,1003,priced,unknown,0,0,16,
+blank,4,1001,last,unknown,4,3,,0 2 13
+blank,4,1001,memory,unknown,4,3,16,0 2 13
+blank,4,1001,fixed,unknown,6,3,16,0 10 21
+blank,4,1001,gain,unknown,0,0,16,
+blank,4,1001,priced,unknown,0,0,16,
+blank,4,1002,last,unknown,4,3,,0 2 13
+blank,4,1002,memory,unknown,4,3,16,0 2 13
+blank,4,1002,fixed,unknown,6,3,16,0 10 21
+blank,4,1002,gain,unknown,0,0,16,
+blank,4,1002,priced,unknown,0,0,16,
+blank,4,1003,last,unknown,4,3,,0 2 13
+blank,4,1003,memory,unknown,4,3,16,0 2 13
+blank,4,1003,fixed,unknown,6,3,16,0 10 21
+blank,4,1003,gain,unknown,0,0,16,
+blank,4,1003,priced,unknown,0,0,16,
+blank,6,1001,last,unknown,4,3,,0 2 13
+blank,6,1001,memory,unknown,4,3,16,0 2 13
+blank,6,1001,fixed,unknown,6,3,16,0 10 21
+blank,6,1001,gain,unknown,0,0,16,
+blank,6,1001,priced,unknown,0,0,16,
+blank,6,1002,last,unknown,4,3,,0 2 13
+blank,6,1002,memory,unknown,4,3,16,0 2 13
+blank,6,1002,fixed,unknown,6,3,16,0 10 21
+blank,6,1002,gain,unknown,0,0,16,
+blank,6,1002,priced,unknown,0,0,16,
+blank,6,1003,last,unknown,4,3,,0 2 13
+blank,6,1003,memory,unknown,4,3,16,0 2 13
+blank,6,1003,fixed,unknown,6,3,16,0 10 21
+blank,6,1003,gain,unknown,0,0,16,
+blank,6,1003,priced,unknown,0,0,16,
+blank,8,1001,last,unknown,4,3,,0 2 13
+blank,8,1001,memory,unknown,4,3,16,0 2 13
+blank,8,1001,fixed,unknown,6,3,16,0 10 21
+blank,8,1001,gain,unknown,0,0,16,
+blank,8,1001,priced,unknown,0,0,16,
+blank,8,1002,last,unknown,4,3,,0 2 13
+blank,8,1002,memory,unknown,4,3,16,0 2 13
+blank,8,1002,fixed,unknown,6,3,16,0 10 21
+blank,8,1002,gain,unknown,0,0,16,
+blank,8,1002,priced,unknown,0,0,16,
+blank,8,1003,last,unknown,4,3,,0 2 13
+blank,8,1003,memory,unknown,4,3,16,0 2 13
+blank,8,1003,fixed,unknown,6,3,16,0 10 21
+blank,8,1003,gain,unknown,0,0,16,
+blank,8,1003,priced,unknown,0,0,16,
+bars,0,1001,last,unknown,4,3,,0 2 13
+bars,0,1001,memory,flat,4,3,0,0 2 13
+bars,0,1001,fixed,flat,6,3,0,0 10 21
+bars,0,1001,gain,flat,1,1,0,1
+bars,0,1001,priced,flat,1,1,0,1
+bars,0,1002,last,unknown,4,3,,0 2 13
+bars,0,1002,memory,flat,4,3,0,0 2 13
+bars,0,1002,fixed,flat,6,3,0,0 10 21
+bars,0,1002,gain,flat,1,1,0,1
+bars,0,1002,priced,flat,1,1,0,1
+bars,0,1003,last,unknown,4,3,,0 2 13
+bars,0,1003,memory,flat,4,3,0,0 2 13
+bars,0,1003,fixed,flat,6,3,0,0 10 21
+bars,0,1003,gain,flat,1,1,0,1
+bars,0,1003,priced,flat,1,1,0,1
+bars,0.5,1001,last,raised,4,3,,0 2 13
+bars,0.5,1001,memory,raised,4,3,4,0 2 13
+bars,0.5,1001,fixed,raised,1,1,5,0
+bars,0.5,1001,gain,raised,1,1,4,1
+bars,0.5,1001,priced,raised,1,1,4,1
+bars,0.5,1002,last,raised,4,3,,0 2 13
+bars,0.5,1002,memory,raised,4,3,4,0 2 13
+bars,0.5,1002,fixed,raised,1,1,5,0
+bars,0.5,1002,gain,raised,1,1,4,1
+bars,0.5,1002,priced,raised,1,1,4,1
+bars,0.5,1003,last,raised,4,3,,0 2 13
+bars,0.5,1003,memory,raised,4,3,4,0 2 13
+bars,0.5,1003,fixed,raised,1,1,5,0
+bars,0.5,1003,gain,raised,1,1,4,1
+bars,0.5,1003,priced,raised,1,1,4,1
+bars,1,1001,last,raised,4,3,,0 2 13
+bars,1,1001,memory,raised,4,3,6,0 2 13
+bars,1,1001,fixed,raised,1,1,7,0
+bars,1,1001,gain,raised,1,1,8,1
+bars,1,1001,priced,raised,1,1,8,1
+bars,1,1002,last,raised,4,3,,0 2 13
+bars,1,1002,memory,raised,4,3,6,0 2 13
+bars,1,1002,fixed,raised,1,1,7,0
+bars,1,1002,gain,raised,1,1,8,1
+bars,1,1002,priced,raised,1,1,8,1
+bars,1,1003,last,raised,4,3,,0 2 13
+bars,1,1003,memory,raised,4,3,6,0 2 13
+bars,1,1003,fixed,raised,1,1,7,0
+bars,1,1003,gain,raised,1,1,8,1
+bars,1,1003,priced,raised,1,1,8,1
+bars,2,1001,last,raised,4,3,,0 2 13
+bars,2,1001,memory,raised,4,3,8,0 2 13
+bars,2,1001,fixed,raised,1,1,10,0
+bars,2,1001,gain,raised,1,1,12,1
+bars,2,1001,priced,raised,1,1,12,1
+bars,2,1002,last,raised,4,3,,0 2 13
+bars,2,1002,memory,raised,4,3,8,0 2 13
+bars,2,1002,fixed,raised,1,1,10,0
+bars,2,1002,gain,raised,1,1,12,1
+bars,2,1002,priced,raised,1,1,12,1
+bars,2,1003,last,raised,4,3,,0 2 13
+bars,2,1003,memory,raised,4,3,8,0 2 13
+bars,2,1003,fixed,raised,1,1,10,0
+bars,2,1003,gain,raised,1,1,12,1
+bars,2,1003,priced,raised,1,1,12,1
+bars,4,1001,last,raised,4,3,,0 2 13
+bars,4,1001,memory,raised,4,3,8,0 2 13
+bars,4,1001,fixed,raised,1,1,16,0
+bars,4,1001,gain,raised,1,1,16,1
+bars,4,1001,priced,raised,1,1,16,1
+bars,4,1002,last,raised,4,3,,0 2 13
+bars,4,1002,memory,raised,4,3,8,0 2 13
+bars,4,1002,fixed,raised,1,1,16,0
+bars,4,1002,gain,raised,1,1,16,1
+bars,4,1002,priced,raised,1,1,16,1
+bars,4,1003,last,raised,4,3,,0 2 13
+bars,4,1003,memory,raised,4,3,8,0 2 13
+bars,4,1003,fixed,raised,1,1,16,0
+bars,4,1003,gain,raised,1,1,16,1
+bars,4,1003,priced,raised,1,1,16,1
+bars,6,1001,last,raised,4,3,,0 2 13
+bars,6,1001,memory,raised,4,3,4,0 2 13
+bars,6,1001,fixed,raised,1,1,10,0
+bars,6,1001,gain,raised,1,1,16,1
+bars,6,1001,priced,raised,1,1,16,1
+bars,6,1002,last,raised,4,3,,0 2 13
+bars,6,1002,memory,raised,4,3,4,0 2 13
+bars,6,1002,fixed,raised,1,1,10,0
+bars,6,1002,gain,raised,1,1,16,1
+bars,6,1002,priced,raised,1,1,16,1
+bars,6,1003,last,raised,4,3,,0 2 13
+bars,6,1003,memory,raised,4,3,4,0 2 13
+bars,6,1003,fixed,raised,1,1,10,0
+bars,6,1003,gain,raised,1,1,16,1
+bars,6,1003,priced,raised,1,1,16,1
+bars,8,1001,last,raised,4,3,,0 2 13
+bars,8,1001,memory,raised,4,3,1,0 2 13
+bars,8,1001,fixed,raised,6,3,1,0 10 21
+bars,8,1001,gain,raised,1,1,9,1
+bars,8,1001,priced,raised,1,1,9,1
+bars,8,1002,last,raised,4,3,,0 2 13
+bars,8,1002,memory,raised,4,3,1,0 2 13
+bars,8,1002,fixed,raised,6,3,1,0 10 21
+bars,8,1002,gain,raised,1,1,9,1
+bars,8,1002,priced,raised,1,1,9,1
+bars,8,1003,last,raised,4,3,,0 2 13
+bars,8,1003,memory,raised,4,3,1,0 2 13
+bars,8,1003,fixed,raised,6,3,1,0 10 21
+bars,8,1003,gain,raised,1,1,9,1
+bars,8,1003,priced,raised,1,1,9,1
+rows,0,1001,last,unknown,4,3,,0 2 13
+rows,0,1001,memory,flat,4,3,0,0 2 13
+rows,0,1001,fixed,flat,6,3,0,0 10 21
+rows,0,1001,gain,flat,1,1,0,1
+rows,0,1001,priced,flat,1,1,0,1
+rows,0,1002,last,unknown,4,3,,0 2 13
+rows,0,1002,memory,flat,4,3,0,0 2 13
+rows,0,1002,fixed,flat,6,3,0,0 10 21
+rows,0,1002,gain,flat,1,1,0,1
+rows,0,1002,priced,flat,1,1,0,1
+rows,0,1003,last,unknown,4,3,,0 2 13
+rows,0,1003,memory,flat,4,3,0,0 2 13
+rows,0,1003,fixed,flat,6,3,0,0 10 21
+rows,0,1003,gain,flat,1,1,0,1
+rows,0,1003,priced,flat,1,1,0,1
+rows,0.5,1001,last,raised,4,3,,0 2 13
+rows,0.5,1001,memory,raised,4,3,4,0 2 13
+rows,0.5,1001,fixed,raised,3,2,6,0 10
+rows,0.5,1001,gain,raised,1,1,4,1
+rows,0.5,1001,priced,raised,1,1,4,1
+rows,0.5,1002,last,raised,4,3,,0 2 13
+rows,0.5,1002,memory,raised,4,3,4,0 2 13
+rows,0.5,1002,fixed,raised,3,2,6,0 10
+rows,0.5,1002,gain,raised,1,1,4,1
+rows,0.5,1002,priced,raised,1,1,4,1
+rows,0.5,1003,last,raised,4,3,,0 2 13
+rows,0.5,1003,memory,raised,4,3,4,0 2 13
+rows,0.5,1003,fixed,raised,3,2,6,0 10
+rows,0.5,1003,gain,raised,1,1,4,1
+rows,0.5,1003,priced,raised,1,1,4,1
+rows,1,1001,last,raised,4,3,,0 2 13
+rows,1,1001,memory,raised,4,3,6,0 2 13
+rows,1,1001,fixed,raised,3,2,9,0 10
+rows,1,1001,gain,raised,1,1,8,1
+rows,1,1001,priced,raised,1,1,8,1
+rows,1,1002,last,raised,4,3,,0 2 13
+rows,1,1002,memory,raised,4,3,6,0 2 13
+rows,1,1002,fixed,raised,3,2,9,0 10
+rows,1,1002,gain,raised,1,1,8,1
+rows,1,1002,priced,raised,1,1,8,1
+rows,1,1003,last,raised,4,3,,0 2 13
+rows,1,1003,memory,raised,4,3,6,0 2 13
+rows,1,1003,fixed,raised,3,2,9,0 10
+rows,1,1003,gain,raised,1,1,8,1
+rows,1,1003,priced,raised,1,1,8,1
+rows,2,1001,last,raised,4,3,,0 2 13
+rows,2,1001,memory,raised,4,3,8,0 2 13
+rows,2,1001,fixed,raised,3,2,15,0 10
+rows,2,1001,gain,raised,1,1,12,1
+rows,2,1001,priced,raised,1,1,12,1
+rows,2,1002,last,raised,4,3,,0 2 13
+rows,2,1002,memory,raised,4,3,8,0 2 13
+rows,2,1002,fixed,raised,3,2,15,0 10
+rows,2,1002,gain,raised,1,1,12,1
+rows,2,1002,priced,raised,1,1,12,1
+rows,2,1003,last,raised,4,3,,0 2 13
+rows,2,1003,memory,raised,4,3,8,0 2 13
+rows,2,1003,fixed,raised,3,2,15,0 10
+rows,2,1003,gain,raised,1,1,12,1
+rows,2,1003,priced,raised,1,1,12,1
+rows,4,1001,last,raised,4,3,,0 2 13
+rows,4,1001,memory,raised,4,3,8,0 2 13
+rows,4,1001,fixed,raised,6,3,1,0 10 21
+rows,4,1001,gain,raised,1,1,16,1
+rows,4,1001,priced,raised,1,1,16,1
+rows,4,1002,last,raised,4,3,,0 2 13
+rows,4,1002,memory,raised,4,3,8,0 2 13
+rows,4,1002,fixed,raised,6,3,1,0 10 21
+rows,4,1002,gain,raised,1,1,16,1
+rows,4,1002,priced,raised,1,1,16,1
+rows,4,1003,last,raised,4,3,,0 2 13
+rows,4,1003,memory,raised,4,3,8,0 2 13
+rows,4,1003,fixed,raised,6,3,1,0 10 21
+rows,4,1003,gain,raised,1,1,16,1
+rows,4,1003,priced,raised,1,1,16,1
+rows,6,1001,last,raised,4,3,,0 2 13
+rows,6,1001,memory,raised,4,3,4,0 2 13
+rows,6,1001,fixed,raised,3,2,15,0 10
+rows,6,1001,gain,raised,1,1,16,1
+rows,6,1001,priced,raised,1,1,16,1
+rows,6,1002,last,raised,4,3,,0 2 13
+rows,6,1002,memory,raised,4,3,4,0 2 13
+rows,6,1002,fixed,raised,3,2,15,0 10
+rows,6,1002,gain,raised,1,1,16,1
+rows,6,1002,priced,raised,1,1,16,1
+rows,6,1003,last,raised,4,3,,0 2 13
+rows,6,1003,memory,raised,4,3,4,0 2 13
+rows,6,1003,fixed,raised,3,2,15,0 10
+rows,6,1003,gain,raised,1,1,16,1
+rows,6,1003,priced,raised,1,1,16,1
+rows,8,1001,last,raised,4,3,,0 2 13
+rows,8,1001,memory,raised,4,3,1,0 2 13
+rows,8,1001,fixed,raised,6,3,1,0 10 21
+rows,8,1001,gain,raised,1,1,9,1
+rows,8,1001,priced,raised,1,1,9,1
+rows,8,1002,last,raised,4,3,,0 2 13
+rows,8,1002,memory,raised,4,3,1,0 2 13
+rows,8,1002,fixed,raised,6,3,1,0 10 21
+rows,8,1002,gain,raised,1,1,9,1
+rows,8,1002,priced,raised,1,1,9,1
+rows,8,1003,last,raised,4,3,,0 2 13
+rows,8,1003,memory,raised,4,3,1,0 2 13
+rows,8,1003,fixed,raised,6,3,1,0 10 21
+rows,8,1003,gain,raised,1,1,9,1
+rows,8,1003,priced,raised,1,1,9,1
+slant,0,1001,last,unknown,4,3,,0 2 13
+slant,0,1001,memory,flat,4,3,0,0 2 13
+slant,0,1001,fixed,unknown,6,3,0,0 10 21
+slant,0,1001,gain,flat,3,2,0,9 0
+slant,0,1001,priced,flat,2,2,0,0 1
+slant,0,1002,last,unknown,4,3,,0 2 13
+slant,0,1002,memory,flat,4,3,0,0 2 13
+slant,0,1002,fixed,unknown,6,3,0,0 10 21
+slant,0,1002,gain,flat,3,2,0,9 0
+slant,0,1002,priced,flat,2,2,0,0 1
+slant,0,1003,last,unknown,4,3,,0 2 13
+slant,0,1003,memory,flat,4,3,0,0 2 13
+slant,0,1003,fixed,unknown,6,3,0,0 10 21
+slant,0,1003,gain,flat,3,2,0,9 0
+slant,0,1003,priced,flat,2,2,0,0 1
+slant,0.5,1001,last,raised,4,3,,0 2 13
+slant,0.5,1001,memory,raised,4,3,3,0 2 13
+slant,0.5,1001,fixed,raised,1,1,4,0
+slant,0.5,1001,gain,raised,2,1,7,9
+slant,0.5,1001,priced,raised,1,1,4,0
+slant,0.5,1002,last,raised,4,3,,0 2 13
+slant,0.5,1002,memory,raised,4,3,3,0 2 13
+slant,0.5,1002,fixed,raised,1,1,4,0
+slant,0.5,1002,gain,raised,2,1,7,9
+slant,0.5,1002,priced,raised,1,1,4,0
+slant,0.5,1003,last,raised,4,3,,0 2 13
+slant,0.5,1003,memory,raised,4,3,3,0 2 13
+slant,0.5,1003,fixed,raised,1,1,4,0
+slant,0.5,1003,gain,raised,2,1,7,9
+slant,0.5,1003,priced,raised,1,1,4,0
+slant,1,1001,last,raised,4,3,,0 2 13
+slant,1,1001,memory,raised,4,3,6,0 2 13
+slant,1,1001,fixed,raised,1,1,7,0
+slant,1,1001,gain,raised,2,1,12,9
+slant,1,1001,priced,raised,1,1,7,0
+slant,1,1002,last,raised,4,3,,0 2 13
+slant,1,1002,memory,raised,4,3,6,0 2 13
+slant,1,1002,fixed,raised,1,1,7,0
+slant,1,1002,gain,raised,2,1,12,9
+slant,1,1002,priced,raised,1,1,7,0
+slant,1,1003,last,raised,4,3,,0 2 13
+slant,1,1003,memory,raised,4,3,6,0 2 13
+slant,1,1003,fixed,raised,1,1,7,0
+slant,1,1003,gain,raised,2,1,12,9
+slant,1,1003,priced,raised,1,1,7,0
+slant,2,1001,last,raised,4,3,,0 2 13
+slant,2,1001,memory,raised,4,3,8,0 2 13
+slant,2,1001,fixed,raised,1,1,11,0
+slant,2,1001,gain,raised,2,1,9,9
+slant,2,1001,priced,raised,1,1,11,0
+slant,2,1002,last,raised,4,3,,0 2 13
+slant,2,1002,memory,raised,4,3,8,0 2 13
+slant,2,1002,fixed,raised,1,1,11,0
+slant,2,1002,gain,raised,2,1,8,9
+slant,2,1002,priced,raised,1,1,11,0
+slant,2,1003,last,raised,4,3,,0 2 13
+slant,2,1003,memory,raised,4,3,8,0 2 13
+slant,2,1003,fixed,raised,1,1,11,0
+slant,2,1003,gain,raised,2,1,9,9
+slant,2,1003,priced,raised,1,1,11,0
+slant,4,1001,last,raised,4,3,,0 2 13
+slant,4,1001,memory,raised,4,3,16,0 2 13
+slant,4,1001,fixed,raised,1,1,16,0
+slant,4,1001,gain,raised,2,1,16,9
+slant,4,1001,priced,raised,1,1,16,0
+slant,4,1002,last,raised,4,3,,0 2 13
+slant,4,1002,memory,raised,4,3,16,0 2 13
+slant,4,1002,fixed,raised,1,1,16,0
+slant,4,1002,gain,raised,2,1,16,9
+slant,4,1002,priced,raised,1,1,16,0
+slant,4,1003,last,raised,4,3,,0 2 13
+slant,4,1003,memory,raised,4,3,16,0 2 13
+slant,4,1003,fixed,raised,1,1,16,0
+slant,4,1003,gain,raised,2,1,16,9
+slant,4,1003,priced,raised,1,1,16,0
+slant,6,1001,last,raised,4,3,,0 2 13
+slant,6,1001,memory,raised,4,3,6,0 2 13
+slant,6,1001,fixed,raised,1,1,11,0
+slant,6,1001,gain,raised,2,1,6,9
+slant,6,1001,priced,raised,1,1,11,0
+slant,6,1002,last,raised,4,3,,0 2 13
+slant,6,1002,memory,raised,4,3,6,0 2 13
+slant,6,1002,fixed,raised,1,1,11,0
+slant,6,1002,gain,raised,2,1,6,9
+slant,6,1002,priced,raised,1,1,11,0
+slant,6,1003,last,raised,4,3,,0 2 13
+slant,6,1003,memory,raised,4,3,6,0 2 13
+slant,6,1003,fixed,raised,1,1,11,0
+slant,6,1003,gain,raised,2,1,6,9
+slant,6,1003,priced,raised,1,1,11,0
+slant,8,1001,last,raised,4,3,,0 2 13
+slant,8,1001,memory,raised,4,3,1,0 2 13
+slant,8,1001,fixed,raised,6,3,1,0 10 21
+slant,8,1001,gain,raised,2,1,7,9
+slant,8,1001,priced,raised,2,2,1,0 1
+slant,8,1002,last,raised,4,3,,0 2 13
+slant,8,1002,memory,raised,4,3,1,0 2 13
+slant,8,1002,fixed,raised,6,3,1,0 10 21
+slant,8,1002,gain,raised,2,1,7,9
+slant,8,1002,priced,raised,2,2,1,0 1
+slant,8,1003,last,raised,4,3,,0 2 13
+slant,8,1003,memory,raised,4,3,1,0 2 13
+slant,8,1003,fixed,raised,6,3,1,0 10 21
+slant,8,1003,gain,raised,2,1,7,9
+slant,8,1003,priced,raised,2,2,1,0 1
+tiles,0,1001,last,unknown,4,3,,0 2 13
+tiles,0,1001,memory,flat,4,3,0,0 2 13
+tiles,0,1001,fixed,flat,6,3,0,0 10 21
+tiles,0,1001,gain,flat,2,2,0,0 1
+tiles,0,1001,priced,flat,2,2,0,0 1
+tiles,0,1002,last,unknown,4,3,,0 2 13
+tiles,0,1002,memory,flat,4,3,0,0 2 13
+tiles,0,1002,fixed,flat,6,3,0,0 10 21
+tiles,0,1002,gain,flat,2,2,0,0 1
+tiles,0,1002,priced,flat,2,2,0,0 1
+tiles,0,1003,last,unknown,4,3,,0 2 13
+tiles,0,1003,memory,flat,4,3,0,0 2 13
+tiles,0,1003,fixed,flat,6,3,0,0 10 21
+tiles,0,1003,gain,flat,2,2,0,0 1
+tiles,0,1003,priced,flat,2,2,0,0 1
+tiles,0.5,1001,last,raised,4,3,,0 2 13
+tiles,0.5,1001,memory,raised,4,3,3,0 2 13
+tiles,0.5,1001,fixed,raised,1,1,5,0
+tiles,0.5,1001,gain,raised,1,1,5,0
+tiles,0.5,1001,priced,raised,1,1,5,0
+tiles,0.5,1002,last,raised,4,3,,0 2 13
+tiles,0.5,1002,memory,raised,4,3,3,0 2 13
+tiles,0.5,1002,fixed,raised,1,1,5,0
+tiles,0.5,1002,gain,raised,1,1,5,0
+tiles,0.5,1002,priced,raised,1,1,5,0
+tiles,0.5,1003,last,raised,4,3,,0 2 13
+tiles,0.5,1003,memory,raised,4,3,3,0 2 13
+tiles,0.5,1003,fixed,raised,1,1,5,0
+tiles,0.5,1003,gain,raised,1,1,5,0
+tiles,0.5,1003,priced,raised,1,1,5,0
+tiles,1,1001,last,raised,4,3,,0 2 13
+tiles,1,1001,memory,raised,4,3,5,0 2 13
+tiles,1,1001,fixed,raised,1,1,7,0
+tiles,1,1001,gain,raised,1,1,7,0
+tiles,1,1001,priced,raised,1,1,7,0
+tiles,1,1002,last,raised,4,3,,0 2 13
+tiles,1,1002,memory,raised,4,3,6,0 2 13
+tiles,1,1002,fixed,raised,1,1,7,0
+tiles,1,1002,gain,raised,1,1,7,0
+tiles,1,1002,priced,raised,1,1,7,0
+tiles,1,1003,last,raised,4,3,,0 2 13
+tiles,1,1003,memory,raised,4,3,5,0 2 13
+tiles,1,1003,fixed,raised,1,1,7,0
+tiles,1,1003,gain,raised,1,1,7,0
+tiles,1,1003,priced,raised,1,1,7,0
+tiles,2,1001,last,raised,4,3,,0 2 13
+tiles,2,1001,memory,raised,4,3,8,0 2 13
+tiles,2,1001,fixed,raised,1,1,10,0
+tiles,2,1001,gain,raised,1,1,10,0
+tiles,2,1001,priced,raised,1,1,10,0
+tiles,2,1002,last,raised,4,3,,0 2 13
+tiles,2,1002,memory,raised,4,3,9,0 2 13
+tiles,2,1002,fixed,raised,1,1,10,0
+tiles,2,1002,gain,raised,1,1,10,0
+tiles,2,1002,priced,raised,1,1,10,0
+tiles,2,1003,last,raised,4,3,,0 2 13
+tiles,2,1003,memory,raised,4,3,9,0 2 13
+tiles,2,1003,fixed,raised,1,1,10,0
+tiles,2,1003,gain,raised,1,1,10,0
+tiles,2,1003,priced,raised,1,1,10,0
+tiles,4,1001,last,raised,4,3,,0 2 13
+tiles,4,1001,memory,raised,4,3,16,0 2 13
+tiles,4,1001,fixed,raised,1,1,16,0
+tiles,4,1001,gain,raised,1,1,16,0
+tiles,4,1001,priced,raised,1,1,16,0
+tiles,4,1002,last,raised,4,3,,0 2 13
+tiles,4,1002,memory,raised,4,3,16,0 2 13
+tiles,4,1002,fixed,raised,1,1,16,0
+tiles,4,1002,gain,raised,1,1,16,0
+tiles,4,1002,priced,raised,1,1,16,0
+tiles,4,1003,last,raised,4,3,,0 2 13
+tiles,4,1003,memory,raised,4,3,16,0 2 13
+tiles,4,1003,fixed,raised,1,1,16,0
+tiles,4,1003,gain,raised,1,1,16,0
+tiles,4,1003,priced,raised,1,1,16,0
+tiles,6,1001,last,raised,4,3,,0 2 13
+tiles,6,1001,memory,raised,4,3,6,0 2 13
+tiles,6,1001,fixed,raised,1,1,10,0
+tiles,6,1001,gain,raised,1,1,10,0
+tiles,6,1001,priced,raised,1,1,10,0
+tiles,6,1002,last,raised,4,3,,0 2 13
+tiles,6,1002,memory,raised,4,3,6,0 2 13
+tiles,6,1002,fixed,raised,1,1,10,0
+tiles,6,1002,gain,raised,1,1,10,0
+tiles,6,1002,priced,raised,1,1,10,0
+tiles,6,1003,last,raised,4,3,,0 2 13
+tiles,6,1003,memory,raised,4,3,6,0 2 13
+tiles,6,1003,fixed,raised,1,1,10,0
+tiles,6,1003,gain,raised,1,1,10,0
+tiles,6,1003,priced,raised,1,1,10,0
+tiles,8,1001,last,raised,4,3,,0 2 13
+tiles,8,1001,memory,raised,4,3,1,0 2 13
+tiles,8,1001,fixed,raised,6,3,1,0 10 21
+tiles,8,1001,gain,raised,2,2,1,0 1
+tiles,8,1001,priced,raised,2,2,1,0 1
+tiles,8,1002,last,raised,4,3,,0 2 13
+tiles,8,1002,memory,raised,4,3,1,0 2 13
+tiles,8,1002,fixed,raised,6,3,1,0 10 21
+tiles,8,1002,gain,raised,2,2,1,0 1
+tiles,8,1002,priced,raised,2,2,1,0 1
+tiles,8,1003,last,raised,4,3,,0 2 13
+tiles,8,1003,memory,raised,4,3,1,0 2 13
+tiles,8,1003,fixed,raised,6,3,1,0 10 21
+tiles,8,1003,gain,raised,2,2,1,0 1
+tiles,8,1003,priced,raised,2,2,1,0 1
+handle,0,1001,last,unknown,4,3,,0 2 13
+handle,0,1001,memory,unknown,4,3,2,0 2 13
+handle,0,1001,fixed,unknown,6,3,1,0 10 21
+handle,0,1001,gain,flat,3,1,0,22
+handle,0,1001,priced,flat,4,2,0,6 22
+handle,0,1002,last,unknown,4,3,,0 2 13
+handle,0,1002,memory,unknown,4,3,2,0 2 13
+handle,0,1002,fixed,unknown,6,3,1,0 10 21
+handle,0,1002,gain,flat,3,1,0,22
+handle,0,1002,priced,flat,4,2,0,6 22
+handle,0,1003,last,unknown,4,3,,0 2 13
+handle,0,1003,memory,unknown,4,3,2,0 2 13
+handle,0,1003,fixed,unknown,6,3,1,0 10 21
+handle,0,1003,gain,flat,3,1,0,22
+handle,0,1003,priced,flat,4,2,0,6 22
+handle,0.5,1001,last,unknown,4,3,,0 2 13
+handle,0.5,1001,memory,unknown,4,3,4,0 2 13
+handle,0.5,1001,fixed,unknown,6,3,2,0 10 21
+handle,0.5,1001,gain,raised,3,1,4,22
+handle,0.5,1001,priced,raised,6,3,3,6 14 22
+handle,0.5,1002,last,unknown,4,3,,0 2 13
+handle,0.5,1002,memory,unknown,4,3,4,0 2 13
+handle,0.5,1002,fixed,unknown,6,3,3,0 10 21
+handle,0.5,1002,gain,raised,3,1,4,22
+handle,0.5,1002,priced,raised,6,3,4,6 14 22
+handle,0.5,1003,last,unknown,4,3,,0 2 13
+handle,0.5,1003,memory,unknown,4,3,4,0 2 13
+handle,0.5,1003,fixed,unknown,6,3,3,0 10 21
+handle,0.5,1003,gain,raised,3,1,4,22
+handle,0.5,1003,priced,raised,6,3,3,6 14 22
+handle,1,1001,last,unknown,4,3,,0 2 13
+handle,1,1001,memory,unknown,4,3,7,0 2 13
+handle,1,1001,fixed,raised,3,2,11,0 10
+handle,1,1001,gain,raised,3,1,6,22
+handle,1,1001,priced,unknown,3,3,7,6 2 5
+handle,1,1002,last,unknown,4,3,,0 2 13
+handle,1,1002,memory,unknown,4,3,5,0 2 13
+handle,1,1002,fixed,raised,3,2,11,0 10
+handle,1,1002,gain,raised,3,1,6,22
+handle,1,1002,priced,raised,4,3,5,6 2 14
+handle,1,1003,last,unknown,4,3,,0 2 13
+handle,1,1003,memory,unknown,4,3,6,0 2 13
+handle,1,1003,fixed,raised,3,2,11,0 10
+handle,1,1003,gain,raised,3,1,6,22
+handle,1,1003,priced,raised,4,3,6,6 2 14
+handle,2,1001,last,raised,4,3,,0 2 13
+handle,2,1001,memory,raised,4,3,11,0 2 13
+handle,2,1001,fixed,raised,3,2,13,0 10
+handle,2,1001,gain,raised,3,1,8,22
+handle,2,1001,priced,raised,1,1,14,6
+handle,2,1002,last,raised,4,3,,0 2 13
+handle,2,1002,memory,raised,4,3,11,0 2 13
+handle,2,1002,fixed,raised,3,2,13,0 10
+handle,2,1002,gain,raised,3,1,8,22
+handle,2,1002,priced,raised,1,1,16,6
+handle,2,1003,last,raised,4,3,,0 2 13
+handle,2,1003,memory,raised,4,3,11,0 2 13
+handle,2,1003,fixed,raised,3,2,13,0 10
+handle,2,1003,gain,raised,3,1,8,22
+handle,2,1003,priced,raised,1,1,16,6
+handle,4,1001,last,raised,4,3,,0 2 13
+handle,4,1001,memory,raised,4,3,16,0 2 13
+handle,4,1001,fixed,raised,3,2,16,0 10
+handle,4,1001,gain,raised,3,1,12,22
+handle,4,1001,priced,raised,1,1,16,6
+handle,4,1002,last,raised,4,3,,0 2 13
+handle,4,1002,memory,raised,4,3,16,0 2 13
+handle,4,1002,fixed,raised,3,2,16,0 10
+handle,4,1002,gain,raised,3,1,12,22
+handle,4,1002,priced,raised,1,1,16,6
+handle,4,1003,last,raised,4,3,,0 2 13
+handle,4,1003,memory,raised,4,3,16,0 2 13
+handle,4,1003,fixed,raised,3,2,16,0 10
+handle,4,1003,gain,raised,3,1,12,22
+handle,4,1003,priced,raised,1,1,16,6
+handle,6,1001,last,raised,4,3,,0 2 13
+handle,6,1001,memory,raised,4,3,16,0 2 13
+handle,6,1001,fixed,raised,3,2,16,0 10
+handle,6,1001,gain,raised,3,1,11,22
+handle,6,1001,priced,raised,1,1,16,6
+handle,6,1002,last,raised,4,3,,0 2 13
+handle,6,1002,memory,raised,4,3,16,0 2 13
+handle,6,1002,fixed,raised,3,2,16,0 10
+handle,6,1002,gain,raised,3,1,11,22
+handle,6,1002,priced,raised,1,1,16,6
+handle,6,1003,last,raised,4,3,,0 2 13
+handle,6,1003,memory,raised,4,3,16,0 2 13
+handle,6,1003,fixed,raised,3,2,16,0 10
+handle,6,1003,gain,raised,3,1,11,22
+handle,6,1003,priced,raised,1,1,16,6
+handle,8,1001,last,raised,4,3,,0 2 13
+handle,8,1001,memory,raised,4,3,14,0 2 13
+handle,8,1001,fixed,raised,3,2,10,0 10
+handle,8,1001,gain,raised,3,1,7,22
+handle,8,1001,priced,raised,1,1,16,6
+handle,8,1002,last,raised,4,3,,0 2 13
+handle,8,1002,memory,raised,4,3,14,0 2 13
+handle,8,1002,fixed,raised,3,2,10,0 10
+handle,8,1002,gain,raised,3,1,7,22
+handle,8,1002,priced,raised,1,1,16,6
+handle,8,1003,last,raised,4,3,,0 2 13
+handle,8,1003,memory,raised,4,3,14,0 2 13
+handle,8,1003,fixed,raised,3,2,10,0 10
+handle,8,1003,gain,raised,3,1,7,22
+handle,8,1003,priced,raised,1,1,16,6
+opening,0,1001,last,unknown,4,3,,0 2 13
+opening,0,1001,memory,unknown,4,3,2,0 2 13
+opening,0,1001,fixed,unknown,6,3,1,0 10 21
+opening,0,1001,gain,flat,4,1,0,28
+opening,0,1001,priced,unknown,3,2,1,4 12
+opening,0,1002,last,unknown,4,3,,0 2 13
+opening,0,1002,memory,unknown,4,3,2,0 2 13
+opening,0,1002,fixed,unknown,6,3,1,0 10 21
+opening,0,1002,gain,flat,4,1,0,28
+opening,0,1002,priced,unknown,3,2,1,4 12
+opening,0,1003,last,unknown,4,3,,0 2 13
+opening,0,1003,memory,unknown,4,3,2,0 2 13
+opening,0,1003,fixed,unknown,6,3,1,0 10 21
+opening,0,1003,gain,flat,4,1,0,28
+opening,0,1003,priced,unknown,3,2,1,4 12
+opening,0.5,1001,last,unknown,4,3,,0 2 13
+opening,0.5,1001,memory,unknown,4,3,4,0 2 13
+opening,0.5,1001,fixed,unknown,6,3,4,0 10 21
+opening,0.5,1001,gain,raised,4,1,4,28
+opening,0.5,1001,priced,unknown,5,3,3,4 12 11
+opening,0.5,1002,last,unknown,4,3,,0 2 13
+opening,0.5,1002,memory,unknown,4,3,4,0 2 13
+opening,0.5,1002,fixed,unknown,6,3,4,0 10 21
+opening,0.5,1002,gain,raised,4,1,4,28
+opening,0.5,1002,priced,unknown,5,3,4,4 12 11
+opening,0.5,1003,last,unknown,4,3,,0 2 13
+opening,0.5,1003,memory,unknown,4,3,4,0 2 13
+opening,0.5,1003,fixed,unknown,6,3,4,0 10 21
+opening,0.5,1003,gain,raised,4,1,4,28
+opening,0.5,1003,priced,unknown,5,3,4,4 12 11
+opening,1,1001,last,unknown,4,3,,0 2 13
+opening,1,1001,memory,unknown,4,3,7,0 2 13
+opening,1,1001,fixed,raised,1,1,13,0
+opening,1,1001,gain,raised,4,1,5,28
+opening,1,1001,priced,unknown,3,3,8,4 3 5
+opening,1,1002,last,raised,4,3,,0 2 13
+opening,1,1002,memory,raised,4,3,7,0 2 13
+opening,1,1002,fixed,raised,6,3,7,0 10 21
+opening,1,1002,gain,raised,4,1,5,28
+opening,1,1002,priced,unknown,3,3,8,4 3 5
+opening,1,1003,last,unknown,4,3,,0 2 13
+opening,1,1003,memory,unknown,4,3,7,0 2 13
+opening,1,1003,fixed,raised,6,3,7,0 10 21
+opening,1,1003,gain,raised,4,1,5,28
+opening,1,1003,priced,unknown,3,3,9,4 3 5
+opening,2,1001,last,raised,4,3,,0 2 13
+opening,2,1001,memory,raised,4,3,12,0 2 13
+opening,2,1001,fixed,raised,1,1,16,0
+opening,2,1001,gain,raised,4,1,8,28
+opening,2,1001,priced,raised,1,1,16,4
+opening,2,1002,last,raised,4,3,,0 2 13
+opening,2,1002,memory,raised,4,3,12,0 2 13
+opening,2,1002,fixed,raised,1,1,16,0
+opening,2,1002,gain,raised,4,1,8,28
+opening,2,1002,priced,raised,1,1,16,4
+opening,2,1003,last,raised,4,3,,0 2 13
+opening,2,1003,memory,raised,4,3,12,0 2 13
+opening,2,1003,fixed,raised,1,1,16,0
+opening,2,1003,gain,raised,4,1,8,28
+opening,2,1003,priced,raised,1,1,16,4
+opening,4,1001,last,raised,4,3,,0 2 13
+opening,4,1001,memory,raised,4,3,16,0 2 13
+opening,4,1001,fixed,raised,1,1,16,0
+opening,4,1001,gain,raised,4,1,8,28
+opening,4,1001,priced,raised,1,1,16,4
+opening,4,1002,last,raised,4,3,,0 2 13
+opening,4,1002,memory,raised,4,3,16,0 2 13
+opening,4,1002,fixed,raised,1,1,16,0
+opening,4,1002,gain,raised,4,1,8,28
+opening,4,1002,priced,raised,1,1,16,4
+opening,4,1003,last,raised,4,3,,0 2 13
+opening,4,1003,memory,raised,4,3,16,0 2 13
+opening,4,1003,fixed,raised,1,1,16,0
+opening,4,1003,gain,raised,4,1,8,28
+opening,4,1003,priced,raised,1,1,16,4
+opening,6,1001,last,raised,4,3,,0 2 13
+opening,6,1001,memory,raised,4,3,16,0 2 13
+opening,6,1001,fixed,raised,1,1,16,0
+opening,6,1001,gain,raised,4,1,8,28
+opening,6,1001,priced,raised,1,1,16,4
+opening,6,1002,last,raised,4,3,,0 2 13
+opening,6,1002,memory,raised,4,3,16,0 2 13
+opening,6,1002,fixed,raised,1,1,16,0
+opening,6,1002,gain,raised,4,1,8,28
+opening,6,1002,priced,raised,1,1,16,4
+opening,6,1003,last,raised,4,3,,0 2 13
+opening,6,1003,memory,raised,4,3,16,0 2 13
+opening,6,1003,fixed,raised,1,1,16,0
+opening,6,1003,gain,raised,4,1,8,28
+opening,6,1003,priced,raised,1,1,16,4
+opening,8,1001,last,raised,4,3,,0 2 13
+opening,8,1001,memory,raised,4,3,14,0 2 13
+opening,8,1001,fixed,raised,1,1,16,0
+opening,8,1001,gain,raised,4,1,5,28
+opening,8,1001,priced,raised,1,1,16,4
+opening,8,1002,last,raised,4,3,,0 2 13
+opening,8,1002,memory,raised,4,3,14,0 2 13
+opening,8,1002,fixed,raised,1,1,16,0
+opening,8,1002,gain,raised,4,1,5,28
+opening,8,1002,priced,raised,1,1,16,4
+opening,8,1003,last,raised,4,3,,0 2 13
+opening,8,1003,memory,raised,4,3,14,0 2 13
+opening,8,1003,fixed,raised,1,1,16,0
+opening,8,1003,gain,raised,4,1,5,28
+opening,8,1003,priced,raised,1,1,16,4
+red,0,1001,last,unknown,4,3,,0 2 13
+red,0,1001,memory,unknown,4,3,12,0 2 13
+red,0,1001,fixed,unknown,6,3,8,0 10 21
+red,0,1001,gain,unknown,4,1,6,29
+red,0,1001,priced,unknown,3,1,8,21
+red,0,1002,last,unknown,4,3,,0 2 13
+red,0,1002,memory,unknown,4,3,12,0 2 13
+red,0,1002,fixed,unknown,6,3,8,0 10 21
+red,0,1002,gain,unknown,4,1,6,29
+red,0,1002,priced,unknown,3,1,8,21
+red,0,1003,last,unknown,4,3,,0 2 13
+red,0,1003,memory,unknown,4,3,12,0 2 13
+red,0,1003,fixed,unknown,6,3,8,0 10 21
+red,0,1003,gain,unknown,4,1,6,29
+red,0,1003,priced,unknown,3,1,8,21
+red,0.5,1001,last,unknown,4,3,,0 2 13
+red,0.5,1001,memory,unknown,4,3,12,0 2 13
+red,0.5,1001,fixed,unknown,6,3,8,0 10 21
+red,0.5,1001,gain,unknown,4,1,6,29
+red,0.5,1001,priced,unknown,3,1,8,21
+red,0.5,1002,last,unknown,4,3,,0 2 13
+red,0.5,1002,memory,unknown,4,3,12,0 2 13
+red,0.5,1002,fixed,unknown,6,3,8,0 10 21
+red,0.5,1002,gain,unknown,4,1,6,29
+red,0.5,1002,priced,unknown,3,1,8,21
+red,0.5,1003,last,unknown,4,3,,0 2 13
+red,0.5,1003,memory,unknown,4,3,12,0 2 13
+red,0.5,1003,fixed,unknown,6,3,8,0 10 21
+red,0.5,1003,gain,unknown,4,1,6,29
+red,0.5,1003,priced,unknown,3,1,8,21
+red,1,1001,last,unknown,4,3,,0 2 13
+red,1,1001,memory,unknown,4,3,12,0 2 13
+red,1,1001,fixed,unknown,6,3,8,0 10 21
+red,1,1001,gain,unknown,4,1,6,29
+red,1,1001,priced,unknown,3,1,8,21
+red,1,1002,last,unknown,4,3,,0 2 13
+red,1,1002,memory,unknown,4,3,12,0 2 13
+red,1,1002,fixed,unknown,6,3,8,0 10 21
+red,1,1002,gain,unknown,4,1,6,29
+red,1,1002,priced,unknown,3,1,8,21
+red,1,1003,last,unknown,4,3,,0 2 13
+red,1,1003,memory,unknown,4,3,12,0 2 13
+red,1,1003,fixed,unknown,6,3,8,0 10 21
+red,1,1003,gain,unknown,4,1,6,29
+red,1,1003,priced,unknown,3,1,8,21
+red,2,1001,last,unknown,4,3,,0 2 13
+red,2,1001,memory,unknown,4,3,12,0 2 13
+red,2,1001,fixed,unknown,6,3,8,0 10 21
+red,2,1001,gain,unknown,4,1,7,29
+red,2,1001,priced,unknown,3,1,8,21
+red,2,1002,last,unknown,4,3,,0 2 13
+red,2,1002,memory,unknown,4,3,12,0 2 13
+red,2,1002,fixed,unknown,6,3,8,0 10 21
+red,2,1002,gain,unknown,4,1,7,29
+red,2,1002,priced,unknown,3,1,8,21
+red,2,1003,last,unknown,4,3,,0 2 13
+red,2,1003,memory,unknown,4,3,12,0 2 13
+red,2,1003,fixed,unknown,6,3,9,0 10 21
+red,2,1003,gain,unknown,4,1,8,29
+red,2,1003,priced,unknown,3,1,9,21
+red,4,1001,last,unknown,4,3,,0 2 13
+red,4,1001,memory,unknown,4,3,15,0 2 13
+red,4,1001,fixed,raised,6,3,13,0 10 21
+red,4,1001,gain,raised,4,1,12,29
+red,4,1001,priced,raised,3,1,13,21
+red,4,1002,last,unknown,4,3,,0 2 13
+red,4,1002,memory,unknown,4,3,15,0 2 13
+red,4,1002,fixed,raised,6,3,12,0 10 21
+red,4,1002,gain,raised,4,1,12,29
+red,4,1002,priced,raised,3,1,12,21
+red,4,1003,last,unknown,4,3,,0 2 13
+red,4,1003,memory,unknown,4,3,14,0 2 13
+red,4,1003,fixed,raised,6,3,13,0 10 21
+red,4,1003,gain,raised,4,1,11,29
+red,4,1003,priced,raised,3,1,13,21
+red,6,1001,last,raised,4,3,,0 2 13
+red,6,1001,memory,raised,4,3,16,0 2 13
+red,6,1001,fixed,raised,6,3,16,0 10 21
+red,6,1001,gain,raised,4,1,15,29
+red,6,1001,priced,raised,3,1,16,21
+red,6,1002,last,raised,4,3,,0 2 13
+red,6,1002,memory,raised,4,3,16,0 2 13
+red,6,1002,fixed,raised,6,3,16,0 10 21
+red,6,1002,gain,raised,4,1,15,29
+red,6,1002,priced,raised,3,1,16,21
+red,6,1003,last,raised,4,3,,0 2 13
+red,6,1003,memory,raised,4,3,16,0 2 13
+red,6,1003,fixed,raised,6,3,16,0 10 21
+red,6,1003,gain,raised,4,1,15,29
+red,6,1003,priced,raised,3,1,16,21
+red,8,1001,last,raised,4,3,,0 2 13
+red,8,1001,memory,raised,4,3,16,0 2 13
+red,8,1001,fixed,raised,6,3,16,0 10 21
+red,8,1001,gain,raised,4,1,12,29
+red,8,1001,priced,raised,3,1,16,21
+red,8,1002,last,raised,4,3,,0 2 13
+red,8,1002,memory,raised,4,3,16,0 2 13
+red,8,1002,fixed,raised,6,3,16,0 10 21
+red,8,1002,gain,raised,4,1,12,29
+red,8,1002,priced,raised,3,1,16,21
+red,8,1003,last,raised,4,3,,0 2 13
+red,8,1003,memory,raised,4,3,16,0 2 13
+red,8,1003,fixed,raised,6,3,16,0 10 21
+red,8,1003,gain,raised,4,1,12,29
+red,8,1003,priced,raised,3,1,16,21
+green,0,1001,last,unknown,4,3,,0 2 13
+green,0,1001,memory,unknown,4,3,11,0 2 13
+green,0,1001,fixed,unknown,6,3,7,0 10 21
+green,0,1001,gain,unknown,4,1,5,29
+green,0,1001,priced,unknown,3,1,7,21
+green,0,1002,last,unknown,4,3,,0 2 13
+green,0,1002,memory,unknown,4,3,11,0 2 13
+green,0,1002,fixed,unknown,6,3,7,0 10 21
+green,0,1002,gain,unknown,4,1,5,29
+green,0,1002,priced,unknown,3,1,7,21
+green,0,1003,last,unknown,4,3,,0 2 13
+green,0,1003,memory,unknown,4,3,11,0 2 13
+green,0,1003,fixed,unknown,6,3,7,0 10 21
+green,0,1003,gain,unknown,4,1,5,29
+green,0,1003,priced,unknown,3,1,7,21
+green,0.5,1001,last,unknown,4,3,,0 2 13
+green,0.5,1001,memory,unknown,4,3,11,0 2 13
+green,0.5,1001,fixed,unknown,6,3,7,0 10 21
+green,0.5,1001,gain,unknown,4,1,5,29
+green,0.5,1001,priced,unknown,3,1,7,21
+green,0.5,1002,last,unknown,4,3,,0 2 13
+green,0.5,1002,memory,unknown,4,3,11,0 2 13
+green,0.5,1002,fixed,unknown,6,3,7,0 10 21
+green,0.5,1002,gain,unknown,4,1,5,29
+green,0.5,1002,priced,unknown,3,1,7,21
+green,0.5,1003,last,unknown,4,3,,0 2 13
+green,0.5,1003,memory,unknown,4,3,11,0 2 13
+green,0.5,1003,fixed,unknown,6,3,7,0 10 21
+green,0.5,1003,gain,unknown,4,1,5,29
+green,0.5,1003,priced,unknown,3,1,7,21
+green,1,1001,last,unknown,4,3,,0 2 13
+green,1,1001,memory,unknown,4,3,11,0 2 13
+green,1,1001,fixed,unknown,6,3,7,0 10 21
+green,1,1001,gain,unknown,4,1,5,29
+green,1,1001,priced,unknown,3,1,7,21
+green,1,1002,last,unknown,4,3,,0 2 13
+green,1,1002,memory,unknown,4,3,11,0 2 13
+green,1,1002,fixed,unknown,6,3,7,0 10 21
+green,1,1002,gain,unknown,4,1,5,29
+green,1,1002,priced,unknown,3,1,7,21
+green,1,1003,last,unknown,4,3,,0 2 13
+green,1,1003,memory,unknown,4,3,11,0 2 13
+green,1,1003,fixed,unknown,6,3,7,0 10 21
+green,1,1003,gain,unknown,4,1,5,29
+green,1,1003,priced,unknown,3,1,7,21
+green,2,1001,last,unknown,4,3,,0 2 13
+green,2,1001,memory,unknown,4,3,11,0 2 13
+green,2,1001,fixed,unknown,6,3,8,0 10 21
+green,2,1001,gain,unknown,4,1,7,29
+green,2,1001,priced,unknown,3,1,8,21
+green,2,1002,last,unknown,4,3,,0 2 13
+green,2,1002,memory,unknown,4,3,11,0 2 13
+green,2,1002,fixed,unknown,6,3,8,0 10 21
+green,2,1002,gain,unknown,4,1,7,29
+green,2,1002,priced,unknown,3,1,8,21
+green,2,1003,last,unknown,4,3,,0 2 13
+green,2,1003,memory,unknown,4,3,11,0 2 13
+green,2,1003,fixed,unknown,6,3,8,0 10 21
+green,2,1003,gain,unknown,4,1,8,29
+green,2,1003,priced,unknown,3,1,8,21
+green,4,1001,last,unknown,4,3,,0 2 13
+green,4,1001,memory,unknown,4,3,14,0 2 13
+green,4,1001,fixed,raised,6,3,12,0 10 21
+green,4,1001,gain,raised,4,1,12,29
+green,4,1001,priced,raised,3,1,12,21
+green,4,1002,last,unknown,4,3,,0 2 13
+green,4,1002,memory,unknown,4,3,14,0 2 13
+green,4,1002,fixed,raised,6,3,12,0 10 21
+green,4,1002,gain,raised,4,1,12,29
+green,4,1002,priced,raised,3,1,12,21
+green,4,1003,last,unknown,4,3,,0 2 13
+green,4,1003,memory,unknown,4,3,14,0 2 13
+green,4,1003,fixed,raised,6,3,13,0 10 21
+green,4,1003,gain,raised,4,1,12,29
+green,4,1003,priced,raised,3,1,13,21
+green,6,1001,last,raised,4,3,,0 2 13
+green,6,1001,memory,raised,4,3,16,0 2 13
+green,6,1001,fixed,raised,6,3,16,0 10 21
+green,6,1001,gain,raised,4,1,14,29
+green,6,1001,priced,raised,3,1,16,21
+green,6,1002,last,raised,4,3,,0 2 13
+green,6,1002,memory,raised,4,3,16,0 2 13
+green,6,1002,fixed,raised,6,3,16,0 10 21
+green,6,1002,gain,raised,4,1,14,29
+green,6,1002,priced,raised,3,1,16,21
+green,6,1003,last,raised,4,3,,0 2 13
+green,6,1003,memory,raised,4,3,16,0 2 13
+green,6,1003,fixed,raised,6,3,16,0 10 21
+green,6,1003,gain,raised,4,1,14,29
+green,6,1003,priced,raised,3,1,16,21
+green,8,1001,last,raised,4,3,,0 2 13
+green,8,1001,memory,raised,4,3,16,0 2 13
+green,8,1001,fixed,raised,6,3,15,0 10 21
+green,8,1001,gain,raised,6,2,16,29 13
+green,8,1001,priced,raised,3,1,15,21
+green,8,1002,last,raised,4,3,,0 2 13
+green,8,1002,memory,raised,4,3,16,0 2 13
+green,8,1002,fixed,raised,6,3,15,0 10 21
+green,8,1002,gain,raised,4,1,11,29
+green,8,1002,priced,raised,3,1,15,21
+green,8,1003,last,raised,4,3,,0 2 13
+green,8,1003,memory,raised,4,3,16,0 2 13
+green,8,1003,fixed,raised,6,3,15,0 10 21
+green,8,1003,gain,raised,4,1,11,29
+green,8,1003,priced,raised,3,1,15,21
+overlap,0,1001,last,unknown,4,3,,0 2 13
+overlap,0,1001,memory,unknown,4,3,9,0 2 13
+overlap,0,1001,fixed,unknown,6,3,6,0 10 21
+overlap,0,1001,gain,unknown,4,1,3,28
+overlap,0,1001,priced,unknown,6,2,3,12 28
+overlap,0,1002,last,unknown,4,3,,0 2 13
+overlap,0,1002,memory,unknown,4,3,9,0 2 13
+overlap,0,1002,fixed,unknown,6,3,6,0 10 21
+overlap,0,1002,gain,unknown,4,1,3,28
+overlap,0,1002,priced,unknown,6,2,3,12 28
+overlap,0,1003,last,unknown,4,3,,0 2 13
+overlap,0,1003,memory,unknown,4,3,9,0 2 13
+overlap,0,1003,fixed,unknown,6,3,6,0 10 21
+overlap,0,1003,gain,unknown,4,1,3,28
+overlap,0,1003,priced,unknown,6,2,3,12 28
+overlap,0.5,1001,last,unknown,4,3,,0 2 13
+overlap,0.5,1001,memory,unknown,4,3,9,0 2 13
+overlap,0.5,1001,fixed,unknown,6,3,6,0 10 21
+overlap,0.5,1001,gain,unknown,4,1,3,28
+overlap,0.5,1001,priced,unknown,6,2,3,12 28
+overlap,0.5,1002,last,unknown,4,3,,0 2 13
+overlap,0.5,1002,memory,unknown,4,3,9,0 2 13
+overlap,0.5,1002,fixed,unknown,6,3,6,0 10 21
+overlap,0.5,1002,gain,unknown,4,1,3,28
+overlap,0.5,1002,priced,unknown,6,2,3,12 28
+overlap,0.5,1003,last,unknown,4,3,,0 2 13
+overlap,0.5,1003,memory,unknown,4,3,9,0 2 13
+overlap,0.5,1003,fixed,unknown,6,3,6,0 10 21
+overlap,0.5,1003,gain,unknown,4,1,3,28
+overlap,0.5,1003,priced,unknown,6,2,3,12 28
+overlap,1,1001,last,unknown,4,3,,0 2 13
+overlap,1,1001,memory,unknown,4,3,9,0 2 13
+overlap,1,1001,fixed,unknown,6,3,6,0 10 21
+overlap,1,1001,gain,unknown,4,1,5,28
+overlap,1,1001,priced,unknown,6,2,5,12 28
+overlap,1,1002,last,unknown,4,3,,0 2 13
+overlap,1,1002,memory,unknown,4,3,9,0 2 13
+overlap,1,1002,fixed,unknown,6,3,7,0 10 21
+overlap,1,1002,gain,unknown,4,1,5,28
+overlap,1,1002,priced,unknown,6,2,5,12 28
+overlap,1,1003,last,unknown,4,3,,0 2 13
+overlap,1,1003,memory,unknown,4,3,9,0 2 13
+overlap,1,1003,fixed,unknown,6,3,6,0 10 21
+overlap,1,1003,gain,unknown,4,1,5,28
+overlap,1,1003,priced,unknown,6,2,5,12 28
+overlap,2,1001,last,unknown,4,3,,0 2 13
+overlap,2,1001,memory,unknown,4,3,10,0 2 13
+overlap,2,1001,fixed,unknown,6,3,8,0 10 21
+overlap,2,1001,gain,raised,4,1,7,28
+overlap,2,1001,priced,unknown,5,2,8,12 20
+overlap,2,1002,last,unknown,4,3,,0 2 13
+overlap,2,1002,memory,unknown,4,3,10,0 2 13
+overlap,2,1002,fixed,unknown,6,3,8,0 10 21
+overlap,2,1002,gain,raised,4,1,7,28
+overlap,2,1002,priced,unknown,5,2,8,12 20
+overlap,2,1003,last,unknown,4,3,,0 2 13
+overlap,2,1003,memory,unknown,4,3,10,0 2 13
+overlap,2,1003,fixed,unknown,6,3,8,0 10 21
+overlap,2,1003,gain,raised,4,1,7,28
+overlap,2,1003,priced,unknown,5,2,8,12 20
+overlap,4,1001,last,raised,4,3,,0 2 13
+overlap,4,1001,memory,raised,4,3,14,0 2 13
+overlap,4,1001,fixed,raised,6,3,13,0 10 21
+overlap,4,1001,gain,raised,4,1,12,28
+overlap,4,1001,priced,raised,2,1,15,12
+overlap,4,1002,last,raised,4,3,,0 2 13
+overlap,4,1002,memory,raised,4,3,15,0 2 13
+overlap,4,1002,fixed,raised,6,3,13,0 10 21
+overlap,4,1002,gain,raised,4,1,12,28
+overlap,4,1002,priced,raised,2,1,15,12
+overlap,4,1003,last,raised,4,3,,0 2 13
+overlap,4,1003,memory,raised,4,3,14,0 2 13
+overlap,4,1003,fixed,raised,6,3,13,0 10 21
+overlap,4,1003,gain,raised,4,1,12,28
+overlap,4,1003,priced,raised,2,1,15,12
+overlap,6,1001,last,raised,4,3,,0 2 13
+overlap,6,1001,memory,raised,4,3,16,0 2 13
+overlap,6,1001,fixed,raised,6,3,16,0 10 21
+overlap,6,1001,gain,raised,4,1,13,28
+overlap,6,1001,priced,raised,2,1,16,12
+overlap,6,1002,last,raised,4,3,,0 2 13
+overlap,6,1002,memory,raised,4,3,16,0 2 13
+overlap,6,1002,fixed,raised,6,3,16,0 10 21
+overlap,6,1002,gain,raised,4,1,13,28
+overlap,6,1002,priced,raised,2,1,16,12
+overlap,6,1003,last,raised,4,3,,0 2 13
+overlap,6,1003,memory,raised,4,3,16,0 2 13
+overlap,6,1003,fixed,raised,6,3,16,0 10 21
+overlap,6,1003,gain,raised,4,1,13,28
+overlap,6,1003,priced,raised,2,1,16,12
+overlap,8,1001,last,raised,4,3,,0 2 13
+overlap,8,1001,memory,raised,4,3,16,0 2 13
+overlap,8,1001,fixed,raised,6,3,14,0 10 21
+overlap,8,1001,gain,raised,4,1,8,28
+overlap,8,1001,priced,raised,2,1,16,12
+overlap,8,1002,last,raised,4,3,,0 2 13
+overlap,8,1002,memory,raised,4,3,16,0 2 13
+overlap,8,1002,fixed,raised,6,3,14,0 10 21
+overlap,8,1002,gain,raised,4,1,8,28
+overlap,8,1002,priced,raised,2,1,16,12
+overlap,8,1003,last,raised,4,3,,0 2 13
+overlap,8,1003,memory,raised,4,3,16,0 2 13
+overlap,8,1003,fixed,raised,6,3,14,0 10 21
+overlap,8,1003,gain,raised,4,1,8,28
+overlap,8,1003,priced,raised,2,1,16,12
+rim,0,1001,last,unknown,4,3,,0 2 13
+rim,0,1001,memory,unknown,4,3,1,0 2 13
+rim,0,1001,fixed,unknown,6,3,1,0 10 21
+rim,0,1001,gain,unknown,5,2,1,22 10
+rim,0,1001,priced,unknown,6,3,1,6 22 10
+rim,0,1002,last,unknown,4,3,,0 2 13
+rim,0,1002,memory,unknown,4,3,1,0 2 13
+rim,0,1002,fixed,unknown,6,3,1,0 10 21
+rim,0,1002,gain,flat,3,1,0,22
+rim,0,1002,priced,flat,4,2,0,6 22
+rim,0,1003,last,unknown,4,3,,0 2 13
+rim,0,1003,memory,unknown,4,3,1,0 2 13
+rim,0,1003,fixed,unknown,6,3,1,0 10 21
+rim,0,1003,gain,flat,3,1,0,22
+rim,0,1003,priced,flat,4,2,0,6 22
+rim,0.5,1001,last,unknown,4,3,,0 2 13
+rim,0.5,1001,memory,unknown,4,3,4,0 2 13
+rim,0.5,1001,fixed,unknown,6,3,4,0 10 21
+rim,0.5,1001,gain,raised,3,1,3,22
+rim,0.5,1001,priced,raised,6,3,2,6 10 22
+rim,0.5,1002,last,unknown,4,3,,0 2 13
+rim,0.5,1002,memory,unknown,4,3,3,0 2 13
+rim,0.5,1002,fixed,unknown,6,3,5,0 10 21
+rim,0.5,1002,gain,raised,3,1,3,22
+rim,0.5,1002,priced,unknown,5,3,3,6 10 13
+rim,0.5,1003,last,unknown,4,3,,0 2 13
+rim,0.5,1003,memory,unknown,4,3,3,0 2 13
+rim,0.5,1003,fixed,unknown,6,3,6,0 10 21
+rim,0.5,1003,gain,raised,3,1,3,22
+rim,0.5,1003,priced,unknown,5,3,3,6 10 13
+rim,1,1001,last,raised,4,3,,0 2 13
+rim,1,1001,memory,raised,4,3,7,0 2 13
+rim,1,1001,fixed,raised,3,2,11,0 10
+rim,1,1001,gain,raised,5,2,11,22 10
+rim,1,1001,priced,unknown,3,3,6,6 2 5
+rim,1,1002,last,raised,4,3,,0 2 13
+rim,1,1002,memory,raised,4,3,6,0 2 13
+rim,1,1002,fixed,raised,3,2,11,0 10
+rim,1,1002,gain,raised,5,2,11,22 10
+rim,1,1002,priced,unknown,3,3,6,6 2 5
+rim,1,1003,last,raised,4,3,,0 2 13
+rim,1,1003,memory,raised,4,3,7,0 2 13
+rim,1,1003,fixed,raised,3,2,11,0 10
+rim,1,1003,gain,raised,5,2,11,22 10
+rim,1,1003,priced,unknown,3,3,7,6 2 5
+rim,2,1001,last,raised,4,3,,0 2 13
+rim,2,1001,memory,raised,4,3,12,0 2 13
+rim,2,1001,fixed,raised,3,2,13,0 10
+rim,2,1001,gain,raised,5,2,13,22 10
+rim,2,1001,priced,raised,1,1,13,6
+rim,2,1002,last,raised,4,3,,0 2 13
+rim,2,1002,memory,raised,4,3,12,0 2 13
+rim,2,1002,fixed,raised,3,2,13,0 10
+rim,2,1002,gain,raised,3,1,7,22
+rim,2,1002,priced,raised,1,1,13,6
+rim,2,1003,last,raised,4,3,,0 2 13
+rim,2,1003,memory,raised,4,3,12,0 2 13
+rim,2,1003,fixed,raised,3,2,12,0 10
+rim,2,1003,gain,raised,5,2,12,22 10
+rim,2,1003,priced,raised,1,1,13,6
+rim,4,1001,last,raised,4,3,,0 2 13
+rim,4,1001,memory,raised,4,3,14,0 2 13
+rim,4,1001,fixed,raised,3,2,16,0 10
+rim,4,1001,gain,raised,5,2,16,22 10
+rim,4,1001,priced,raised,1,1,16,6
+rim,4,1002,last,raised,4,3,,0 2 13
+rim,4,1002,memory,raised,4,3,14,0 2 13
+rim,4,1002,fixed,raised,3,2,16,0 10
+rim,4,1002,gain,raised,3,1,10,22
+rim,4,1002,priced,raised,1,1,16,6
+rim,4,1003,last,raised,4,3,,0 2 13
+rim,4,1003,memory,raised,4,3,14,0 2 13
+rim,4,1003,fixed,raised,3,2,16,0 10
+rim,4,1003,gain,raised,3,1,10,22
+rim,4,1003,priced,raised,1,1,16,6
+rim,6,1001,last,raised,4,3,,0 2 13
+rim,6,1001,memory,raised,4,3,16,0 2 13
+rim,6,1001,fixed,raised,3,2,14,0 10
+rim,6,1001,gain,raised,3,1,7,22
+rim,6,1001,priced,raised,1,1,16,6
+rim,6,1002,last,raised,4,3,,0 2 13
+rim,6,1002,memory,raised,4,3,16,0 2 13
+rim,6,1002,fixed,raised,3,2,15,0 10
+rim,6,1002,gain,raised,3,1,8,22
+rim,6,1002,priced,raised,1,1,16,6
+rim,6,1003,last,raised,4,3,,0 2 13
+rim,6,1003,memory,raised,4,3,16,0 2 13
+rim,6,1003,fixed,raised,3,2,15,0 10
+rim,6,1003,gain,raised,3,1,8,22
+rim,6,1003,priced,raised,1,1,16,6
+rim,8,1001,last,raised,4,3,,0 2 13
+rim,8,1001,memory,raised,4,3,13,0 2 13
+rim,8,1001,fixed,raised,3,2,8,0 10
+rim,8,1001,gain,raised,3,1,6,22
+rim,8,1001,priced,raised,1,1,16,6
+rim,8,1002,last,raised,4,3,,0 2 13
+rim,8,1002,memory,raised,4,3,13,0 2 13
+rim,8,1002,fixed,raised,3,2,8,0 10
+rim,8,1002,gain,raised,3,1,6,22
+rim,8,1002,priced,raised,1,1,16,6
+rim,8,1003,last,raised,4,3,,0 2 13
+rim,8,1003,memory,raised,4,3,13,0 2 13
+rim,8,1003,fixed,raised,3,2,7,0 10
+rim,8,1003,gain,raised,3,1,6,22
+rim,8,1003,priced,raised,1,1,16,6
+crown,0,1001,last,unknown,4,3,,0 2 13
+crown,0,1001,memory,unknown,4,3,11,0 2 13
+crown,0,1001,fixed,unknown,6,3,7,0 10 21
+crown,0,1001,gain,unknown,4,1,5,29
+crown,0,1001,priced,unknown,3,1,7,21
+crown,0,1002,last,unknown,4,3,,0 2 13
+crown,0,1002,memory,unknown,4,3,11,0 2 13
+crown,0,1002,fixed,unknown,6,3,7,0 10 21
+crown,0,1002,gain,unknown,4,1,5,29
+crown,0,1002,priced,unknown,3,1,7,21
+crown,0,1003,last,unknown,4,3,,0 2 13
+crown,0,1003,memory,unknown,4,3,11,0 2 13
+crown,0,1003,fixed,unknown,6,3,7,0 10 21
+crown,0,1003,gain,unknown,4,1,5,29
+crown,0,1003,priced,unknown,3,1,7,21
+crown,0.5,1001,last,unknown,4,3,,0 2 13
+crown,0.5,1001,memory,unknown,4,3,11,0 2 13
+crown,0.5,1001,fixed,unknown,6,3,7,0 10 21
+crown,0.5,1001,gain,unknown,4,1,5,29
+crown,0.5,1001,priced,unknown,3,1,7,21
+crown,0.5,1002,last,unknown,4,3,,0 2 13
+crown,0.5,1002,memory,unknown,4,3,11,0 2 13
+crown,0.5,1002,fixed,unknown,6,3,7,0 10 21
+crown,0.5,1002,gain,unknown,4,1,5,29
+crown,0.5,1002,priced,unknown,3,1,7,21
+crown,0.5,1003,last,unknown,4,3,,0 2 13
+crown,0.5,1003,memory,unknown,4,3,11,0 2 13
+crown,0.5,1003,fixed,unknown,6,3,7,0 10 21
+crown,0.5,1003,gain,unknown,4,1,5,29
+crown,0.5,1003,priced,unknown,3,1,7,21
+crown,1,1001,last,unknown,4,3,,0 2 13
+crown,1,1001,memory,unknown,4,3,11,0 2 13
+crown,1,1001,fixed,unknown,6,3,7,0 10 21
+crown,1,1001,gain,unknown,4,1,5,29
+crown,1,1001,priced,unknown,3,1,7,21
+crown,1,1002,last,unknown,4,3,,0 2 13
+crown,1,1002,memory,unknown,4,3,11,0 2 13
+crown,1,1002,fixed,unknown,6,3,7,0 10 21
+crown,1,1002,gain,unknown,4,1,5,29
+crown,1,1002,priced,unknown,3,1,7,21
+crown,1,1003,last,unknown,4,3,,0 2 13
+crown,1,1003,memory,unknown,4,3,11,0 2 13
+crown,1,1003,fixed,unknown,6,3,7,0 10 21
+crown,1,1003,gain,unknown,4,1,5,29
+crown,1,1003,priced,unknown,3,1,7,21
+crown,2,1001,last,unknown,4,3,,0 2 13
+crown,2,1001,memory,unknown,4,3,11,0 2 13
+crown,2,1001,fixed,unknown,6,3,8,0 10 21
+crown,2,1001,gain,unknown,4,1,7,29
+crown,2,1001,priced,unknown,3,1,8,21
+crown,2,1002,last,unknown,4,3,,0 2 13
+crown,2,1002,memory,unknown,4,3,11,0 2 13
+crown,2,1002,fixed,unknown,6,3,8,0 10 21
+crown,2,1002,gain,unknown,4,1,7,29
+crown,2,1002,priced,unknown,3,1,8,21
+crown,2,1003,last,unknown,4,3,,0 2 13
+crown,2,1003,memory,unknown,4,3,11,0 2 13
+crown,2,1003,fixed,unknown,6,3,8,0 10 21
+crown,2,1003,gain,unknown,4,1,8,29
+crown,2,1003,priced,unknown,3,1,8,21
+crown,4,1001,last,unknown,4,3,,0 2 13
+crown,4,1001,memory,unknown,4,3,14,0 2 13
+crown,4,1001,fixed,raised,6,3,12,0 10 21
+crown,4,1001,gain,raised,4,1,12,29
+crown,4,1001,priced,raised,3,1,12,21
+crown,4,1002,last,unknown,4,3,,0 2 13
+crown,4,1002,memory,unknown,4,3,14,0 2 13
+crown,4,1002,fixed,raised,6,3,12,0 10 21
+crown,4,1002,gain,raised,4,1,12,29
+crown,4,1002,priced,raised,3,1,12,21
+crown,4,1003,last,unknown,4,3,,0 2 13
+crown,4,1003,memory,unknown,4,3,14,0 2 13
+crown,4,1003,fixed,raised,6,3,13,0 10 21
+crown,4,1003,gain,raised,4,1,12,29
+crown,4,1003,priced,raised,3,1,13,21
+crown,6,1001,last,raised,4,3,,0 2 13
+crown,6,1001,memory,raised,4,3,16,0 2 13
+crown,6,1001,fixed,raised,6,3,16,0 10 21
+crown,6,1001,gain,raised,4,1,14,29
+crown,6,1001,priced,raised,3,1,16,21
+crown,6,1002,last,raised,4,3,,0 2 13
+crown,6,1002,memory,raised,4,3,16,0 2 13
+crown,6,1002,fixed,raised,6,3,16,0 10 21
+crown,6,1002,gain,raised,4,1,14,29
+crown,6,1002,priced,raised,3,1,16,21
+crown,6,1003,last,raised,4,3,,0 2 13
+crown,6,1003,memory,raised,4,3,16,0 2 13
+crown,6,1003,fixed,raised,6,3,16,0 10 21
+crown,6,1003,gain,raised,4,1,14,29
+crown,6,1003,priced,raised,3,1,16,21
+crown,8,1001,last,raised,4,3,,0 2 13
+crown,8,1001,memory,raised,4,3,16,0 2 13
+crown,8,1001,fixed,raised,6,3,15,0 10 21
+crown,8,1001,gain,raised,6,2,16,29 13
+crown,8,1001,priced,raised,3,1,15,21
+crown,8,1002,last,raised,4,3,,0 2 13
+crown,8,1002,memory,raised,4,3,16,0 2 13
+crown,8,1002,fixed,raised,6,3,15,0 10 21
+crown,8,1002,gain,raised,4,1,11,29
+crown,8,1002,priced,raised,3,1,15,21
+crown,8,1003,last,raised,4,3,,0 2 13
+crown,8,1003,memory,raised,4,3,16,0 2 13
+crown,8,1003,fixed,raised,6,3,15,0 10 21
+crown,8,1003,gain,raised,4,1,11,29
+crown,8,1003,priced,raised,3,1,15,21
+front,0,1001,last,unknown,4,3,,0 2 13
+front,0,1001,memory,unknown,4,3,4,0 2 13
+front,0,1001,fixed,unknown,6,3,6,0 10 21
+front,0,1001,gain,unknown,6,2,6,10 25
+front,0,1001,priced,unknown,6,3,3,2 10 18
+front,0,1002,last,unknown,4,3,,0 2 13
+front,0,1002,memory,unknown,4,3,4,0 2 13
+front,0,1002,fixed,unknown,6,3,6,0 10 21
+front,0,1002,gain,unknown,6,2,6,10 25
+front,0,1002,priced,unknown,6,3,3,2 10 18
+front,0,1003,last,unknown,4,3,,0 2 13
+front,0,1003,memory,unknown,4,3,4,0 2 13
+front,0,1003,fixed,unknown,6,3,6,0 10 21
+front,0,1003,gain,unknown,6,2,6,10 25
+front,0,1003,priced,unknown,6,3,3,2 10 18
+front,0.5,1001,last,unknown,4,3,,0 2 13
+front,0.5,1001,memory,unknown,4,3,6,0 2 13
+front,0.5,1001,fixed,unknown,6,3,6,0 10 21
+front,0.5,1001,gain,unknown,6,2,6,10 25
+front,0.5,1001,priced,unknown,6,3,3,2 10 18
+front,0.5,1002,last,unknown,4,3,,0 2 13
+front,0.5,1002,memory,unknown,4,3,4,0 2 13
+front,0.5,1002,fixed,unknown,6,3,7,0 10 21
+front,0.5,1002,gain,unknown,6,2,7,10 25
+front,0.5,1002,priced,unknown,6,3,4,2 10 18
+front,0.5,1003,last,unknown,4,3,,0 2 13
+front,0.5,1003,memory,unknown,4,3,5,0 2 13
+front,0.5,1003,fixed,unknown,6,3,6,0 10 21
+front,0.5,1003,gain,unknown,6,2,6,10 25
+front,0.5,1003,priced,unknown,6,3,3,2 10 18
+front,1,1001,last,unknown,4,3,,0 2 13
+front,1,1001,memory,unknown,4,3,7,0 2 13
+front,1,1001,fixed,unknown,6,3,9,0 10 21
+front,1,1001,gain,unknown,6,3,6,10 23 1
+front,1,1001,priced,unknown,6,3,6,2 10 18
+front,1,1002,last,unknown,4,3,,0 2 13
+front,1,1002,memory,unknown,4,3,6,0 2 13
+front,1,1002,fixed,unknown,6,3,9,0 10 21
+front,1,1002,gain,unknown,6,3,6,10 23 1
+front,1,1002,priced,unknown,6,3,6,2 10 18
+front,1,1003,last,unknown,4,3,,0 2 13
+front,1,1003,memory,unknown,4,3,7,0 2 13
+front,1,1003,fixed,unknown,6,3,9,0 10 21
+front,1,1003,gain,unknown,6,3,6,10 23 1
+front,1,1003,priced,unknown,6,3,6,2 10 18
+front,2,1001,last,raised,4,3,,0 2 13
+front,2,1001,memory,raised,4,3,14,0 2 13
+front,2,1001,fixed,raised,3,2,13,0 10
+front,2,1001,gain,raised,2,1,13,10
+front,2,1001,priced,unknown,3,3,12,2 3 7
+front,2,1002,last,raised,4,3,,0 2 13
+front,2,1002,memory,raised,4,3,14,0 2 13
+front,2,1002,fixed,raised,3,2,13,0 10
+front,2,1002,gain,raised,2,1,13,10
+front,2,1002,priced,unknown,3,3,13,2 3 7
+front,2,1003,last,raised,4,3,,0 2 13
+front,2,1003,memory,raised,4,3,13,0 2 13
+front,2,1003,fixed,raised,3,2,13,0 10
+front,2,1003,gain,raised,2,1,13,10
+front,2,1003,priced,unknown,3,3,12,2 3 7
+front,4,1001,last,raised,4,3,,0 2 13
+front,4,1001,memory,raised,4,3,16,0 2 13
+front,4,1001,fixed,raised,3,2,16,0 10
+front,4,1001,gain,raised,2,1,16,10
+front,4,1001,priced,raised,1,1,16,2
+front,4,1002,last,raised,4,3,,0 2 13
+front,4,1002,memory,raised,4,3,16,0 2 13
+front,4,1002,fixed,raised,3,2,16,0 10
+front,4,1002,gain,raised,2,1,16,10
+front,4,1002,priced,raised,1,1,16,2
+front,4,1003,last,raised,4,3,,0 2 13
+front,4,1003,memory,raised,4,3,16,0 2 13
+front,4,1003,fixed,raised,3,2,16,0 10
+front,4,1003,gain,raised,2,1,16,10
+front,4,1003,priced,raised,1,1,16,2
+front,6,1001,last,raised,4,3,,0 2 13
+front,6,1001,memory,raised,4,3,16,0 2 13
+front,6,1001,fixed,raised,3,2,16,0 10
+front,6,1001,gain,raised,2,1,16,10
+front,6,1001,priced,raised,1,1,16,2
+front,6,1002,last,raised,4,3,,0 2 13
+front,6,1002,memory,raised,4,3,16,0 2 13
+front,6,1002,fixed,raised,3,2,16,0 10
+front,6,1002,gain,raised,2,1,16,10
+front,6,1002,priced,raised,1,1,16,2
+front,6,1003,last,raised,4,3,,0 2 13
+front,6,1003,memory,raised,4,3,16,0 2 13
+front,6,1003,fixed,raised,3,2,16,0 10
+front,6,1003,gain,raised,2,1,16,10
+front,6,1003,priced,raised,1,1,16,2
+front,8,1001,last,unknown,4,3,,0 2 13
+front,8,1001,memory,raised,4,3,16,0 2 13
+front,8,1001,fixed,raised,3,2,14,0 10
+front,8,1001,gain,raised,2,1,14,10
+front,8,1001,priced,raised,1,1,16,2
+front,8,1002,last,unknown,4,3,,0 2 13
+front,8,1002,memory,raised,4,3,15,0 2 13
+front,8,1002,fixed,raised,3,2,14,0 10
+front,8,1002,gain,raised,2,1,14,10
+front,8,1002,priced,raised,1,1,16,2
+front,8,1003,last,unknown,4,3,,0 2 13
+front,8,1003,memory,raised,4,3,16,0 2 13
+front,8,1003,fixed,raised,3,2,14,0 10
+front,8,1003,gain,raised,2,1,14,10
+front,8,1003,priced,raised,1,1,16,2
+apples-0,0,1001,last,unknown,4,3,,0 2 13
+apples-0,0,1001,memory,unknown,4,3,1,0 2 13
+apples-0,0,1001,fixed,flat,6,3,0,0 10 21
+apples-0,0,1001,gain,flat,2,1,0,8
+apples-0,0,1001,priced,flat,3,2,0,0 8
+apples-0,0,1002,last,unknown,4,3,,0 2 13
+apples-0,0,1002,memory,unknown,4,3,1,0 2 13
+apples-0,0,1002,fixed,unknown,6,3,1,0 10 21
+apples-0,0,1002,gain,flat,2,1,0,8
+apples-0,0,1002,priced,flat,3,2,0,0 8
+apples-0,0,1003,last,unknown,4,3,,0 2 13
+apples-0,0,1003,memory,unknown,4,3,1,0 2 13
+apples-0,0,1003,fixed,unknown,6,3,1,0 10 21
+apples-0,0,1003,gain,flat,2,1,0,8
+apples-0,0,1003,priced,flat,3,2,0,0 8
+apples-0,0.5,1001,last,raised,4,3,,0 2 13
+apples-0,0.5,1001,memory,raised,4,3,3,0 2 13
+apples-0,0.5,1001,fixed,raised,6,3,4,0 10 21
+apples-0,0.5,1001,gain,raised,2,1,6,8
+apples-0,0.5,1001,priced,unknown,3,3,6,0 1 3
+apples-0,0.5,1002,last,raised,4,3,,0 2 13
+apples-0,0.5,1002,memory,raised,4,3,4,0 2 13
+apples-0,0.5,1002,fixed,raised,6,3,4,0 10 21
+apples-0,0.5,1002,gain,raised,2,1,5,8
+apples-0,0.5,1002,priced,unknown,3,3,4,0 1 3
+apples-0,0.5,1003,last,raised,4,3,,0 2 13
+apples-0,0.5,1003,memory,raised,4,3,3,0 2 13
+apples-0,0.5,1003,fixed,raised,6,3,3,0 10 21
+apples-0,0.5,1003,gain,raised,2,1,5,8
+apples-0,0.5,1003,priced,unknown,3,3,4,0 1 3
+apples-0,1,1001,last,raised,4,3,,0 2 13
+apples-0,1,1001,memory,raised,4,3,7,0 2 13
+apples-0,1,1001,fixed,raised,1,1,11,0
+apples-0,1,1001,gain,raised,2,1,9,8
+apples-0,1,1001,priced,raised,1,1,11,0
+apples-0,1,1002,last,raised,4,3,,0 2 13
+apples-0,1,1002,memory,raised,4,3,9,0 2 13
+apples-0,1,1002,fixed,raised,1,1,11,0
+apples-0,1,1002,gain,raised,2,1,9,8
+apples-0,1,1002,priced,raised,1,1,11,0
+apples-0,1,1003,last,raised,4,3,,0 2 13
+apples-0,1,1003,memory,raised,4,3,7,0 2 13
+apples-0,1,1003,fixed,raised,1,1,11,0
+apples-0,1,1003,gain,raised,2,1,9,8
+apples-0,1,1003,priced,raised,1,1,11,0
+apples-0,2,1001,last,raised,4,3,,0 2 13
+apples-0,2,1001,memory,raised,4,3,12,0 2 13
+apples-0,2,1001,fixed,raised,1,1,16,0
+apples-0,2,1001,gain,raised,2,1,11,8
+apples-0,2,1001,priced,raised,1,1,16,0
+apples-0,2,1002,last,raised,4,3,,0 2 13
+apples-0,2,1002,memory,raised,4,3,12,0 2 13
+apples-0,2,1002,fixed,raised,1,1,16,0
+apples-0,2,1002,gain,raised,2,1,11,8
+apples-0,2,1002,priced,raised,1,1,16,0
+apples-0,2,1003,last,raised,4,3,,0 2 13
+apples-0,2,1003,memory,raised,4,3,12,0 2 13
+apples-0,2,1003,fixed,raised,1,1,16,0
+apples-0,2,1003,gain,raised,2,1,11,8
+apples-0,2,1003,priced,raised,1,1,16,0
+apples-0,4,1001,last,raised,4,3,,0 2 13
+apples-0,4,1001,memory,raised,4,3,15,0 2 13
+apples-0,4,1001,fixed,raised,1,1,16,0
+apples-0,4,1001,gain,raised,2,1,14,8
+apples-0,4,1001,priced,raised,1,1,16,0
+apples-0,4,1002,last,raised,4,3,,0 2 13
+apples-0,4,1002,memory,raised,4,3,15,0 2 13
+apples-0,4,1002,fixed,raised,1,1,16,0
+apples-0,4,1002,gain,raised,2,1,14,8
+apples-0,4,1002,priced,raised,1,1,16,0
+apples-0,4,1003,last,raised,4,3,,0 2 13
+apples-0,4,1003,memory,raised,4,3,15,0 2 13
+apples-0,4,1003,fixed,raised,1,1,16,0
+apples-0,4,1003,gain,raised,2,1,14,8
+apples-0,4,1003,priced,raised,1,1,16,0
+apples-0,6,1001,last,raised,4,3,,0 2 13
+apples-0,6,1001,memory,raised,4,3,15,0 2 13
+apples-0,6,1001,fixed,raised,1,1,16,0
+apples-0,6,1001,gain,raised,2,1,14,8
+apples-0,6,1001,priced,raised,1,1,16,0
+apples-0,6,1002,last,raised,4,3,,0 2 13
+apples-0,6,1002,memory,raised,4,3,15,0 2 13
+apples-0,6,1002,fixed,raised,1,1,16,0
+apples-0,6,1002,gain,raised,2,1,14,8
+apples-0,6,1002,priced,raised,1,1,16,0
+apples-0,6,1003,last,raised,4,3,,0 2 13
+apples-0,6,1003,memory,raised,4,3,15,0 2 13
+apples-0,6,1003,fixed,raised,1,1,16,0
+apples-0,6,1003,gain,raised,2,1,14,8
+apples-0,6,1003,priced,raised,1,1,16,0
+apples-0,8,1001,last,raised,4,3,,0 2 13
+apples-0,8,1001,memory,raised,4,3,13,0 2 13
+apples-0,8,1001,fixed,raised,1,1,16,0
+apples-0,8,1001,gain,raised,2,1,8,8
+apples-0,8,1001,priced,raised,1,1,16,0
+apples-0,8,1002,last,raised,4,3,,0 2 13
+apples-0,8,1002,memory,raised,4,3,13,0 2 13
+apples-0,8,1002,fixed,raised,1,1,16,0
+apples-0,8,1002,gain,raised,2,1,8,8
+apples-0,8,1002,priced,raised,1,1,16,0
+apples-0,8,1003,last,raised,4,3,,0 2 13
+apples-0,8,1003,memory,raised,4,3,13,0 2 13
+apples-0,8,1003,fixed,raised,1,1,16,0
+apples-0,8,1003,gain,raised,2,1,8,8
+apples-0,8,1003,priced,raised,1,1,16,0
+apples-1,0,1001,last,unknown,4,3,,0 2 13
+apples-1,0,1001,memory,unknown,4,3,3,0 2 13
+apples-1,0,1001,fixed,unknown,6,3,2,0 10 21
+apples-1,0,1001,gain,unknown,3,1,1,20
+apples-1,0,1001,priced,unknown,6,3,1,4 12 20
+apples-1,0,1002,last,unknown,4,3,,0 2 13
+apples-1,0,1002,memory,unknown,4,3,3,0 2 13
+apples-1,0,1002,fixed,unknown,6,3,2,0 10 21
+apples-1,0,1002,gain,unknown,3,1,1,20
+apples-1,0,1002,priced,unknown,6,3,1,4 12 20
+apples-1,0,1003,last,unknown,4,3,,0 2 13
+apples-1,0,1003,memory,unknown,4,3,3,0 2 13
+apples-1,0,1003,fixed,unknown,6,3,2,0 10 21
+apples-1,0,1003,gain,unknown,3,1,1,20
+apples-1,0,1003,priced,unknown,6,3,1,4 12 20
+apples-1,0.5,1001,last,unknown,4,3,,0 2 13
+apples-1,0.5,1001,memory,unknown,4,3,5,0 2 13
+apples-1,0.5,1001,fixed,unknown,6,3,5,0 10 21
+apples-1,0.5,1001,gain,unknown,5,2,5,20 12
+apples-1,0.5,1001,priced,unknown,6,3,5,4 12 20
+apples-1,0.5,1002,last,unknown,4,3,,0 2 13
+apples-1,0.5,1002,memory,unknown,4,3,5,0 2 13
+apples-1,0.5,1002,fixed,unknown,6,3,5,0 10 21
+apples-1,0.5,1002,gain,unknown,5,2,5,20 12
+apples-1,0.5,1002,priced,unknown,6,3,5,4 12 20
+apples-1,0.5,1003,last,unknown,4,3,,0 2 13
+apples-1,0.5,1003,memory,unknown,4,3,5,0 2 13
+apples-1,0.5,1003,fixed,unknown,6,3,5,0 10 21
+apples-1,0.5,1003,gain,raised,3,1,5,20
+apples-1,0.5,1003,priced,raised,6,3,5,4 12 20
+apples-1,1,1001,last,unknown,4,3,,0 2 13
+apples-1,1,1001,memory,unknown,4,3,9,0 2 13
+apples-1,1,1001,fixed,raised,6,3,8,0 10 21
+apples-1,1,1001,gain,raised,3,1,7,20
+apples-1,1,1001,priced,unknown,3,3,10,4 3 5
+apples-1,1,1002,last,unknown,4,3,,0 2 13
+apples-1,1,1002,memory,unknown,4,3,9,0 2 13
+apples-1,1,1002,fixed,raised,6,3,8,0 10 21
+apples-1,1,1002,gain,raised,3,1,7,20
+apples-1,1,1002,priced,unknown,3,3,10,4 3 5
+apples-1,1,1003,last,unknown,4,3,,0 2 13
+apples-1,1,1003,memory,unknown,4,3,9,0 2 13
+apples-1,1,1003,fixed,raised,6,3,7,0 10 21
+apples-1,1,1003,gain,raised,3,1,7,20
+apples-1,1,1003,priced,unknown,3,3,11,4 3 5
+apples-1,2,1001,last,raised,4,3,,0 2 13
+apples-1,2,1001,memory,raised,4,3,13,0 2 13
+apples-1,2,1001,fixed,raised,6,3,9,0 10 21
+apples-1,2,1001,gain,raised,3,1,9,20
+apples-1,2,1001,priced,raised,1,1,16,4
+apples-1,2,1002,last,raised,4,3,,0 2 13
+apples-1,2,1002,memory,raised,4,3,13,0 2 13
+apples-1,2,1002,fixed,raised,6,3,9,0 10 21
+apples-1,2,1002,gain,raised,3,1,9,20
+apples-1,2,1002,priced,raised,1,1,16,4
+apples-1,2,1003,last,raised,4,3,,0 2 13
+apples-1,2,1003,memory,raised,4,3,13,0 2 13
+apples-1,2,1003,fixed,raised,6,3,9,0 10 21
+apples-1,2,1003,gain,raised,3,1,9,20
+apples-1,2,1003,priced,raised,1,1,16,4
+apples-1,4,1001,last,raised,4,3,,0 2 13
+apples-1,4,1001,memory,raised,4,3,16,0 2 13
+apples-1,4,1001,fixed,raised,1,1,16,0
+apples-1,4,1001,gain,raised,3,1,12,20
+apples-1,4,1001,priced,raised,1,1,16,4
+apples-1,4,1002,last,raised,4,3,,0 2 13
+apples-1,4,1002,memory,raised,4,3,16,0 2 13
+apples-1,4,1002,fixed,raised,1,1,16,0
+apples-1,4,1002,gain,raised,3,1,12,20
+apples-1,4,1002,priced,raised,1,1,16,4
+apples-1,4,1003,last,raised,4,3,,0 2 13
+apples-1,4,1003,memory,raised,4,3,16,0 2 13
+apples-1,4,1003,fixed,raised,1,1,16,0
+apples-1,4,1003,gain,raised,3,1,12,20
+apples-1,4,1003,priced,raised,1,1,16,4
+apples-1,6,1001,last,raised,4,3,,0 2 13
+apples-1,6,1001,memory,raised,4,3,16,0 2 13
+apples-1,6,1001,fixed,raised,1,1,16,0
+apples-1,6,1001,gain,raised,3,1,12,20
+apples-1,6,1001,priced,raised,1,1,16,4
+apples-1,6,1002,last,raised,4,3,,0 2 13
+apples-1,6,1002,memory,raised,4,3,16,0 2 13
+apples-1,6,1002,fixed,raised,1,1,16,0
+apples-1,6,1002,gain,raised,3,1,12,20
+apples-1,6,1002,priced,raised,1,1,16,4
+apples-1,6,1003,last,raised,4,3,,0 2 13
+apples-1,6,1003,memory,raised,4,3,16,0 2 13
+apples-1,6,1003,fixed,raised,1,1,16,0
+apples-1,6,1003,gain,raised,3,1,12,20
+apples-1,6,1003,priced,raised,1,1,16,4
+apples-1,8,1001,last,raised,4,3,,0 2 13
+apples-1,8,1001,memory,raised,4,3,15,0 2 13
+apples-1,8,1001,fixed,raised,1,1,16,0
+apples-1,8,1001,gain,raised,3,1,7,20
+apples-1,8,1001,priced,raised,1,1,16,4
+apples-1,8,1002,last,raised,4,3,,0 2 13
+apples-1,8,1002,memory,raised,4,3,15,0 2 13
+apples-1,8,1002,fixed,raised,1,1,16,0
+apples-1,8,1002,gain,raised,3,1,8,20
+apples-1,8,1002,priced,raised,1,1,16,4
+apples-1,8,1003,last,raised,4,3,,0 2 13
+apples-1,8,1003,memory,raised,4,3,15,0 2 13
+apples-1,8,1003,fixed,raised,1,1,16,0
+apples-1,8,1003,gain,raised,3,1,8,20
+apples-1,8,1003,priced,raised,1,1,16,4
+apples-2,0,1001,last,flat,4,3,,0 2 13
+apples-2,0,1001,memory,flat,4,3,0,0 2 13
+apples-2,0,1001,fixed,flat,3,2,0,0 10
+apples-2,0,1001,gain,flat,1,1,0,5
+apples-2,0,1001,priced,flat,1,1,0,5
+apples-2,0,1002,last,flat,4,3,,0 2 13
+apples-2,0,1002,memory,flat,4,3,0,0 2 13
+apples-2,0,1002,fixed,flat,3,2,0,0 10
+apples-2,0,1002,gain,flat,1,1,0,5
+apples-2,0,1002,priced,flat,1,1,0,5
+apples-2,0,1003,last,flat,4,3,,0 2 13
+apples-2,0,1003,memory,flat,4,3,0,0 2 13
+apples-2,0,1003,fixed,flat,3,2,0,0 10
+apples-2,0,1003,gain,flat,1,1,0,5
+apples-2,0,1003,priced,flat,1,1,0,5
+apples-2,0.5,1001,last,raised,4,3,,0 2 13
+apples-2,0.5,1001,memory,raised,4,3,4,0 2 13
+apples-2,0.5,1001,fixed,raised,3,2,4,0 10
+apples-2,0.5,1001,gain,raised,1,1,4,5
+apples-2,0.5,1001,priced,raised,1,1,4,5
+apples-2,0.5,1002,last,raised,4,3,,0 2 13
+apples-2,0.5,1002,memory,raised,4,3,4,0 2 13
+apples-2,0.5,1002,fixed,raised,3,2,4,0 10
+apples-2,0.5,1002,gain,raised,1,1,4,5
+apples-2,0.5,1002,priced,raised,1,1,4,5
+apples-2,0.5,1003,last,raised,4,3,,0 2 13
+apples-2,0.5,1003,memory,raised,4,3,4,0 2 13
+apples-2,0.5,1003,fixed,raised,3,2,4,0 10
+apples-2,0.5,1003,gain,raised,1,1,4,5
+apples-2,0.5,1003,priced,raised,1,1,4,5
+apples-2,1,1001,last,raised,4,3,,0 2 13
+apples-2,1,1001,memory,raised,4,3,9,0 2 13
+apples-2,1,1001,fixed,raised,1,1,9,0
+apples-2,1,1001,gain,raised,1,1,15,5
+apples-2,1,1001,priced,raised,1,1,15,5
+apples-2,1,1002,last,raised,4,3,,0 2 13
+apples-2,1,1002,memory,raised,4,3,9,0 2 13
+apples-2,1,1002,fixed,raised,1,1,9,0
+apples-2,1,1002,gain,raised,1,1,15,5
+apples-2,1,1002,priced,raised,1,1,15,5
+apples-2,1,1003,last,raised,4,3,,0 2 13
+apples-2,1,1003,memory,raised,4,3,8,0 2 13
+apples-2,1,1003,fixed,raised,1,1,8,0
+apples-2,1,1003,gain,raised,1,1,15,5
+apples-2,1,1003,priced,raised,1,1,15,5
+apples-2,2,1001,last,raised,4,3,,0 2 13
+apples-2,2,1001,memory,raised,4,3,10,0 2 13
+apples-2,2,1001,fixed,raised,1,1,14,0
+apples-2,2,1001,gain,raised,1,1,16,5
+apples-2,2,1001,priced,raised,1,1,16,5
+apples-2,2,1002,last,raised,4,3,,0 2 13
+apples-2,2,1002,memory,raised,4,3,10,0 2 13
+apples-2,2,1002,fixed,raised,1,1,14,0
+apples-2,2,1002,gain,raised,1,1,16,5
+apples-2,2,1002,priced,raised,1,1,16,5
+apples-2,2,1003,last,raised,4,3,,0 2 13
+apples-2,2,1003,memory,raised,4,3,10,0 2 13
+apples-2,2,1003,fixed,raised,1,1,14,0
+apples-2,2,1003,gain,raised,1,1,16,5
+apples-2,2,1003,priced,raised,1,1,16,5
+apples-2,4,1001,last,raised,4,3,,0 2 13
+apples-2,4,1001,memory,raised,4,3,16,0 2 13
+apples-2,4,1001,fixed,raised,1,1,16,0
+apples-2,4,1001,gain,raised,1,1,16,5
+apples-2,4,1001,priced,raised,1,1,16,5
+apples-2,4,1002,last,raised,4,3,,0 2 13
+apples-2,4,1002,memory,raised,4,3,16,0 2 13
+apples-2,4,1002,fixed,raised,1,1,16,0
+apples-2,4,1002,gain,raised,1,1,16,5
+apples-2,4,1002,priced,raised,1,1,16,5
+apples-2,4,1003,last,raised,4,3,,0 2 13
+apples-2,4,1003,memory,raised,4,3,16,0 2 13
+apples-2,4,1003,fixed,raised,1,1,16,0
+apples-2,4,1003,gain,raised,1,1,16,5
+apples-2,4,1003,priced,raised,1,1,16,5
+apples-2,6,1001,last,raised,4,3,,0 2 13
+apples-2,6,1001,memory,raised,4,3,10,0 2 13
+apples-2,6,1001,fixed,raised,1,1,16,0
+apples-2,6,1001,gain,raised,1,1,16,5
+apples-2,6,1001,priced,raised,1,1,16,5
+apples-2,6,1002,last,raised,4,3,,0 2 13
+apples-2,6,1002,memory,raised,4,3,10,0 2 13
+apples-2,6,1002,fixed,raised,1,1,16,0
+apples-2,6,1002,gain,raised,1,1,16,5
+apples-2,6,1002,priced,raised,1,1,16,5
+apples-2,6,1003,last,raised,4,3,,0 2 13
+apples-2,6,1003,memory,raised,4,3,10,0 2 13
+apples-2,6,1003,fixed,raised,1,1,16,0
+apples-2,6,1003,gain,raised,1,1,16,5
+apples-2,6,1003,priced,raised,1,1,16,5
+apples-2,8,1001,last,raised,4,3,,0 2 13
+apples-2,8,1001,memory,raised,4,3,6,0 2 13
+apples-2,8,1001,fixed,raised,1,1,16,0
+apples-2,8,1001,gain,raised,1,1,16,5
+apples-2,8,1001,priced,raised,1,1,16,5
+apples-2,8,1002,last,raised,4,3,,0 2 13
+apples-2,8,1002,memory,raised,4,3,6,0 2 13
+apples-2,8,1002,fixed,raised,1,1,16,0
+apples-2,8,1002,gain,raised,1,1,16,5
+apples-2,8,1002,priced,raised,1,1,16,5
+apples-2,8,1003,last,raised,4,3,,0 2 13
+apples-2,8,1003,memory,raised,4,3,6,0 2 13
+apples-2,8,1003,fixed,raised,1,1,16,0
+apples-2,8,1003,gain,raised,1,1,16,5
+apples-2,8,1003,priced,raised,1,1,16,5
+apples-3,0,1001,last,unknown,4,3,,0 2 13
+apples-3,0,1001,memory,flat,4,3,0,0 2 13
+apples-3,0,1001,fixed,flat,1,1,0,0
+apples-3,0,1001,gain,flat,1,1,0,0
+apples-3,0,1001,priced,flat,1,1,0,0
+apples-3,0,1002,last,unknown,4,3,,0 2 13
+apples-3,0,1002,memory,flat,4,3,0,0 2 13
+apples-3,0,1002,fixed,flat,1,1,0,0
+apples-3,0,1002,gain,flat,1,1,0,0
+apples-3,0,1002,priced,flat,1,1,0,0
+apples-3,0,1003,last,unknown,4,3,,0 2 13
+apples-3,0,1003,memory,flat,4,3,0,0 2 13
+apples-3,0,1003,fixed,flat,1,1,0,0
+apples-3,0,1003,gain,flat,1,1,0,0
+apples-3,0,1003,priced,flat,1,1,0,0
+apples-3,0.5,1001,last,raised,4,3,,0 2 13
+apples-3,0.5,1001,memory,raised,4,3,3,0 2 13
+apples-3,0.5,1001,fixed,raised,1,1,4,0
+apples-3,0.5,1001,gain,raised,1,1,4,0
+apples-3,0.5,1001,priced,raised,1,1,4,0
+apples-3,0.5,1002,last,raised,4,3,,0 2 13
+apples-3,0.5,1002,memory,raised,4,3,3,0 2 13
+apples-3,0.5,1002,fixed,raised,1,1,4,0
+apples-3,0.5,1002,gain,raised,1,1,4,0
+apples-3,0.5,1002,priced,raised,1,1,4,0
+apples-3,0.5,1003,last,raised,4,3,,0 2 13
+apples-3,0.5,1003,memory,raised,4,3,3,0 2 13
+apples-3,0.5,1003,fixed,raised,1,1,4,0
+apples-3,0.5,1003,gain,raised,1,1,4,0
+apples-3,0.5,1003,priced,raised,1,1,4,0
+apples-3,1,1001,last,raised,4,3,,0 2 13
+apples-3,1,1001,memory,raised,4,3,5,0 2 13
+apples-3,1,1001,fixed,raised,1,1,5,0
+apples-3,1,1001,gain,raised,1,1,5,0
+apples-3,1,1001,priced,raised,1,1,5,0
+apples-3,1,1002,last,raised,4,3,,0 2 13
+apples-3,1,1002,memory,raised,4,3,5,0 2 13
+apples-3,1,1002,fixed,raised,1,1,5,0
+apples-3,1,1002,gain,raised,1,1,5,0
+apples-3,1,1002,priced,raised,1,1,5,0
+apples-3,1,1003,last,raised,4,3,,0 2 13
+apples-3,1,1003,memory,raised,4,3,5,0 2 13
+apples-3,1,1003,fixed,raised,1,1,5,0
+apples-3,1,1003,gain,raised,1,1,5,0
+apples-3,1,1003,priced,raised,1,1,5,0
+apples-3,2,1001,last,raised,4,3,,0 2 13
+apples-3,2,1001,memory,raised,4,3,10,0 2 13
+apples-3,2,1001,fixed,raised,1,1,10,0
+apples-3,2,1001,gain,raised,1,1,10,0
+apples-3,2,1001,priced,raised,1,1,10,0
+apples-3,2,1002,last,raised,4,3,,0 2 13
+apples-3,2,1002,memory,raised,4,3,9,0 2 13
+apples-3,2,1002,fixed,raised,1,1,10,0
+apples-3,2,1002,gain,raised,1,1,10,0
+apples-3,2,1002,priced,raised,1,1,10,0
+apples-3,2,1003,last,raised,4,3,,0 2 13
+apples-3,2,1003,memory,raised,4,3,10,0 2 13
+apples-3,2,1003,fixed,raised,1,1,10,0
+apples-3,2,1003,gain,raised,1,1,10,0
+apples-3,2,1003,priced,raised,1,1,10,0
+apples-3,4,1001,last,raised,4,3,,0 2 13
+apples-3,4,1001,memory,raised,4,3,11,0 2 13
+apples-3,4,1001,fixed,raised,1,1,16,0
+apples-3,4,1001,gain,raised,1,1,16,0
+apples-3,4,1001,priced,raised,1,1,16,0
+apples-3,4,1002,last,raised,4,3,,0 2 13
+apples-3,4,1002,memory,raised,4,3,11,0 2 13
+apples-3,4,1002,fixed,raised,1,1,16,0
+apples-3,4,1002,gain,raised,1,1,16,0
+apples-3,4,1002,priced,raised,1,1,16,0
+apples-3,4,1003,last,raised,4,3,,0 2 13
+apples-3,4,1003,memory,raised,4,3,11,0 2 13
+apples-3,4,1003,fixed,raised,1,1,16,0
+apples-3,4,1003,gain,raised,1,1,16,0
+apples-3,4,1003,priced,raised,1,1,16,0
+apples-3,6,1001,last,raised,4,3,,0 2 13
+apples-3,6,1001,memory,raised,4,3,13,0 2 13
+apples-3,6,1001,fixed,raised,1,1,16,0
+apples-3,6,1001,gain,raised,1,1,16,0
+apples-3,6,1001,priced,raised,1,1,16,0
+apples-3,6,1002,last,raised,4,3,,0 2 13
+apples-3,6,1002,memory,raised,4,3,13,0 2 13
+apples-3,6,1002,fixed,raised,1,1,16,0
+apples-3,6,1002,gain,raised,1,1,16,0
+apples-3,6,1002,priced,raised,1,1,16,0
+apples-3,6,1003,last,raised,4,3,,0 2 13
+apples-3,6,1003,memory,raised,4,3,13,0 2 13
+apples-3,6,1003,fixed,raised,1,1,16,0
+apples-3,6,1003,gain,raised,1,1,16,0
+apples-3,6,1003,priced,raised,1,1,16,0
+apples-3,8,1001,last,raised,4,3,,0 2 13
+apples-3,8,1001,memory,raised,4,3,3,0 2 13
+apples-3,8,1001,fixed,raised,1,1,16,0
+apples-3,8,1001,gain,raised,1,1,16,0
+apples-3,8,1001,priced,raised,1,1,16,0
+apples-3,8,1002,last,raised,4,3,,0 2 13
+apples-3,8,1002,memory,raised,4,3,3,0 2 13
+apples-3,8,1002,fixed,raised,1,1,16,0
+apples-3,8,1002,gain,raised,1,1,16,0
+apples-3,8,1002,priced,raised,1,1,16,0
+apples-3,8,1003,last,raised,4,3,,0 2 13
+apples-3,8,1003,memory,raised,4,3,3,0 2 13
+apples-3,8,1003,fixed,raised,1,1,16,0
+apples-3,8,1003,gain,raised,1,1,16,0
+apples-3,8,1003,priced,raised,1,1,16,0
+field-0,0,1001,last,unknown,4,3,,0 2 13
+field-0,0,1001,memory,unknown,4,3,9,0 2 13
+field-0,0,1001,fixed,unknown,6,3,6,0 10 21
+field-0,0,1001,gain,unknown,4,1,3,30
+field-0,0,1001,priced,unknown,5,2,4,14 22
+field-0,0,1002,last,unknown,4,3,,0 2 13
+field-0,0,1002,memory,unknown,4,3,9,0 2 13
+field-0,0,1002,fixed,unknown,6,3,6,0 10 21
+field-0,0,1002,gain,unknown,4,1,3,30
+field-0,0,1002,priced,unknown,5,2,4,14 22
+field-0,0,1003,last,unknown,4,3,,0 2 13
+field-0,0,1003,memory,unknown,4,3,9,0 2 13
+field-0,0,1003,fixed,unknown,6,3,6,0 10 21
+field-0,0,1003,gain,unknown,4,1,3,30
+field-0,0,1003,priced,unknown,5,2,4,14 22
+field-0,0.5,1001,last,unknown,4,3,,0 2 13
+field-0,0.5,1001,memory,unknown,4,3,9,0 2 13
+field-0,0.5,1001,fixed,unknown,6,3,6,0 10 21
+field-0,0.5,1001,gain,unknown,4,1,3,30
+field-0,0.5,1001,priced,unknown,5,2,4,14 22
+field-0,0.5,1002,last,unknown,4,3,,0 2 13
+field-0,0.5,1002,memory,unknown,4,3,9,0 2 13
+field-0,0.5,1002,fixed,unknown,6,3,6,0 10 21
+field-0,0.5,1002,gain,unknown,4,1,3,30
+field-0,0.5,1002,priced,unknown,5,2,4,14 22
+field-0,0.5,1003,last,unknown,4,3,,0 2 13
+field-0,0.5,1003,memory,unknown,4,3,9,0 2 13
+field-0,0.5,1003,fixed,unknown,6,3,6,0 10 21
+field-0,0.5,1003,gain,unknown,4,1,3,30
+field-0,0.5,1003,priced,unknown,5,2,4,14 22
+field-0,1,1001,last,unknown,4,3,,0 2 13
+field-0,1,1001,memory,unknown,4,3,9,0 2 13
+field-0,1,1001,fixed,unknown,6,3,6,0 10 21
+field-0,1,1001,gain,unknown,4,1,5,30
+field-0,1,1001,priced,unknown,5,2,5,14 22
+field-0,1,1002,last,unknown,4,3,,0 2 13
+field-0,1,1002,memory,unknown,4,3,9,0 2 13
+field-0,1,1002,fixed,unknown,6,3,6,0 10 21
+field-0,1,1002,gain,raised,4,1,6,30
+field-0,1,1002,priced,unknown,5,2,5,14 22
+field-0,1,1003,last,unknown,4,3,,0 2 13
+field-0,1,1003,memory,unknown,4,3,9,0 2 13
+field-0,1,1003,fixed,unknown,6,3,6,0 10 21
+field-0,1,1003,gain,raised,4,1,5,30
+field-0,1,1003,priced,unknown,5,2,5,14 22
+field-0,2,1001,last,unknown,4,3,,0 2 13
+field-0,2,1001,memory,unknown,4,3,9,0 2 13
+field-0,2,1001,fixed,raised,6,3,8,0 10 21
+field-0,2,1001,gain,raised,4,1,8,30
+field-0,2,1001,priced,raised,5,2,10,14 22
+field-0,2,1002,last,unknown,4,3,,0 2 13
+field-0,2,1002,memory,unknown,4,3,10,0 2 13
+field-0,2,1002,fixed,unknown,6,3,8,0 10 21
+field-0,2,1002,gain,raised,4,1,8,30
+field-0,2,1002,priced,raised,5,2,10,14 22
+field-0,2,1003,last,unknown,4,3,,0 2 13
+field-0,2,1003,memory,unknown,4,3,10,0 2 13
+field-0,2,1003,fixed,unknown,6,3,8,0 10 21
+field-0,2,1003,gain,raised,4,1,9,30
+field-0,2,1003,priced,raised,5,2,10,14 22
+field-0,4,1001,last,raised,4,3,,0 2 13
+field-0,4,1001,memory,raised,4,3,16,0 2 13
+field-0,4,1001,fixed,raised,6,3,14,0 10 21
+field-0,4,1001,gain,raised,4,1,12,30
+field-0,4,1001,priced,raised,2,1,16,14
+field-0,4,1002,last,raised,4,3,,0 2 13
+field-0,4,1002,memory,raised,4,3,16,0 2 13
+field-0,4,1002,fixed,raised,6,3,14,0 10 21
+field-0,4,1002,gain,raised,4,1,12,30
+field-0,4,1002,priced,raised,2,1,16,14
+field-0,4,1003,last,raised,4,3,,0 2 13
+field-0,4,1003,memory,raised,4,3,16,0 2 13
+field-0,4,1003,fixed,raised,6,3,14,0 10 21
+field-0,4,1003,gain,raised,4,1,12,30
+field-0,4,1003,priced,raised,2,1,16,14
+field-0,6,1001,last,raised,4,3,,0 2 13
+field-0,6,1001,memory,raised,4,3,16,0 2 13
+field-0,6,1001,fixed,raised,3,2,16,0 10
+field-0,6,1001,gain,raised,4,1,12,30
+field-0,6,1001,priced,raised,2,1,16,14
+field-0,6,1002,last,raised,4,3,,0 2 13
+field-0,6,1002,memory,raised,4,3,16,0 2 13
+field-0,6,1002,fixed,raised,3,2,16,0 10
+field-0,6,1002,gain,raised,4,1,12,30
+field-0,6,1002,priced,raised,2,1,16,14
+field-0,6,1003,last,raised,4,3,,0 2 13
+field-0,6,1003,memory,raised,4,3,16,0 2 13
+field-0,6,1003,fixed,raised,3,2,16,0 10
+field-0,6,1003,gain,raised,4,1,12,30
+field-0,6,1003,priced,raised,2,1,16,14
+field-0,8,1001,last,raised,4,3,,0 2 13
+field-0,8,1001,memory,raised,4,3,16,0 2 13
+field-0,8,1001,fixed,raised,3,2,16,0 10
+field-0,8,1001,gain,raised,4,1,8,30
+field-0,8,1001,priced,raised,2,1,16,14
+field-0,8,1002,last,raised,4,3,,0 2 13
+field-0,8,1002,memory,raised,4,3,16,0 2 13
+field-0,8,1002,fixed,raised,3,2,16,0 10
+field-0,8,1002,gain,raised,4,1,8,30
+field-0,8,1002,priced,raised,2,1,16,14
+field-0,8,1003,last,raised,4,3,,0 2 13
+field-0,8,1003,memory,raised,4,3,16,0 2 13
+field-0,8,1003,fixed,raised,3,2,16,0 10
+field-0,8,1003,gain,raised,4,1,8,30
+field-0,8,1003,priced,raised,2,1,16,14
+field-1,0,1001,last,unknown,4,3,,0 2 13
+field-1,0,1001,memory,unknown,4,3,14,0 2 13
+field-1,0,1001,fixed,unknown,6,3,12,0 10 21
+field-1,0,1001,gain,unknown,6,2,6,30 13
+field-1,0,1001,priced,unknown,6,3,5,5 11 19
+field-1,0,1002,last,unknown,4,3,,0 2 13
+field-1,0,1002,memory,unknown,4,3,14,0 2 13
+field-1,0,1002,fixed,unknown,6,3,12,0 10 21
+field-1,0,1002,gain,unknown,6,2,6,30 13
+field-1,0,1002,priced,unknown,6,3,5,5 11 19
+field-1,0,1003,last,unknown,4,3,,0 2 13
+field-1,0,1003,memory,unknown,4,3,14,0 2 13
+field-1,0,1003,fixed,unknown,6,3,12,0 10 21
+field-1,0,1003,gain,unknown,6,2,6,30 13
+field-1,0,1003,priced,unknown,6,3,5,5 11 19
+field-1,0.5,1001,last,unknown,4,3,,0 2 13
+field-1,0.5,1001,memory,unknown,4,3,14,0 2 13
+field-1,0.5,1001,fixed,unknown,6,3,12,0 10 21
+field-1,0.5,1001,gain,unknown,6,2,6,30 13
+field-1,0.5,1001,priced,unknown,6,3,5,5 11 19
+field-1,0.5,1002,last,unknown,4,3,,0 2 13
+field-1,0.5,1002,memory,unknown,4,3,14,0 2 13
+field-1,0.5,1002,fixed,unknown,6,3,12,0 10 21
+field-1,0.5,1002,gain,unknown,6,2,6,30 13
+field-1,0.5,1002,priced,unknown,6,3,5,5 11 19
+field-1,0.5,1003,last,unknown,4,3,,0 2 13
+field-1,0.5,1003,memory,unknown,4,3,14,0 2 13
+field-1,0.5,1003,fixed,unknown,6,3,13,0 10 21
+field-1,0.5,1003,gain,unknown,6,2,6,30 13
+field-1,0.5,1003,priced,unknown,6,3,5,5 11 19
+field-1,1,1001,last,unknown,4,3,,0 2 13
+field-1,1,1001,memory,unknown,4,3,15,0 2 13
+field-1,1,1001,fixed,unknown,6,3,13,0 10 21
+field-1,1,1001,gain,unknown,6,2,7,30 13
+field-1,1,1001,priced,unknown,6,3,6,5 11 19
+field-1,1,1002,last,unknown,4,3,,0 2 13
+field-1,1,1002,memory,unknown,4,3,15,0 2 13
+field-1,1,1002,fixed,unknown,6,3,13,0 10 21
+field-1,1,1002,gain,unknown,6,2,7,30 13
+field-1,1,1002,priced,unknown,5,3,7,5 11 13
+field-1,1,1003,last,unknown,4,3,,0 2 13
+field-1,1,1003,memory,unknown,4,3,15,0 2 13
+field-1,1,1003,fixed,unknown,6,3,13,0 10 21
+field-1,1,1003,gain,unknown,6,2,7,30 13
+field-1,1,1003,priced,unknown,6,3,6,5 11 19
+field-1,2,1001,last,raised,4,3,,0 2 13
+field-1,2,1001,memory,raised,4,3,16,0 2 13
+field-1,2,1001,fixed,raised,6,3,13,0 10 21
+field-1,2,1001,gain,raised,6,2,8,30 13
+field-1,2,1001,priced,unknown,6,3,11,5 11 19
+field-1,2,1002,last,unknown,4,3,,0 2 13
+field-1,2,1002,memory,unknown,4,3,16,0 2 13
+field-1,2,1002,fixed,raised,6,3,13,0 10 21
+field-1,2,1002,gain,unknown,6,2,8,30 13
+field-1,2,1002,priced,unknown,6,3,8,5 11 22
+field-1,2,1003,last,raised,4,3,,0 2 13
+field-1,2,1003,memory,raised,4,3,16,0 2 13
+field-1,2,1003,fixed,raised,6,3,13,0 10 21
+field-1,2,1003,gain,raised,6,2,8,30 13
+field-1,2,1003,priced,raised,6,3,10,5 11 19
+field-1,4,1001,last,raised,4,3,,0 2 13
+field-1,4,1001,memory,raised,4,3,16,0 2 13
+field-1,4,1001,fixed,raised,6,3,13,0 10 21
+field-1,4,1001,gain,raised,4,1,12,30
+field-1,4,1001,priced,raised,1,1,16,5
+field-1,4,1002,last,raised,4,3,,0 2 13
+field-1,4,1002,memory,raised,4,3,16,0 2 13
+field-1,4,1002,fixed,raised,6,3,13,0 10 21
+field-1,4,1002,gain,raised,4,1,12,30
+field-1,4,1002,priced,raised,1,1,16,5
+field-1,4,1003,last,raised,4,3,,0 2 13
+field-1,4,1003,memory,raised,4,3,16,0 2 13
+field-1,4,1003,fixed,raised,6,3,13,0 10 21
+field-1,4,1003,gain,raised,4,1,12,30
+field-1,4,1003,priced,raised,1,1,16,5
+field-1,6,1001,last,raised,4,3,,0 2 13
+field-1,6,1001,memory,raised,4,3,16,0 2 13
+field-1,6,1001,fixed,raised,6,3,15,0 10 21
+field-1,6,1001,gain,raised,4,1,16,30
+field-1,6,1001,priced,raised,1,1,16,5
+field-1,6,1002,last,raised,4,3,,0 2 13
+field-1,6,1002,memory,raised,4,3,16,0 2 13
+field-1,6,1002,fixed,raised,6,3,15,0 10 21
+field-1,6,1002,gain,raised,4,1,16,30
+field-1,6,1002,priced,raised,1,1,16,5
+field-1,6,1003,last,raised,4,3,,0 2 13
+field-1,6,1003,memory,raised,4,3,16,0 2 13
+field-1,6,1003,fixed,raised,6,3,15,0 10 21
+field-1,6,1003,gain,raised,4,1,16,30
+field-1,6,1003,priced,raised,1,1,16,5
+field-1,8,1001,last,unknown,4,3,,0 2 13
+field-1,8,1001,memory,unknown,4,3,15,0 2 13
+field-1,8,1001,fixed,raised,6,3,15,0 10 21
+field-1,8,1001,gain,raised,4,1,13,30
+field-1,8,1001,priced,raised,1,1,16,5
+field-1,8,1002,last,unknown,4,3,,0 2 13
+field-1,8,1002,memory,unknown,4,3,15,0 2 13
+field-1,8,1002,fixed,raised,6,3,15,0 10 21
+field-1,8,1002,gain,raised,4,1,13,30
+field-1,8,1002,priced,raised,1,1,16,5
+field-1,8,1003,last,unknown,4,3,,0 2 13
+field-1,8,1003,memory,unknown,4,3,15,0 2 13
+field-1,8,1003,fixed,raised,6,3,15,0 10 21
+field-1,8,1003,gain,raised,4,1,13,30
+field-1,8,1003,priced,raised,1,1,16,5
+field-2,0,1001,last,unknown,4,3,,0 2 13
+field-2,0,1001,memory,flat,4,3,0,0 2 13
+field-2,0,1001,fixed,flat,1,1,0,0
+field-2,0,1001,gain,flat,1,1,0,0
+field-2,0,1001,priced,flat,1,1,0,0
+field-2,0,1002,last,unknown,4,3,,0 2 13
+field-2,0,1002,memory,flat,4,3,0,0 2 13
+field-2,0,1002,fixed,flat,1,1,0,0
+field-2,0,1002,gain,flat,1,1,0,0
+field-2,0,1002,priced,flat,1,1,0,0
+field-2,0,1003,last,unknown,4,3,,0 2 13
+field-2,0,1003,memory,flat,4,3,0,0 2 13
+field-2,0,1003,fixed,flat,1,1,0,0
+field-2,0,1003,gain,flat,1,1,0,0
+field-2,0,1003,priced,flat,1,1,0,0
+field-2,0.5,1001,last,raised,4,3,,0 2 13
+field-2,0.5,1001,memory,raised,4,3,3,0 2 13
+field-2,0.5,1001,fixed,raised,1,1,5,0
+field-2,0.5,1001,gain,raised,1,1,5,0
+field-2,0.5,1001,priced,raised,1,1,5,0
+field-2,0.5,1002,last,raised,4,3,,0 2 13
+field-2,0.5,1002,memory,raised,4,3,3,0 2 13
+field-2,0.5,1002,fixed,raised,1,1,6,0
+field-2,0.5,1002,gain,raised,1,1,6,0
+field-2,0.5,1002,priced,raised,1,1,6,0
+field-2,0.5,1003,last,raised,4,3,,0 2 13
+field-2,0.5,1003,memory,raised,4,3,3,0 2 13
+field-2,0.5,1003,fixed,raised,1,1,6,0
+field-2,0.5,1003,gain,raised,1,1,6,0
+field-2,0.5,1003,priced,raised,1,1,6,0
+field-2,1,1001,last,raised,4,3,,0 2 13
+field-2,1,1001,memory,raised,4,3,6,0 2 13
+field-2,1,1001,fixed,raised,1,1,15,0
+field-2,1,1001,gain,raised,1,1,15,0
+field-2,1,1001,priced,raised,1,1,15,0
+field-2,1,1002,last,raised,4,3,,0 2 13
+field-2,1,1002,memory,raised,4,3,5,0 2 13
+field-2,1,1002,fixed,raised,1,1,15,0
+field-2,1,1002,gain,raised,1,1,15,0
+field-2,1,1002,priced,raised,1,1,15,0
+field-2,1,1003,last,raised,4,3,,0 2 13
+field-2,1,1003,memory,raised,4,3,5,0 2 13
+field-2,1,1003,fixed,raised,1,1,15,0
+field-2,1,1003,gain,raised,1,1,15,0
+field-2,1,1003,priced,raised,1,1,15,0
+field-2,2,1001,last,raised,4,3,,0 2 13
+field-2,2,1001,memory,raised,4,3,11,0 2 13
+field-2,2,1001,fixed,raised,1,1,15,0
+field-2,2,1001,gain,raised,1,1,15,0
+field-2,2,1001,priced,raised,1,1,15,0
+field-2,2,1002,last,raised,4,3,,0 2 13
+field-2,2,1002,memory,raised,4,3,11,0 2 13
+field-2,2,1002,fixed,raised,1,1,15,0
+field-2,2,1002,gain,raised,1,1,15,0
+field-2,2,1002,priced,raised,1,1,15,0
+field-2,2,1003,last,raised,4,3,,0 2 13
+field-2,2,1003,memory,raised,4,3,11,0 2 13
+field-2,2,1003,fixed,raised,1,1,15,0
+field-2,2,1003,gain,raised,1,1,15,0
+field-2,2,1003,priced,raised,1,1,15,0
+field-2,4,1001,last,raised,4,3,,0 2 13
+field-2,4,1001,memory,raised,4,3,16,0 2 13
+field-2,4,1001,fixed,raised,1,1,16,0
+field-2,4,1001,gain,raised,1,1,16,0
+field-2,4,1001,priced,raised,1,1,16,0
+field-2,4,1002,last,raised,4,3,,0 2 13
+field-2,4,1002,memory,raised,4,3,16,0 2 13
+field-2,4,1002,fixed,raised,1,1,16,0
+field-2,4,1002,gain,raised,1,1,16,0
+field-2,4,1002,priced,raised,1,1,16,0
+field-2,4,1003,last,raised,4,3,,0 2 13
+field-2,4,1003,memory,raised,4,3,16,0 2 13
+field-2,4,1003,fixed,raised,1,1,16,0
+field-2,4,1003,gain,raised,1,1,16,0
+field-2,4,1003,priced,raised,1,1,16,0
+field-2,6,1001,last,raised,4,3,,0 2 13
+field-2,6,1001,memory,raised,4,3,14,0 2 13
+field-2,6,1001,fixed,raised,1,1,14,0
+field-2,6,1001,gain,raised,1,1,14,0
+field-2,6,1001,priced,raised,1,1,14,0
+field-2,6,1002,last,raised,4,3,,0 2 13
+field-2,6,1002,memory,raised,4,3,14,0 2 13
+field-2,6,1002,fixed,raised,1,1,14,0
+field-2,6,1002,gain,raised,1,1,14,0
+field-2,6,1002,priced,raised,1,1,14,0
+field-2,6,1003,last,raised,4,3,,0 2 13
+field-2,6,1003,memory,raised,4,3,12,0 2 13
+field-2,6,1003,fixed,raised,1,1,12,0
+field-2,6,1003,gain,raised,1,1,12,0
+field-2,6,1003,priced,raised,1,1,12,0
+field-2,8,1001,last,raised,4,3,,0 2 13
+field-2,8,1001,memory,raised,4,3,16,0 2 13
+field-2,8,1001,fixed,raised,1,1,16,0
+field-2,8,1001,gain,raised,1,1,16,0
+field-2,8,1001,priced,raised,1,1,16,0
+field-2,8,1002,last,raised,4,3,,0 2 13
+field-2,8,1002,memory,raised,4,3,15,0 2 13
+field-2,8,1002,fixed,raised,1,1,15,0
+field-2,8,1002,gain,raised,1,1,15,0
+field-2,8,1002,priced,raised,1,1,15,0
+field-2,8,1003,last,raised,4,3,,0 2 13
+field-2,8,1003,memory,raised,4,3,16,0 2 13
+field-2,8,1003,fixed,raised,1,1,16,0
+field-2,8,1003,gain,raised,1,1,16,0
+field-2,8,1003,priced,raised,1,1,16,0
+field-3,0,1001,last,unknown,4,3,,0 2 13
+field-3,0,1001,memory,unknown,4,3,4,0 2 13
+field-3,0,1001,fixed,unknown,6,3,6,0 10 21
+field-3,0,1001,gain,unknown,5,2,1,30 5
+field-3,0,1001,priced,unknown,6,3,2,6 13 21
+field-3,0,1002,last,unknown,4,3,,0 2 13
+field-3,0,1002,memory,unknown,4,3,4,0 2 13
+field-3,0,1002,fixed,unknown,6,3,6,0 10 21
+field-3,0,1002,gain,unknown,5,2,1,30 5
+field-3,0,1002,priced,unknown,6,3,2,6 13 21
+field-3,0,1003,last,unknown,4,3,,0 2 13
+field-3,0,1003,memory,unknown,4,3,4,0 2 13
+field-3,0,1003,fixed,unknown,6,3,6,0 10 21
+field-3,0,1003,gain,unknown,5,2,1,30 5
+field-3,0,1003,priced,unknown,6,3,2,6 13 21
+field-3,0.5,1001,last,unknown,4,3,,0 2 13
+field-3,0.5,1001,memory,unknown,4,3,5,0 2 13
+field-3,0.5,1001,fixed,unknown,6,3,7,0 10 21
+field-3,0.5,1001,gain,unknown,6,2,4,30 13
+field-3,0.5,1001,priced,unknown,6,3,3,6 13 21
+field-3,0.5,1002,last,unknown,4,3,,0 2 13
+field-3,0.5,1002,memory,unknown,4,3,4,0 2 13
+field-3,0.5,1002,fixed,unknown,6,3,7,0 10 21
+field-3,0.5,1002,gain,unknown,6,2,3,30 13
+field-3,0.5,1002,priced,unknown,6,3,3,6 13 21
+field-3,0.5,1003,last,unknown,4,3,,0 2 13
+field-3,0.5,1003,memory,unknown,4,3,5,0 2 13
+field-3,0.5,1003,fixed,unknown,6,3,7,0 10 21
+field-3,0.5,1003,gain,unknown,6,2,4,30 13
+field-3,0.5,1003,priced,unknown,6,3,3,6 13 21
+field-3,1,1001,last,unknown,4,3,,0 2 13
+field-3,1,1001,memory,unknown,4,3,7,0 2 13
+field-3,1,1001,fixed,unknown,6,3,8,0 10 21
+field-3,1,1001,gain,raised,4,1,6,30
+field-3,1,1001,priced,unknown,5,3,6,6 13 14
+field-3,1,1002,last,unknown,4,3,,0 2 13
+field-3,1,1002,memory,unknown,4,3,7,0 2 13
+field-3,1,1002,fixed,unknown,6,3,9,0 10 21
+field-3,1,1002,gain,raised,4,1,6,30
+field-3,1,1002,priced,unknown,5,3,6,6 13 14
+field-3,1,1003,last,unknown,4,3,,0 2 13
+field-3,1,1003,memory,unknown,4,3,7,0 2 13
+field-3,1,1003,fixed,unknown,6,3,9,0 10 21
+field-3,1,1003,gain,raised,4,1,6,30
+field-3,1,1003,priced,unknown,5,3,6,6 13 14
+field-3,2,1001,last,raised,4,3,,0 2 13
+field-3,2,1001,memory,raised,4,3,9,0 2 13
+field-3,2,1001,fixed,raised,6,3,11,0 10 21
+field-3,2,1001,gain,raised,4,1,8,30
+field-3,2,1001,priced,raised,4,3,8,6 5 13
+field-3,2,1002,last,raised,4,3,,0 2 13
+field-3,2,1002,memory,raised,4,3,8,0 2 13
+field-3,2,1002,fixed,raised,6,3,10,0 10 21
+field-3,2,1002,gain,raised,4,1,8,30
+field-3,2,1002,priced,raised,4,3,7,6 5 13
+field-3,2,1003,last,raised,4,3,,0 2 13
+field-3,2,1003,memory,raised,4,3,8,0 2 13
+field-3,2,1003,fixed,raised,6,3,11,0 10 21
+field-3,2,1003,gain,raised,4,1,8,30
+field-3,2,1003,priced,raised,4,3,7,6 5 13
+field-3,4,1001,last,raised,4,3,,0 2 13
+field-3,4,1001,memory,raised,4,3,13,0 2 13
+field-3,4,1001,fixed,raised,6,3,13,0 10 21
+field-3,4,1001,gain,raised,4,1,9,30
+field-3,4,1001,priced,raised,1,1,16,6
+field-3,4,1002,last,raised,4,3,,0 2 13
+field-3,4,1002,memory,raised,4,3,13,0 2 13
+field-3,4,1002,fixed,raised,6,3,13,0 10 21
+field-3,4,1002,gain,raised,4,1,9,30
+field-3,4,1002,priced,raised,1,1,16,6
+field-3,4,1003,last,raised,4,3,,0 2 13
+field-3,4,1003,memory,raised,4,3,13,0 2 13
+field-3,4,1003,fixed,raised,6,3,13,0 10 21
+field-3,4,1003,gain,raised,4,1,9,30
+field-3,4,1003,priced,raised,1,1,16,6
+field-3,6,1001,last,raised,4,3,,0 2 13
+field-3,6,1001,memory,raised,4,3,16,0 2 13
+field-3,6,1001,fixed,raised,3,2,16,0 10
+field-3,6,1001,gain,raised,4,1,8,30
+field-3,6,1001,priced,raised,1,1,16,6
+field-3,6,1002,last,raised,4,3,,0 2 13
+field-3,6,1002,memory,raised,4,3,16,0 2 13
+field-3,6,1002,fixed,raised,3,2,16,0 10
+field-3,6,1002,gain,raised,4,1,9,30
+field-3,6,1002,priced,raised,1,1,16,6
+field-3,6,1003,last,raised,4,3,,0 2 13
+field-3,6,1003,memory,raised,4,3,16,0 2 13
+field-3,6,1003,fixed,raised,3,2,16,0 10
+field-3,6,1003,gain,raised,4,1,9,30
+field-3,6,1003,priced,raised,1,1,16,6
+field-3,8,1001,last,raised,4,3,,0 2 13
+field-3,8,1001,memory,raised,4,3,12,0 2 13
+field-3,8,1001,fixed,raised,3,2,16,0 10
+field-3,8,1001,gain,raised,4,1,7,30
+field-3,8,1001,priced,raised,1,1,16,6
+field-3,8,1002,last,raised,4,3,,0 2 13
+field-3,8,1002,memory,raised,4,3,12,0 2 13
+field-3,8,1002,fixed,raised,3,2,16,0 10
+field-3,8,1002,gain,raised,4,1,8,30
+field-3,8,1002,priced,raised,1,1,16,6
+field-3,8,1003,last,raised,4,3,,0 2 13
+field-3,8,1003,memory,raised,4,3,12,0 2 13
+field-3,8,1003,fixed,raised,3,2,16,0 10
+field-3,8,1003,gain,raised,4,1,8,30
+field-3,8,1003,priced,raised,1,1,16,6
+library-0,0,1001,last,unknown,4,3,,0 2 13
+library-0,0,1001,memory,unknown,4,3,1,0 2 13
+library-0,0,1001,fixed,flat,3,2,0,0 10
+library-0,0,1001,gain,flat,2,1,0,8
+library-0,0,1001,priced,flat,3,2,0,0 8
+library-0,0,1002,last,unknown,4,3,,0 2 13
+library-0,0,1002,memory,unknown,4,3,1,0 2 13
+library-0,0,1002,fixed,flat,3,2,0,0 10
+library-0,0,1002,gain,flat,2,1,0,8
+library-0,0,1002,priced,flat,3,2,0,0 8
+library-0,0,1003,last,unknown,4,3,,0 2 13
+library-0,0,1003,memory,unknown,4,3,1,0 2 13
+library-0,0,1003,fixed,flat,3,2,0,0 10
+library-0,0,1003,gain,flat,2,1,0,8
+library-0,0,1003,priced,flat,3,2,0,0 8
+library-0,0.5,1001,last,raised,4,3,,0 2 13
+library-0,0.5,1001,memory,raised,4,3,3,0 2 13
+library-0,0.5,1001,fixed,raised,3,2,3,0 10
+library-0,0.5,1001,gain,raised,2,1,3,8
+library-0,0.5,1001,priced,unknown,3,3,3,0 1 2
+library-0,0.5,1002,last,raised,4,3,,0 2 13
+library-0,0.5,1002,memory,raised,4,3,4,0 2 13
+library-0,0.5,1002,fixed,raised,3,2,3,0 10
+library-0,0.5,1002,gain,raised,2,1,2,8
+library-0,0.5,1002,priced,unknown,3,3,4,0 1 2
+library-0,0.5,1003,last,raised,4,3,,0 2 13
+library-0,0.5,1003,memory,raised,4,3,3,0 2 13
+library-0,0.5,1003,fixed,raised,3,2,3,0 10
+library-0,0.5,1003,gain,raised,2,1,3,8
+library-0,0.5,1003,priced,unknown,3,3,3,0 1 2
+library-0,1,1001,last,raised,4,3,,0 2 13
+library-0,1,1001,memory,raised,4,3,6,0 2 13
+library-0,1,1001,fixed,raised,1,1,7,0
+library-0,1,1001,gain,raised,2,1,6,8
+library-0,1,1001,priced,raised,1,1,7,0
+library-0,1,1002,last,raised,4,3,,0 2 13
+library-0,1,1002,memory,raised,4,3,6,0 2 13
+library-0,1,1002,fixed,raised,1,1,7,0
+library-0,1,1002,gain,raised,2,1,6,8
+library-0,1,1002,priced,raised,1,1,7,0
+library-0,1,1003,last,raised,4,3,,0 2 13
+library-0,1,1003,memory,raised,4,3,6,0 2 13
+library-0,1,1003,fixed,raised,1,1,6,0
+library-0,1,1003,gain,raised,2,1,6,8
+library-0,1,1003,priced,raised,1,1,6,0
+library-0,2,1001,last,raised,4,3,,0 2 13
+library-0,2,1001,memory,raised,4,3,12,0 2 13
+library-0,2,1001,fixed,raised,1,1,13,0
+library-0,2,1001,gain,raised,2,1,9,8
+library-0,2,1001,priced,raised,1,1,13,0
+library-0,2,1002,last,raised,4,3,,0 2 13
+library-0,2,1002,memory,raised,4,3,12,0 2 13
+library-0,2,1002,fixed,raised,1,1,13,0
+library-0,2,1002,gain,raised,2,1,9,8
+library-0,2,1002,priced,raised,1,1,13,0
+library-0,2,1003,last,raised,4,3,,0 2 13
+library-0,2,1003,memory,raised,4,3,11,0 2 13
+library-0,2,1003,fixed,raised,1,1,13,0
+library-0,2,1003,gain,raised,2,1,9,8
+library-0,2,1003,priced,raised,1,1,13,0
+library-0,4,1001,last,unknown,4,3,,0 2 13
+library-0,4,1001,memory,raised,4,3,10,0 2 13
+library-0,4,1001,fixed,raised,1,1,16,0
+library-0,4,1001,gain,raised,2,1,14,8
+library-0,4,1001,priced,raised,1,1,16,0
+library-0,4,1002,last,unknown,4,3,,0 2 13
+library-0,4,1002,memory,raised,4,3,6,0 2 13
+library-0,4,1002,fixed,raised,1,1,16,0
+library-0,4,1002,gain,raised,2,1,14,8
+library-0,4,1002,priced,raised,1,1,16,0
+library-0,4,1003,last,unknown,4,3,,0 2 13
+library-0,4,1003,memory,raised,4,3,6,0 2 13
+library-0,4,1003,fixed,raised,1,1,16,0
+library-0,4,1003,gain,raised,2,1,14,8
+library-0,4,1003,priced,raised,1,1,16,0
+library-0,6,1001,last,raised,4,3,,0 2 13
+library-0,6,1001,memory,raised,4,3,14,0 2 13
+library-0,6,1001,fixed,raised,1,1,16,0
+library-0,6,1001,gain,raised,2,1,11,8
+library-0,6,1001,priced,raised,1,1,16,0
+library-0,6,1002,last,raised,4,3,,0 2 13
+library-0,6,1002,memory,raised,4,3,13,0 2 13
+library-0,6,1002,fixed,raised,1,1,16,0
+library-0,6,1002,gain,raised,2,1,11,8
+library-0,6,1002,priced,raised,1,1,16,0
+library-0,6,1003,last,raised,4,3,,0 2 13
+library-0,6,1003,memory,raised,4,3,13,0 2 13
+library-0,6,1003,fixed,raised,1,1,16,0
+library-0,6,1003,gain,raised,2,1,11,8
+library-0,6,1003,priced,raised,1,1,16,0
+library-0,8,1001,last,raised,4,3,,0 2 13
+library-0,8,1001,memory,raised,4,3,11,0 2 13
+library-0,8,1001,fixed,raised,1,1,16,0
+library-0,8,1001,gain,raised,2,1,5,8
+library-0,8,1001,priced,raised,1,1,16,0
+library-0,8,1002,last,raised,4,3,,0 2 13
+library-0,8,1002,memory,raised,4,3,10,0 2 13
+library-0,8,1002,fixed,raised,1,1,16,0
+library-0,8,1002,gain,raised,2,1,5,8
+library-0,8,1002,priced,raised,1,1,16,0
+library-0,8,1003,last,raised,4,3,,0 2 13
+library-0,8,1003,memory,raised,4,3,11,0 2 13
+library-0,8,1003,fixed,raised,1,1,16,0
+library-0,8,1003,gain,raised,2,1,5,8
+library-0,8,1003,priced,raised,1,1,16,0
+library-1,0,1001,last,unknown,4,3,,0 2 13
+library-1,0,1001,memory,unknown,4,3,1,0 2 13
+library-1,0,1001,fixed,flat,6,3,0,0 10 21
+library-1,0,1001,gain,flat,2,1,0,14
+library-1,0,1001,priced,flat,4,3,0,1 6 14
+library-1,0,1002,last,unknown,4,3,,0 2 13
+library-1,0,1002,memory,unknown,4,3,1,0 2 13
+library-1,0,1002,fixed,flat,6,3,0,0 10 21
+library-1,0,1002,gain,flat,2,1,0,14
+library-1,0,1002,priced,flat,4,3,0,1 6 14
+library-1,0,1003,last,unknown,4,3,,0 2 13
+library-1,0,1003,memory,unknown,4,3,1,0 2 13
+library-1,0,1003,fixed,flat,6,3,0,0 10 21
+library-1,0,1003,gain,flat,2,1,0,14
+library-1,0,1003,priced,flat,4,3,0,1 6 14
+library-1,0.5,1001,last,unknown,4,3,,0 2 13
+library-1,0.5,1001,memory,unknown,4,3,3,0 2 13
+library-1,0.5,1001,fixed,raised,6,3,4,0 10 21
+library-1,0.5,1001,gain,raised,2,1,3,14
+library-1,0.5,1001,priced,raised,4,3,3,1 6 14
+library-1,0.5,1002,last,unknown,4,3,,0 2 13
+library-1,0.5,1002,memory,unknown,4,3,3,0 2 13
+library-1,0.5,1002,fixed,raised,6,3,4,0 10 21
+library-1,0.5,1002,gain,raised,2,1,3,14
+library-1,0.5,1002,priced,raised,4,3,3,1 6 14
+library-1,0.5,1003,last,unknown,4,3,,0 2 13
+library-1,0.5,1003,memory,unknown,4,3,4,0 2 13
+library-1,0.5,1003,fixed,raised,6,3,3,0 10 21
+library-1,0.5,1003,gain,raised,2,1,3,14
+library-1,0.5,1003,priced,raised,4,3,3,1 6 14
+library-1,1,1001,last,raised,4,3,,0 2 13
+library-1,1,1001,memory,raised,4,3,7,0 2 13
+library-1,1,1001,fixed,raised,3,2,10,0 10
+library-1,1,1001,gain,raised,2,1,7,14
+library-1,1,1001,priced,raised,3,3,7,1 3 6
+library-1,1,1002,last,raised,4,3,,0 2 13
+library-1,1,1002,memory,raised,4,3,8,0 2 13
+library-1,1,1002,fixed,raised,3,2,10,0 10
+library-1,1,1002,gain,raised,2,1,8,14
+library-1,1,1002,priced,raised,2,2,6,1 6
+library-1,1,1003,last,raised,4,3,,0 2 13
+library-1,1,1003,memory,raised,4,3,7,0 2 13
+library-1,1,1003,fixed,raised,3,2,9,0 10
+library-1,1,1003,gain,raised,2,1,7,14
+library-1,1,1003,priced,raised,2,2,7,1 6
+library-1,2,1001,last,raised,4,3,,0 2 13
+library-1,2,1001,memory,raised,4,3,16,0 2 13
+library-1,2,1001,fixed,raised,3,2,12,0 10
+library-1,2,1001,gain,raised,2,1,13,14
+library-1,2,1001,priced,raised,1,1,16,1
+library-1,2,1002,last,raised,4,3,,0 2 13
+library-1,2,1002,memory,raised,4,3,16,0 2 13
+library-1,2,1002,fixed,raised,3,2,12,0 10
+library-1,2,1002,gain,raised,2,1,13,14
+library-1,2,1002,priced,raised,1,1,16,1
+library-1,2,1003,last,raised,4,3,,0 2 13
+library-1,2,1003,memory,raised,4,3,16,0 2 13
+library-1,2,1003,fixed,raised,3,2,12,0 10
+library-1,2,1003,gain,raised,2,1,13,14
+library-1,2,1003,priced,raised,1,1,16,1
+library-1,4,1001,last,raised,4,3,,0 2 13
+library-1,4,1001,memory,raised,4,3,16,0 2 13
+library-1,4,1001,fixed,raised,1,1,16,0
+library-1,4,1001,gain,raised,2,1,10,14
+library-1,4,1001,priced,raised,1,1,16,1
+library-1,4,1002,last,raised,4,3,,0 2 13
+library-1,4,1002,memory,raised,4,3,16,0 2 13
+library-1,4,1002,fixed,raised,1,1,16,0
+library-1,4,1002,gain,raised,2,1,10,14
+library-1,4,1002,priced,raised,1,1,16,1
+library-1,4,1003,last,raised,4,3,,0 2 13
+library-1,4,1003,memory,raised,4,3,16,0 2 13
+library-1,4,1003,fixed,raised,6,3,3,0 10 21
+library-1,4,1003,gain,raised,2,1,10,14
+library-1,4,1003,priced,raised,1,1,16,1
+library-1,6,1001,last,raised,4,3,,0 2 13
+library-1,6,1001,memory,raised,4,3,12,0 2 13
+library-1,6,1001,fixed,raised,1,1,16,0
+library-1,6,1001,gain,raised,2,1,12,14
+library-1,6,1001,priced,raised,1,1,16,1
+library-1,6,1002,last,raised,4,3,,0 2 13
+library-1,6,1002,memory,raised,4,3,13,0 2 13
+library-1,6,1002,fixed,raised,1,1,16,0
+library-1,6,1002,gain,raised,2,1,12,14
+library-1,6,1002,priced,raised,1,1,16,1
+library-1,6,1003,last,raised,4,3,,0 2 13
+library-1,6,1003,memory,raised,4,3,11,0 2 13
+library-1,6,1003,fixed,raised,1,1,16,0
+library-1,6,1003,gain,raised,2,1,11,14
+library-1,6,1003,priced,raised,1,1,16,1
+library-1,8,1001,last,raised,4,3,,0 2 13
+library-1,8,1001,memory,raised,4,3,3,0 2 13
+library-1,8,1001,fixed,raised,1,1,16,0
+library-1,8,1001,gain,raised,2,1,10,14
+library-1,8,1001,priced,raised,1,1,16,1
+library-1,8,1002,last,raised,4,3,,0 2 13
+library-1,8,1002,memory,raised,4,3,3,0 2 13
+library-1,8,1002,fixed,raised,1,1,16,0
+library-1,8,1002,gain,raised,2,1,10,14
+library-1,8,1002,priced,raised,1,1,16,1
+library-1,8,1003,last,raised,4,3,,0 2 13
+library-1,8,1003,memory,raised,4,3,3,0 2 13
+library-1,8,1003,fixed,raised,1,1,16,0
+library-1,8,1003,gain,raised,2,1,10,14
+library-1,8,1003,priced,raised,1,1,16,1
+library-2,0,1001,last,unknown,4,3,,0 2 13
+library-2,0,1001,memory,unknown,4,3,1,0 2 13
+library-2,0,1001,fixed,flat,3,2,0,0 10
+library-2,0,1001,gain,flat,2,1,0,8
+library-2,0,1001,priced,flat,3,2,0,0 8
+library-2,0,1002,last,unknown,4,3,,0 2 13
+library-2,0,1002,memory,unknown,4,3,1,0 2 13
+library-2,0,1002,fixed,flat,3,2,0,0 10
+library-2,0,1002,gain,flat,2,1,0,8
+library-2,0,1002,priced,flat,3,2,0,0 8
+library-2,0,1003,last,unknown,4,3,,0 2 13
+library-2,0,1003,memory,unknown,4,3,1,0 2 13
+library-2,0,1003,fixed,flat,3,2,0,0 10
+library-2,0,1003,gain,flat,2,1,0,8
+library-2,0,1003,priced,flat,3,2,0,0 8
+library-2,0.5,1001,last,raised,4,3,,0 2 13
+library-2,0.5,1001,memory,raised,4,3,4,0 2 13
+library-2,0.5,1001,fixed,raised,3,2,5,0 10
+library-2,0.5,1001,gain,raised,2,1,4,8
+library-2,0.5,1001,priced,unknown,3,3,4,0 1 2
+library-2,0.5,1002,last,raised,4,3,,0 2 13
+library-2,0.5,1002,memory,raised,4,3,5,0 2 13
+library-2,0.5,1002,fixed,raised,3,2,5,0 10
+library-2,0.5,1002,gain,raised,2,1,4,8
+library-2,0.5,1002,priced,unknown,3,3,5,0 1 2
+library-2,0.5,1003,last,raised,4,3,,0 2 13
+library-2,0.5,1003,memory,raised,4,3,4,0 2 13
+library-2,0.5,1003,fixed,raised,3,2,5,0 10
+library-2,0.5,1003,gain,raised,2,1,4,8
+library-2,0.5,1003,priced,unknown,3,3,4,0 1 2
+library-2,1,1001,last,raised,4,3,,0 2 13
+library-2,1,1001,memory,raised,4,3,9,0 2 13
+library-2,1,1001,fixed,raised,1,1,9,0
+library-2,1,1001,gain,raised,2,1,7,8
+library-2,1,1001,priced,raised,1,1,9,0
+library-2,1,1002,last,raised,4,3,,0 2 13
+library-2,1,1002,memory,raised,4,3,9,0 2 13
+library-2,1,1002,fixed,raised,1,1,9,0
+library-2,1,1002,gain,raised,2,1,7,8
+library-2,1,1002,priced,raised,1,1,9,0
+library-2,1,1003,last,raised,4,3,,0 2 13
+library-2,1,1003,memory,raised,4,3,9,0 2 13
+library-2,1,1003,fixed,raised,1,1,9,0
+library-2,1,1003,gain,raised,2,1,7,8
+library-2,1,1003,priced,raised,1,1,9,0
+library-2,2,1001,last,raised,4,3,,0 2 13
+library-2,2,1001,memory,raised,4,3,14,0 2 13
+library-2,2,1001,fixed,raised,1,1,14,0
+library-2,2,1001,gain,raised,2,1,12,8
+library-2,2,1001,priced,raised,1,1,14,0
+library-2,2,1002,last,raised,4,3,,0 2 13
+library-2,2,1002,memory,raised,4,3,15,0 2 13
+library-2,2,1002,fixed,raised,1,1,15,0
+library-2,2,1002,gain,raised,2,1,12,8
+library-2,2,1002,priced,raised,1,1,15,0
+library-2,2,1003,last,raised,4,3,,0 2 13
+library-2,2,1003,memory,raised,4,3,14,0 2 13
+library-2,2,1003,fixed,raised,1,1,14,0
+library-2,2,1003,gain,raised,2,1,12,8
+library-2,2,1003,priced,raised,1,1,14,0
+library-2,4,1001,last,raised,4,3,,0 2 13
+library-2,4,1001,memory,raised,4,3,16,0 2 13
+library-2,4,1001,fixed,raised,1,1,16,0
+library-2,4,1001,gain,raised,2,1,13,8
+library-2,4,1001,priced,raised,1,1,16,0
+library-2,4,1002,last,raised,4,3,,0 2 13
+library-2,4,1002,memory,raised,4,3,16,0 2 13
+library-2,4,1002,fixed,raised,1,1,16,0
+library-2,4,1002,gain,raised,2,1,13,8
+library-2,4,1002,priced,raised,1,1,16,0
+library-2,4,1003,last,raised,4,3,,0 2 13
+library-2,4,1003,memory,raised,4,3,16,0 2 13
+library-2,4,1003,fixed,raised,1,1,16,0
+library-2,4,1003,gain,raised,2,1,13,8
+library-2,4,1003,priced,raised,1,1,16,0
+library-2,6,1001,last,raised,4,3,,0 2 13
+library-2,6,1001,memory,raised,4,3,16,0 2 13
+library-2,6,1001,fixed,raised,1,1,16,0
+library-2,6,1001,gain,raised,2,1,13,8
+library-2,6,1001,priced,raised,1,1,16,0
+library-2,6,1002,last,raised,4,3,,0 2 13
+library-2,6,1002,memory,raised,4,3,15,0 2 13
+library-2,6,1002,fixed,raised,1,1,15,0
+library-2,6,1002,gain,raised,2,1,13,8
+library-2,6,1002,priced,raised,1,1,15,0
+library-2,6,1003,last,raised,4,3,,0 2 13
+library-2,6,1003,memory,raised,4,3,15,0 2 13
+library-2,6,1003,fixed,raised,1,1,15,0
+library-2,6,1003,gain,raised,2,1,13,8
+library-2,6,1003,priced,raised,1,1,15,0
+library-2,8,1001,last,raised,4,3,,0 2 13
+library-2,8,1001,memory,raised,4,3,12,0 2 13
+library-2,8,1001,fixed,raised,1,1,12,0
+library-2,8,1001,gain,raised,2,1,11,8
+library-2,8,1001,priced,raised,1,1,12,0
+library-2,8,1002,last,raised,4,3,,0 2 13
+library-2,8,1002,memory,raised,4,3,12,0 2 13
+library-2,8,1002,fixed,raised,1,1,12,0
+library-2,8,1002,gain,raised,2,1,11,8
+library-2,8,1002,priced,raised,1,1,12,0
+library-2,8,1003,last,raised,4,3,,0 2 13
+library-2,8,1003,memory,raised,4,3,12,0 2 13
+library-2,8,1003,fixed,raised,1,1,12,0
+library-2,8,1003,gain,raised,2,1,11,8
+library-2,8,1003,priced,raised,1,1,12,0
+library-3,0,1001,last,unknown,4,3,,0 2 13
+library-3,0,1001,memory,unknown,4,3,9,0 2 13
+library-3,0,1001,fixed,unknown,6,3,4,0 10 21
+library-3,0,1001,gain,unknown,4,1,1,25
+library-3,0,1001,priced,unknown,6,3,2,1 9 17
+library-3,0,1002,last,unknown,4,3,,0 2 13
+library-3,0,1002,memory,unknown,4,3,9,0 2 13
+library-3,0,1002,fixed,unknown,6,3,4,0 10 21
+library-3,0,1002,gain,unknown,4,1,1,25
+library-3,0,1002,priced,unknown,6,3,2,1 9 17
+library-3,0,1003,last,unknown,4,3,,0 2 13
+library-3,0,1003,memory,unknown,4,3,9,0 2 13
+library-3,0,1003,fixed,unknown,6,3,4,0 10 21
+library-3,0,1003,gain,unknown,4,1,1,25
+library-3,0,1003,priced,unknown,6,3,2,1 9 17
+library-3,0.5,1001,last,unknown,4,3,,0 2 13
+library-3,0.5,1001,memory,unknown,4,3,10,0 2 13
+library-3,0.5,1001,fixed,unknown,6,3,6,0 10 21
+library-3,0.5,1001,gain,raised,4,1,6,25
+library-3,0.5,1001,priced,unknown,5,3,6,1 9 10
+library-3,0.5,1002,last,unknown,4,3,,0 2 13
+library-3,0.5,1002,memory,unknown,4,3,9,0 2 13
+library-3,0.5,1002,fixed,unknown,6,3,6,0 10 21
+library-3,0.5,1002,gain,raised,4,1,5,25
+library-3,0.5,1002,priced,unknown,5,3,6,1 9 10
+library-3,0.5,1003,last,unknown,4,3,,0 2 13
+library-3,0.5,1003,memory,unknown,4,3,9,0 2 13
+library-3,0.5,1003,fixed,unknown,6,3,6,0 10 21
+library-3,0.5,1003,gain,raised,4,1,5,25
+library-3,0.5,1003,priced,unknown,4,3,9,1 2 9
+library-3,1,1001,last,unknown,4,3,,0 2 13
+library-3,1,1001,memory,unknown,4,3,12,0 2 13
+library-3,1,1001,fixed,raised,3,2,11,0 10
+library-3,1,1001,gain,raised,4,1,6,25
+library-3,1,1001,priced,raised,4,3,12,1 2 9
+library-3,1,1002,last,unknown,4,3,,0 2 13
+library-3,1,1002,memory,unknown,4,3,12,0 2 13
+library-3,1,1002,fixed,raised,3,2,11,0 10
+library-3,1,1002,gain,raised,4,1,6,25
+library-3,1,1002,priced,raised,4,3,10,1 2 9
+library-3,1,1003,last,unknown,4,3,,0 2 13
+library-3,1,1003,memory,unknown,4,3,12,0 2 13
+library-3,1,1003,fixed,unknown,6,3,8,0 10 21
+library-3,1,1003,gain,raised,4,1,6,25
+library-3,1,1003,priced,raised,4,3,12,1 2 9
+library-3,2,1001,last,unknown,4,3,,0 2 13
+library-3,2,1001,memory,raised,4,3,12,0 2 13
+library-3,2,1001,fixed,raised,3,2,12,0 10
+library-3,2,1001,gain,raised,4,1,9,25
+library-3,2,1001,priced,raised,1,1,16,1
+library-3,2,1002,last,unknown,4,3,,0 2 13
+library-3,2,1002,memory,unknown,4,3,12,0 2 13
+library-3,2,1002,fixed,raised,3,2,12,0 10
+library-3,2,1002,gain,raised,4,1,9,25
+library-3,2,1002,priced,raised,1,1,16,1
+library-3,2,1003,last,unknown,4,3,,0 2 13
+library-3,2,1003,memory,raised,4,3,12,0 2 13
+library-3,2,1003,fixed,raised,3,2,12,0 10
+library-3,2,1003,gain,raised,4,1,9,25
+library-3,2,1003,priced,raised,1,1,16,1
+library-3,4,1001,last,unknown,4,3,,0 2 13
+library-3,4,1001,memory,raised,4,3,14,0 2 13
+library-3,4,1001,fixed,raised,3,2,16,0 10
+library-3,4,1001,gain,raised,4,1,12,25
+library-3,4,1001,priced,raised,1,1,16,1
+library-3,4,1002,last,unknown,4,3,,0 2 13
+library-3,4,1002,memory,raised,4,3,14,0 2 13
+library-3,4,1002,fixed,raised,3,2,16,0 10
+library-3,4,1002,gain,raised,4,1,12,25
+library-3,4,1002,priced,raised,1,1,16,1
+library-3,4,1003,last,unknown,4,3,,0 2 13
+library-3,4,1003,memory,raised,4,3,14,0 2 13
+library-3,4,1003,fixed,raised,3,2,16,0 10
+library-3,4,1003,gain,raised,4,1,12,25
+library-3,4,1003,priced,raised,1,1,16,1
+library-3,6,1001,last,raised,4,3,,0 2 13
+library-3,6,1001,memory,raised,4,3,16,0 2 13
+library-3,6,1001,fixed,raised,1,1,16,0
+library-3,6,1001,gain,raised,4,1,9,25
+library-3,6,1001,priced,raised,1,1,16,1
+library-3,6,1002,last,raised,4,3,,0 2 13
+library-3,6,1002,memory,raised,4,3,16,0 2 13
+library-3,6,1002,fixed,raised,1,1,16,0
+library-3,6,1002,gain,raised,4,1,9,25
+library-3,6,1002,priced,raised,1,1,16,1
+library-3,6,1003,last,raised,4,3,,0 2 13
+library-3,6,1003,memory,raised,4,3,16,0 2 13
+library-3,6,1003,fixed,raised,1,1,16,0
+library-3,6,1003,gain,raised,4,1,9,25
+library-3,6,1003,priced,raised,1,1,16,1
+library-3,8,1001,last,raised,4,3,,0 2 13
+library-3,8,1001,memory,raised,4,3,16,0 2 13
+library-3,8,1001,fixed,raised,1,1,16,0
+library-3,8,1001,gain,raised,4,1,7,25
+library-3,8,1001,priced,raised,1,1,16,1
+library-3,8,1002,last,raised,4,3,,0 2 13
+library-3,8,1002,memory,raised,4,3,16,0 2 13
+library-3,8,1002,fixed,raised,1,1,16,0
+library-3,8,1002,gain,raised,4,1,7,25
+library-3,8,1002,priced,raised,1,1,16,1
+library-3,8,1003,last,raised,4,3,,0 2 13
+library-3,8,1003,memory,raised,4,3,16,0 2 13
+library-3,8,1003,fixed,raised,1,1,16,0
+library-3,8,1003,gain,raised,4,1,7,25
+library-3,8,1003,priced,raised,1,1,16,1
+bust-0,0,1001,last,unknown,4,3,,0 2 13
+bust-0,0,1001,memory,unknown,4,3,16,0 2 13
+bust-0,0,1001,fixed,unknown,6,3,16,0 10 21
+bust-0,0,1001,gain,unknown,4,1,16,28
+bust-0,0,1001,priced,unknown,4,1,16,28
+bust-0,0,1002,last,unknown,4,3,,0 2 13
+bust-0,0,1002,memory,unknown,4,3,16,0 2 13
+bust-0,0,1002,fixed,unknown,6,3,16,0 10 21
+bust-0,0,1002,gain,unknown,4,1,16,28
+bust-0,0,1002,priced,unknown,4,1,16,28
+bust-0,0,1003,last,unknown,4,3,,0 2 13
+bust-0,0,1003,memory,unknown,4,3,16,0 2 13
+bust-0,0,1003,fixed,unknown,6,3,16,0 10 21
+bust-0,0,1003,gain,unknown,4,1,16,28
+bust-0,0,1003,priced,unknown,4,1,16,28
+bust-0,0.5,1001,last,unknown,4,3,,0 2 13
+bust-0,0.5,1001,memory,unknown,4,3,16,0 2 13
+bust-0,0.5,1001,fixed,unknown,6,3,16,0 10 21
+bust-0,0.5,1001,gain,unknown,4,1,16,28
+bust-0,0.5,1001,priced,unknown,4,1,16,28
+bust-0,0.5,1002,last,unknown,4,3,,0 2 13
+bust-0,0.5,1002,memory,unknown,4,3,16,0 2 13
+bust-0,0.5,1002,fixed,unknown,6,3,16,0 10 21
+bust-0,0.5,1002,gain,unknown,4,1,16,28
+bust-0,0.5,1002,priced,unknown,4,1,16,28
+bust-0,0.5,1003,last,unknown,4,3,,0 2 13
+bust-0,0.5,1003,memory,unknown,4,3,16,0 2 13
+bust-0,0.5,1003,fixed,unknown,6,3,16,0 10 21
+bust-0,0.5,1003,gain,unknown,4,1,16,28
+bust-0,0.5,1003,priced,unknown,4,1,16,28
+bust-0,1,1001,last,unknown,4,3,,0 2 13
+bust-0,1,1001,memory,unknown,4,3,16,0 2 13
+bust-0,1,1001,fixed,unknown,6,3,16,0 10 21
+bust-0,1,1001,gain,unknown,4,1,16,28
+bust-0,1,1001,priced,unknown,4,1,16,28
+bust-0,1,1002,last,unknown,4,3,,0 2 13
+bust-0,1,1002,memory,unknown,4,3,16,0 2 13
+bust-0,1,1002,fixed,unknown,6,3,16,0 10 21
+bust-0,1,1002,gain,unknown,4,1,16,28
+bust-0,1,1002,priced,unknown,4,1,16,28
+bust-0,1,1003,last,unknown,4,3,,0 2 13
+bust-0,1,1003,memory,unknown,4,3,16,0 2 13
+bust-0,1,1003,fixed,unknown,6,3,16,0 10 21
+bust-0,1,1003,gain,unknown,4,1,16,28
+bust-0,1,1003,priced,unknown,4,1,16,28
+bust-0,2,1001,last,unknown,4,3,,0 2 13
+bust-0,2,1001,memory,unknown,4,3,16,0 2 13
+bust-0,2,1001,fixed,unknown,6,3,16,0 10 21
+bust-0,2,1001,gain,unknown,4,1,16,28
+bust-0,2,1001,priced,unknown,4,1,16,28
+bust-0,2,1002,last,unknown,4,3,,0 2 13
+bust-0,2,1002,memory,unknown,4,3,16,0 2 13
+bust-0,2,1002,fixed,unknown,6,3,16,0 10 21
+bust-0,2,1002,gain,unknown,4,1,16,28
+bust-0,2,1002,priced,unknown,4,1,16,28
+bust-0,2,1003,last,unknown,4,3,,0 2 13
+bust-0,2,1003,memory,unknown,4,3,16,0 2 13
+bust-0,2,1003,fixed,unknown,6,3,16,0 10 21
+bust-0,2,1003,gain,unknown,4,1,16,28
+bust-0,2,1003,priced,unknown,4,1,16,28
+bust-0,4,1001,last,unknown,4,3,,0 2 13
+bust-0,4,1001,memory,unknown,4,3,16,0 2 13
+bust-0,4,1001,fixed,unknown,6,3,16,0 10 21
+bust-0,4,1001,gain,unknown,4,1,16,28
+bust-0,4,1001,priced,unknown,4,1,16,28
+bust-0,4,1002,last,unknown,4,3,,0 2 13
+bust-0,4,1002,memory,unknown,4,3,16,0 2 13
+bust-0,4,1002,fixed,unknown,6,3,16,0 10 21
+bust-0,4,1002,gain,unknown,4,1,16,28
+bust-0,4,1002,priced,unknown,4,1,16,28
+bust-0,4,1003,last,unknown,4,3,,0 2 13
+bust-0,4,1003,memory,unknown,4,3,16,0 2 13
+bust-0,4,1003,fixed,unknown,6,3,16,0 10 21
+bust-0,4,1003,gain,unknown,4,1,16,28
+bust-0,4,1003,priced,unknown,4,1,16,28
+bust-0,6,1001,last,unknown,4,3,,0 2 13
+bust-0,6,1001,memory,unknown,4,3,16,0 2 13
+bust-0,6,1001,fixed,unknown,6,3,16,0 10 21
+bust-0,6,1001,gain,unknown,4,1,16,28
+bust-0,6,1001,priced,unknown,4,1,16,28
+bust-0,6,1002,last,unknown,4,3,,0 2 13
+bust-0,6,1002,memory,unknown,4,3,16,0 2 13
+bust-0,6,1002,fixed,unknown,6,3,16,0 10 21
+bust-0,6,1002,gain,unknown,4,1,16,28
+bust-0,6,1002,priced,unknown,4,1,16,28
+bust-0,6,1003,last,unknown,4,3,,0 2 13
+bust-0,6,1003,memory,unknown,4,3,16,0 2 13
+bust-0,6,1003,fixed,unknown,6,3,16,0 10 21
+bust-0,6,1003,gain,unknown,4,1,16,28
+bust-0,6,1003,priced,unknown,4,1,16,28
+bust-0,8,1001,last,unknown,4,3,,0 2 13
+bust-0,8,1001,memory,unknown,4,3,16,0 2 13
+bust-0,8,1001,fixed,unknown,6,3,16,0 10 21
+bust-0,8,1001,gain,unknown,4,1,16,28
+bust-0,8,1001,priced,unknown,4,1,16,28
+bust-0,8,1002,last,unknown,4,3,,0 2 13
+bust-0,8,1002,memory,unknown,4,3,16,0 2 13
+bust-0,8,1002,fixed,unknown,6,3,16,0 10 21
+bust-0,8,1002,gain,unknown,4,1,16,28
+bust-0,8,1002,priced,unknown,4,1,16,28
+bust-0,8,1003,last,unknown,4,3,,0 2 13
+bust-0,8,1003,memory,unknown,4,3,16,0 2 13
+bust-0,8,1003,fixed,unknown,6,3,16,0 10 21
+bust-0,8,1003,gain,unknown,4,1,16,28
+bust-0,8,1003,priced,unknown,4,1,16,28
+bust-1,0,1001,last,unknown,4,3,,0 2 13
+bust-1,0,1001,memory,unknown,4,3,2,0 2 13
+bust-1,0,1001,fixed,unknown,6,3,1,0 10 21
+bust-1,0,1001,gain,unknown,3,1,1,17
+bust-1,0,1001,priced,unknown,6,3,1,1 9 17
+bust-1,0,1002,last,unknown,4,3,,0 2 13
+bust-1,0,1002,memory,unknown,4,3,2,0 2 13
+bust-1,0,1002,fixed,unknown,6,3,1,0 10 21
+bust-1,0,1002,gain,unknown,3,1,1,17
+bust-1,0,1002,priced,unknown,6,3,1,1 9 17
+bust-1,0,1003,last,unknown,4,3,,0 2 13
+bust-1,0,1003,memory,unknown,4,3,2,0 2 13
+bust-1,0,1003,fixed,unknown,6,3,1,0 10 21
+bust-1,0,1003,gain,unknown,3,1,1,17
+bust-1,0,1003,priced,unknown,6,3,1,1 9 17
+bust-1,0.5,1001,last,unknown,4,3,,0 2 13
+bust-1,0.5,1001,memory,unknown,4,3,3,0 2 13
+bust-1,0.5,1001,fixed,unknown,6,3,2,0 10 21
+bust-1,0.5,1001,gain,unknown,6,2,4,17 18
+bust-1,0.5,1001,priced,unknown,6,3,3,1 9 17
+bust-1,0.5,1002,last,unknown,4,3,,0 2 13
+bust-1,0.5,1002,memory,unknown,4,3,3,0 2 13
+bust-1,0.5,1002,fixed,unknown,6,3,3,0 10 21
+bust-1,0.5,1002,gain,unknown,6,2,4,17 18
+bust-1,0.5,1002,priced,unknown,5,3,4,1 9 10
+bust-1,0.5,1003,last,unknown,4,3,,0 2 13
+bust-1,0.5,1003,memory,unknown,4,3,3,0 2 13
+bust-1,0.5,1003,fixed,unknown,6,3,3,0 10 21
+bust-1,0.5,1003,gain,unknown,6,2,3,17 18
+bust-1,0.5,1003,priced,unknown,5,3,4,1 9 10
+bust-1,1,1001,last,unknown,4,3,,0 2 13
+bust-1,1,1001,memory,unknown,4,3,5,0 2 13
+bust-1,1,1001,fixed,raised,6,3,4,0 10 21
+bust-1,1,1001,gain,raised,3,1,7,17
+bust-1,1,1001,priced,unknown,3,3,7,1 2 5
+bust-1,1,1002,last,unknown,4,3,,0 2 13
+bust-1,1,1002,memory,unknown,4,3,5,0 2 13
+bust-1,1,1002,fixed,raised,6,3,4,0 10 21
+bust-1,1,1002,gain,raised,3,1,6,17
+bust-1,1,1002,priced,unknown,3,3,7,1 2 5
+bust-1,1,1003,last,unknown,4,3,,0 2 13
+bust-1,1,1003,memory,unknown,4,3,5,0 2 13
+bust-1,1,1003,fixed,raised,3,2,7,0 10
+bust-1,1,1003,gain,raised,3,1,6,17
+bust-1,1,1003,priced,unknown,4,3,6,1 2 9
+bust-1,2,1001,last,raised,4,3,,0 2 13
+bust-1,2,1001,memory,raised,4,3,8,0 2 13
+bust-1,2,1001,fixed,raised,3,2,9,0 10
+bust-1,2,1001,gain,raised,3,1,8,17
+bust-1,2,1001,priced,raised,1,1,15,1
+bust-1,2,1002,last,raised,4,3,,0 2 13
+bust-1,2,1002,memory,raised,4,3,9,0 2 13
+bust-1,2,1002,fixed,raised,3,2,10,0 10
+bust-1,2,1002,gain,raised,3,1,8,17
+bust-1,2,1002,priced,raised,1,1,15,1
+bust-1,2,1003,last,raised,4,3,,0 2 13
+bust-1,2,1003,memory,raised,4,3,8,0 2 13
+bust-1,2,1003,fixed,raised,3,2,10,0 10
+bust-1,2,1003,gain,raised,3,1,8,17
+bust-1,2,1003,priced,raised,1,1,13,1
+bust-1,4,1001,last,raised,4,3,,0 2 13
+bust-1,4,1001,memory,raised,4,3,16,0 2 13
+bust-1,4,1001,fixed,raised,3,2,12,0 10
+bust-1,4,1001,gain,raised,3,1,11,17
+bust-1,4,1001,priced,raised,1,1,16,1
+bust-1,4,1002,last,raised,4,3,,0 2 13
+bust-1,4,1002,memory,raised,4,3,14,0 2 13
+bust-1,4,1002,fixed,raised,3,2,12,0 10
+bust-1,4,1002,gain,raised,3,1,11,17
+bust-1,4,1002,priced,raised,1,1,16,1
+bust-1,4,1003,last,raised,4,3,,0 2 13
+bust-1,4,1003,memory,raised,4,3,15,0 2 13
+bust-1,4,1003,fixed,raised,3,2,13,0 10
+bust-1,4,1003,gain,raised,3,1,11,17
+bust-1,4,1003,priced,raised,1,1,16,1
+bust-1,6,1001,last,raised,4,3,,0 2 13
+bust-1,6,1001,memory,raised,4,3,16,0 2 13
+bust-1,6,1001,fixed,raised,1,1,16,0
+bust-1,6,1001,gain,raised,3,1,11,17
+bust-1,6,1001,priced,raised,1,1,16,1
+bust-1,6,1002,last,raised,4,3,,0 2 13
+bust-1,6,1002,memory,raised,4,3,16,0 2 13
+bust-1,6,1002,fixed,raised,1,1,16,0
+bust-1,6,1002,gain,raised,3,1,11,17
+bust-1,6,1002,priced,raised,1,1,16,1
+bust-1,6,1003,last,raised,4,3,,0 2 13
+bust-1,6,1003,memory,raised,4,3,16,0 2 13
+bust-1,6,1003,fixed,raised,3,2,15,0 10
+bust-1,6,1003,gain,raised,3,1,11,17
+bust-1,6,1003,priced,raised,1,1,16,1
+bust-1,8,1001,last,raised,4,3,,0 2 13
+bust-1,8,1001,memory,raised,4,3,8,0 2 13
+bust-1,8,1001,fixed,raised,1,1,16,0
+bust-1,8,1001,gain,raised,3,1,8,17
+bust-1,8,1001,priced,raised,1,1,16,1
+bust-1,8,1002,last,raised,4,3,,0 2 13
+bust-1,8,1002,memory,raised,4,3,8,0 2 13
+bust-1,8,1002,fixed,raised,1,1,16,0
+bust-1,8,1002,gain,raised,3,1,8,17
+bust-1,8,1002,priced,raised,1,1,16,1
+bust-1,8,1003,last,raised,4,3,,0 2 13
+bust-1,8,1003,memory,raised,4,3,8,0 2 13
+bust-1,8,1003,fixed,raised,1,1,16,0
+bust-1,8,1003,gain,raised,3,1,8,17
+bust-1,8,1003,priced,raised,1,1,16,1
+bust-2,0,1001,last,unknown,4,3,,0 2 13
+bust-2,0,1001,memory,unknown,4,3,3,0 2 13
+bust-2,0,1001,fixed,unknown,6,3,2,0 10 21
+bust-2,0,1001,gain,unknown,4,1,1,29
+bust-2,0,1001,priced,unknown,6,3,2,5 13 17
+bust-2,0,1002,last,unknown,4,3,,0 2 13
+bust-2,0,1002,memory,unknown,4,3,3,0 2 13
+bust-2,0,1002,fixed,unknown,6,3,2,0 10 21
+bust-2,0,1002,gain,unknown,4,1,1,29
+bust-2,0,1002,priced,unknown,6,3,2,5 13 17
+bust-2,0,1003,last,unknown,4,3,,0 2 13
+bust-2,0,1003,memory,unknown,4,3,3,0 2 13
+bust-2,0,1003,fixed,unknown,6,3,2,0 10 21
+bust-2,0,1003,gain,unknown,4,1,1,29
+bust-2,0,1003,priced,unknown,6,3,2,5 13 17
+bust-2,0.5,1001,last,unknown,4,3,,0 2 13
+bust-2,0.5,1001,memory,unknown,4,3,4,0 2 13
+bust-2,0.5,1001,fixed,unknown,6,3,4,0 10 21
+bust-2,0.5,1001,gain,unknown,4,1,3,29
+bust-2,0.5,1001,priced,unknown,6,3,3,5 13 17
+bust-2,0.5,1002,last,unknown,4,3,,0 2 13
+bust-2,0.5,1002,memory,unknown,4,3,4,0 2 13
+bust-2,0.5,1002,fixed,unknown,6,3,4,0 10 21
+bust-2,0.5,1002,gain,unknown,4,1,3,29
+bust-2,0.5,1002,priced,unknown,6,3,3,5 13 17
+bust-2,0.5,1003,last,unknown,4,3,,0 2 13
+bust-2,0.5,1003,memory,unknown,4,3,3,0 2 13
+bust-2,0.5,1003,fixed,unknown,6,3,3,0 10 21
+bust-2,0.5,1003,gain,unknown,4,1,3,29
+bust-2,0.5,1003,priced,unknown,6,3,3,5 13 17
+bust-2,1,1001,last,unknown,4,3,,0 2 13
+bust-2,1,1001,memory,unknown,4,3,6,0 2 13
+bust-2,1,1001,fixed,unknown,6,3,5,0 10 21
+bust-2,1,1001,gain,raised,4,1,5,29
+bust-2,1,1001,priced,unknown,6,3,4,5 13 17
+bust-2,1,1002,last,unknown,4,3,,0 2 13
+bust-2,1,1002,memory,unknown,4,3,6,0 2 13
+bust-2,1,1002,fixed,unknown,6,3,6,0 10 21
+bust-2,1,1002,gain,raised,4,1,5,29
+bust-2,1,1002,priced,unknown,6,3,5,5 13 17
+bust-2,1,1003,last,unknown,4,3,,0 2 13
+bust-2,1,1003,memory,unknown,4,3,6,0 2 13
+bust-2,1,1003,fixed,unknown,6,3,5,0 10 21
+bust-2,1,1003,gain,raised,4,1,5,29
+bust-2,1,1003,priced,unknown,6,3,4,5 13 17
+bust-2,2,1001,last,raised,4,3,,0 2 13
+bust-2,2,1001,memory,raised,4,3,10,0 2 13
+bust-2,2,1001,fixed,raised,6,3,10,0 10 21
+bust-2,2,1001,gain,raised,4,1,9,29
+bust-2,2,1001,priced,raised,4,3,10,5 1 13
+bust-2,2,1002,last,raised,4,3,,0 2 13
+bust-2,2,1002,memory,raised,4,3,10,0 2 13
+bust-2,2,1002,fixed,raised,6,3,10,0 10 21
+bust-2,2,1002,gain,raised,4,1,9,29
+bust-2,2,1002,priced,raised,3,2,10,5 13
+bust-2,2,1003,last,raised,4,3,,0 2 13
+bust-2,2,1003,memory,raised,4,3,10,0 2 13
+bust-2,2,1003,fixed,raised,6,3,10,0 10 21
+bust-2,2,1003,gain,raised,4,1,9,29
+bust-2,2,1003,priced,raised,4,3,10,5 1 13
+bust-2,4,1001,last,raised,4,3,,0 2 13
+bust-2,4,1001,memory,raised,4,3,16,0 2 13
+bust-2,4,1001,fixed,raised,1,1,16,0
+bust-2,4,1001,gain,raised,4,1,9,29
+bust-2,4,1001,priced,raised,1,1,16,5
+bust-2,4,1002,last,raised,4,3,,0 2 13
+bust-2,4,1002,memory,raised,4,3,16,0 2 13
+bust-2,4,1002,fixed,raised,1,1,16,0
+bust-2,4,1002,gain,raised,4,1,9,29
+bust-2,4,1002,priced,raised,1,1,16,5
+bust-2,4,1003,last,raised,4,3,,0 2 13
+bust-2,4,1003,memory,raised,4,3,16,0 2 13
+bust-2,4,1003,fixed,raised,3,2,15,0 10
+bust-2,4,1003,gain,raised,4,1,9,29
+bust-2,4,1003,priced,raised,1,1,16,5
+bust-2,6,1001,last,raised,4,3,,0 2 13
+bust-2,6,1001,memory,raised,4,3,16,0 2 13
+bust-2,6,1001,fixed,raised,1,1,16,0
+bust-2,6,1001,gain,raised,4,1,7,29
+bust-2,6,1001,priced,raised,1,1,16,5
+bust-2,6,1002,last,raised,4,3,,0 2 13
+bust-2,6,1002,memory,raised,4,3,16,0 2 13
+bust-2,6,1002,fixed,raised,1,1,16,0
+bust-2,6,1002,gain,raised,4,1,7,29
+bust-2,6,1002,priced,raised,1,1,16,5
+bust-2,6,1003,last,raised,4,3,,0 2 13
+bust-2,6,1003,memory,raised,4,3,16,0 2 13
+bust-2,6,1003,fixed,raised,1,1,16,0
+bust-2,6,1003,gain,raised,4,1,7,29
+bust-2,6,1003,priced,raised,1,1,16,5
+bust-2,8,1001,last,raised,4,3,,0 2 13
+bust-2,8,1001,memory,raised,4,3,15,0 2 13
+bust-2,8,1001,fixed,raised,1,1,16,0
+bust-2,8,1001,gain,raised,4,1,6,29
+bust-2,8,1001,priced,raised,1,1,16,5
+bust-2,8,1002,last,raised,4,3,,0 2 13
+bust-2,8,1002,memory,raised,4,3,15,0 2 13
+bust-2,8,1002,fixed,raised,1,1,16,0
+bust-2,8,1002,gain,raised,4,1,6,29
+bust-2,8,1002,priced,raised,1,1,16,5
+bust-2,8,1003,last,raised,4,3,,0 2 13
+bust-2,8,1003,memory,raised,4,3,15,0 2 13
+bust-2,8,1003,fixed,raised,1,1,16,0
+bust-2,8,1003,gain,raised,4,1,6,29
+bust-2,8,1003,priced,raised,1,1,16,5
+bust-3,0,1001,last,unknown,4,3,,0 2 13
+bust-3,0,1001,memory,unknown,4,3,1,0 2 13
+bust-3,0,1001,fixed,flat,3,2,0,0 10
+bust-3,0,1001,gain,flat,2,1,0,8
+bust-3,0,1001,priced,flat,3,2,0,0 8
+bust-3,0,1002,last,unknown,4,3,,0 2 13
+bust-3,0,1002,memory,unknown,4,3,1,0 2 13
+bust-3,0,1002,fixed,flat,3,2,0,0 10
+bust-3,0,1002,gain,flat,2,1,0,8
+bust-3,0,1002,priced,flat,3,2,0,0 8
+bust-3,0,1003,last,unknown,4,3,,0 2 13
+bust-3,0,1003,memory,unknown,4,3,1,0 2 13
+bust-3,0,1003,fixed,flat,3,2,0,0 10
+bust-3,0,1003,gain,flat,2,1,0,8
+bust-3,0,1003,priced,flat,3,2,0,0 8
+bust-3,0.5,1001,last,unknown,4,3,,0 2 13
+bust-3,0.5,1001,memory,unknown,4,3,3,0 2 13
+bust-3,0.5,1001,fixed,raised,3,2,2,0 10
+bust-3,0.5,1001,gain,raised,2,1,4,8
+bust-3,0.5,1001,priced,unknown,3,3,3,0 2 3
+bust-3,0.5,1002,last,unknown,4,3,,0 2 13
+bust-3,0.5,1002,memory,unknown,4,3,3,0 2 13
+bust-3,0.5,1002,fixed,raised,3,2,2,0 10
+bust-3,0.5,1002,gain,raised,2,1,3,8
+bust-3,0.5,1002,priced,unknown,3,3,3,0 2 3
+bust-3,0.5,1003,last,unknown,4,3,,0 2 13
+bust-3,0.5,1003,memory,unknown,4,3,3,0 2 13
+bust-3,0.5,1003,fixed,raised,3,2,2,0 10
+bust-3,0.5,1003,gain,raised,2,1,4,8
+bust-3,0.5,1003,priced,unknown,3,3,3,0 2 3
+bust-3,1,1001,last,raised,4,3,,0 2 13
+bust-3,1,1001,memory,raised,4,3,5,0 2 13
+bust-3,1,1001,fixed,raised,1,1,9,0
+bust-3,1,1001,gain,raised,2,1,7,8
+bust-3,1,1001,priced,raised,1,1,9,0
+bust-3,1,1002,last,raised,4,3,,0 2 13
+bust-3,1,1002,memory,raised,4,3,5,0 2 13
+bust-3,1,1002,fixed,raised,1,1,9,0
+bust-3,1,1002,gain,raised,2,1,7,8
+bust-3,1,1002,priced,raised,1,1,9,0
+bust-3,1,1003,last,raised,4,3,,0 2 13
+bust-3,1,1003,memory,raised,4,3,5,0 2 13
+bust-3,1,1003,fixed,raised,1,1,7,0
+bust-3,1,1003,gain,raised,2,1,8,8
+bust-3,1,1003,priced,raised,1,1,7,0
+bust-3,2,1001,last,raised,4,3,,0 2 13
+bust-3,2,1001,memory,raised,4,3,9,0 2 13
+bust-3,2,1001,fixed,raised,1,1,15,0
+bust-3,2,1001,gain,raised,2,1,9,8
+bust-3,2,1001,priced,raised,1,1,15,0
+bust-3,2,1002,last,raised,4,3,,0 2 13
+bust-3,2,1002,memory,raised,4,3,10,0 2 13
+bust-3,2,1002,fixed,raised,1,1,15,0
+bust-3,2,1002,gain,raised,2,1,10,8
+bust-3,2,1002,priced,raised,1,1,15,0
+bust-3,2,1003,last,raised,4,3,,0 2 13
+bust-3,2,1003,memory,raised,4,3,9,0 2 13
+bust-3,2,1003,fixed,raised,1,1,14,0
+bust-3,2,1003,gain,raised,2,1,9,8
+bust-3,2,1003,priced,raised,1,1,14,0
+bust-3,4,1001,last,raised,4,3,,0 2 13
+bust-3,4,1001,memory,raised,4,3,15,0 2 13
+bust-3,4,1001,fixed,raised,1,1,15,0
+bust-3,4,1001,gain,raised,2,1,15,8
+bust-3,4,1001,priced,raised,1,1,15,0
+bust-3,4,1002,last,raised,4,3,,0 2 13
+bust-3,4,1002,memory,raised,4,3,14,0 2 13
+bust-3,4,1002,fixed,raised,1,1,15,0
+bust-3,4,1002,gain,raised,2,1,15,8
+bust-3,4,1002,priced,raised,1,1,15,0
+bust-3,4,1003,last,raised,4,3,,0 2 13
+bust-3,4,1003,memory,raised,4,3,15,0 2 13
+bust-3,4,1003,fixed,raised,1,1,15,0
+bust-3,4,1003,gain,raised,2,1,15,8
+bust-3,4,1003,priced,raised,1,1,15,0
+bust-3,6,1001,last,raised,4,3,,0 2 13
+bust-3,6,1001,memory,raised,4,3,16,0 2 13
+bust-3,6,1001,fixed,raised,1,1,16,0
+bust-3,6,1001,gain,raised,2,1,14,8
+bust-3,6,1001,priced,raised,1,1,16,0
+bust-3,6,1002,last,raised,4,3,,0 2 13
+bust-3,6,1002,memory,raised,4,3,16,0 2 13
+bust-3,6,1002,fixed,raised,1,1,16,0
+bust-3,6,1002,gain,raised,2,1,14,8
+bust-3,6,1002,priced,raised,1,1,16,0
+bust-3,6,1003,last,raised,4,3,,0 2 13
+bust-3,6,1003,memory,raised,4,3,16,0 2 13
+bust-3,6,1003,fixed,raised,1,1,16,0
+bust-3,6,1003,gain,raised,2,1,14,8
+bust-3,6,1003,priced,raised,1,1,16,0
+bust-3,8,1001,last,raised,4,3,,0 2 13
+bust-3,8,1001,memory,raised,4,3,11,0 2 13
+bust-3,8,1001,fixed,raised,1,1,15,0
+bust-3,8,1001,gain,raised,2,1,11,8
+bust-3,8,1001,priced,raised,1,1,15,0
+bust-3,8,1002,last,raised,4,3,,0 2 13
+bust-3,8,1002,memory,raised,4,3,11,0 2 13
+bust-3,8,1002,fixed,raised,1,1,15,0
+bust-3,8,1002,gain,raised,2,1,10,8
+bust-3,8,1002,priced,raised,1,1,15,0
+bust-3,8,1003,last,raised,4,3,,0 2 13
+bust-3,8,1003,memory,raised,4,3,11,0 2 13
+bust-3,8,1003,fixed,raised,1,1,15,0
+bust-3,8,1003,gain,raised,2,1,11,8
+bust-3,8,1003,priced,raised,1,1,15,0

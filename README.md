@@ -62,6 +62,9 @@ registered views and test folded surfaces in physical stereo.
 [G18–G21](docs/active-view.md) choose camera motion from a reference patch
 and test when the observed texture can distinguish relief from a flat print.
 
+[G22–G25](docs/transfer.md) test persistent uncertainty, camera travel and
+single-photo controls with matched monochrome and spectral generations.
+
 [Geometry experiments G1–G4](docs/geometry-lab.md) compare the shipped paths
 with experimental surface fits and multiscale ordering.
 
