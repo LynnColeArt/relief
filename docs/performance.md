@@ -35,8 +35,9 @@ The dense 4K run processed 711 million pixels/s on one thread and 1.60
 billion pixels/s with up to six tasks. At least 63.3 MiB of pixel data
 moves per dense frame. Scaling depends on memory traffic and scheduling.
 A 16.67 ms budget leaves little room for a full 4K serial redraw at p95.
-Gamma 2.2 and custom curves remain scalar per task. The single-threaded
-measurements for those cases were slightly slower than baseline. Neither a
+Gamma 2.2 and custom curves were still scalar per task in this run, and
+slightly slower than baseline on one thread. They have since been
+[vectorized](#gamma-curve-and-log-depth-vectorization). Neither a
 general exponent nor an arbitrary curve is silently approximated.
 
 [Baseline CSV](../bench/baseline.csv) · [Optimized CSV](../bench/optimized.csv) ·
@@ -103,6 +104,78 @@ palette bytes or fitted bounds. All 34 optimized rows matched the corresponding
   random tile partitions and parallel completion. All 37 Stage 5 scene,
   map and legend files matched their preceding SHA-256 hashes in ReleaseSafe.
   Maximum observed channel difference on those images was zero.
+
+## Gamma, curve and log-depth vectorization
+
+General gamma, custom curves and log depth also use target-sized vectors.
+
+- Gamma evaluates `exp(log(u) * gamma)`. Log depth evaluates `log1p` with the
+  correction for `1 + x` rounding, or a difference of logs when the relative
+  range overflows. Vector `exp` and `log` can differ from the scalar functions
+  by a few ulps, so lanes within `1e-8` of a palette-index rounding boundary
+  are recomputed with `Palette.sample`.
+- Curves use a binary search. All lanes halve the same number of segments, so
+  it has no data-dependent branches and takes ⌈log2(segments)⌉ steps. The
+  interpolation is the scalar expression on the same segment, so it needs no
+  recomputation. One path serves every curve length.
+- These kernels are compiled out of line. Inlined, they slowed the gamma 2
+  loop by 8% on the i7-10850H.
+
+Measured on 2026-12-29 on an Intel Core i7-10850H, CPUs 0–5, ReleaseFast. The
+baseline is the library at `5d48a78`. Runs were baseline, new, new, baseline;
+each time is the mean of two run medians in ms. All 41 checksums match. Zig
+0.17.1 needs compatibility edits, applied equally to both sides.
+
+| 1080p dense | Zig 0.16.0 | Zig 0.17.1 |
+|---|---:|---:|
+| Gamma 2.2 | 93.05 → 51.60 (1.80×) | 91.47 → 51.18 (1.79×) |
+| Four-point curve | 27.02 → 11.76 (2.30×) | 27.15 → 11.81 (2.30×) |
+| Log depth | 33.69 → 19.84 (1.70×) | 34.05 → 19.81 (1.72×) |
+| Six-task gamma 2.2 | 17.05 → 9.61 (1.77×) | 17.03 → 9.56 (1.78×) |
+| Six-task curve | 5.01 → 2.29 (2.19×) | 5.05 → 2.24 (2.25×) |
+| Six-task log depth | 6.39 → 3.76 (1.70×) | 6.49 → 3.76 (1.73×) |
+| Linear | 4.04 → 4.09 (0.99×) | 4.03 → 4.02 (1.00×) |
+| Gamma 2 | 4.29 → 4.33 (0.99×) | 4.25 → 4.25 (1.00×) |
+| Inverse depth | 5.09 → 5.07 (1.00×) | 4.93 → 5.06 (0.97×) |
+| Frozen equalization | 8.80 → 8.85 (0.99×) | 8.65 → 8.92 (0.97×) |
+
+Curve length, 512 × 512 dense on one thread, evenly spaced points along y = x²:
+
+| Points | Zig 0.16.0 | Zig 0.17.1 |
+|---:|---:|---:|
+| 4 | 3.74 → 1.46 (2.57×) | 3.82 → 1.47 (2.59×) |
+| 16 | 6.07 → 2.21 (2.75×) | 6.11 → 2.20 (2.78×) |
+| 32 | 7.17 → 2.62 (2.74×) | 7.16 → 2.57 (2.79×) |
+| 64 | 8.11 → 2.96 (2.74×) | 8.18 → 2.93 (2.80×) |
+| 128 | 9.11 → 3.33 (2.74×) | 9.20 → 3.29 (2.79×) |
+| 256 | 10.46 → 3.72 (2.81×) | 10.40 → 3.68 (2.83×) |
+
+Two more CPUs ran the renderer bare-metal on one core, Zig 0.17.1, 512 × 512
+dense. Values are median core cycles per pixel over 15 samples, with the
+variants alternating at every sample. The Cortex-A55 has two `f64` lanes, the
+others four.
+
+| Transfer | Core i7-8650U | Cortex-A55 (RK3588S) |
+|---|---:|---:|
+| Gamma 2.2 | 210.4 → 117.7 | 399.8 → 273.5 |
+| Log depth | 76.4 → 44.8 | 205.3 → 152.0 |
+| Curve, 4 points | 66.4 → 26.6 | 159.2 → 75.8 |
+| Curve, 16 points | 109.3 → 40.2 | 182.0 → 89.8 |
+| Curve, 64 points | 154.1 → 54.0 | 204.3 → 103.8 |
+| Curve, 256 points | 195.0 → 67.9 | 226.6 → 118.0 |
+| Linear | 8.5 → 8.9 | 39.0 → 40.1 |
+| Gamma 2 | 9.2 → 9.6 | 41.1 → 42.1 |
+| Inverse depth | 10.9 → 11.3 | 58.9 → 61.0 |
+| Frozen equalization | 19.6 → 19.9 | 67.4 → 68.6 |
+
+The modes that were already vectorized cost up to 5% more on these two CPUs.
+
+For every transfer above, both directions were compared with `Palette.sample`
+at all 4,095 palette transitions with four neighboring floats on each side, and
+on the 512 × 512 image, using unique palette indices. There were no mismatches
+in 597,998 comparisons per transfer on each of the three CPUs. The unit tests
+cover curves of 2 to 257 points at and around every control point, gamma 0.45,
+2.2 and 4.7, and narrow and extreme log ranges.
 
 ## Editor integration
 

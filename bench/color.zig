@@ -3,10 +3,23 @@ const std = @import("std");
 const c = @import("relief").color;
 const Io = std.Io;
 
-const Job = enum { palette, min_max, percentiles, linear, changing, squared, gamma, log, inverse, equalized, curve, parallel, parallel_log, parallel_gamma, parallel_curve };
+const Job = enum { palette, min_max, percentiles, linear, changing, squared, gamma, log, inverse, equalized, curve, curve_4, curve_16, curve_32, curve_64, curve_128, curve_256, parallel, parallel_log, parallel_gamma, parallel_curve };
 const controls = [_]c.Point{
     .{ .x = 0, .y = 0 }, .{ .x = 0.58, .y = 0.23 }, .{ .x = 0.87, .y = 0.40 }, .{ .x = 1, .y = 1 },
 };
+
+/// Evenly spaced control points along y = x * x.
+fn parabola(comptime count: usize) []const c.Point {
+    const points = comptime blk: {
+        var list: [count]c.Point = undefined;
+        for (&list, 0..) |*point, i| {
+            const x = @as(f64, @floatFromInt(i)) / (count - 1);
+            point.* = .{ .x = x, .y = x * x };
+        }
+        break :blk list;
+    };
+    return &points;
+}
 
 const Scene = struct {
     depth: c.Depth,
@@ -35,6 +48,12 @@ const Scene = struct {
                     .inverse => .inverse_depth,
                     .equalized => .{ .equalized = &self.distribution },
                     .curve, .parallel_curve => .{ .custom = &controls },
+                    .curve_4 => .{ .custom = parabola(4) },
+                    .curve_16 => .{ .custom = parabola(16) },
+                    .curve_32 => .{ .custom = parabola(32) },
+                    .curve_64 => .{ .custom = parabola(64) },
+                    .curve_128 => .{ .custom = parabola(128) },
+                    .curve_256 => .{ .custom = parabola(256) },
                     else => .linear,
                 } };
                 if (@hasDecl(c, "renderParallel") and (job == .parallel or job == .parallel_log or job == .parallel_gamma or job == .parallel_curve)) {
@@ -91,6 +110,10 @@ fn bench(io: Io, allocator: std.mem.Allocator, w: usize, h: usize, padded: bool)
     if (w == 256) try scene.measure(io, .palette);
     try scene.measure(io, .linear);
     if (w < 256) return;
+    if (w == 512) {
+        for ([_]Job{ .curve_4, .curve_16, .curve_32, .curve_64, .curve_128, .curve_256 }) |job| try scene.measure(io, job);
+        return;
+    }
     if (!padded) try scene.measure(io, .changing);
     if (@hasDecl(c, "renderParallel")) try scene.measure(io, .parallel);
     if (w == 1920 and !padded) {
@@ -106,7 +129,7 @@ fn bench(io: Io, allocator: std.mem.Allocator, w: usize, h: usize, padded: bool)
 
 pub fn main(init: std.process.Init) !void {
     std.debug.print("job,width,height,layout,median_ms,p95_ms,million_items_s,checksum\n", .{});
-    for ([_][2]usize{ .{ 91, 37 }, .{ 256, 256 }, .{ 1920, 1080 }, .{ 3840, 2160 } }) |s| {
+    for ([_][2]usize{ .{ 91, 37 }, .{ 256, 256 }, .{ 512, 512 }, .{ 1920, 1080 }, .{ 3840, 2160 } }) |s| {
         try bench(init.io, init.gpa, s[0], s[1], false);
         if (s[0] >= 1920) try bench(init.io, init.gpa, s[0], s[1], true);
     }

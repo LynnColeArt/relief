@@ -129,11 +129,11 @@ const Render = struct {
         if (self.depth.width == 0) return;
         const mode: Mode = if (self.mapping.constant) .scalar else switch (self.mapping.transfer) {
             .linear => .linear,
-            .gamma => |g| if (g == 2) .square else if (g == 1) .linear else .scalar,
+            .gamma => |g| if (g == 2) .square else if (g == 1) .linear else .gamma,
             .inverse_depth => .inverse,
             .log_depth => .log,
             .equalized => |cdf| if (cdf.first == cdf.counts[Cdf.size - 1]) .linear else .cdf,
-            else => .scalar,
+            .custom => .curve,
         };
         const m = self.mapping;
         const log_span = if (mode == .log) curves.logRatio(m.far, m.near) else 0;
@@ -143,8 +143,10 @@ const Render = struct {
                 const dst = self.target.row(y);
                 const mask = if (self.mask) |flags| flags.row(y) else null;
                 const start = switch (kind) {
-                    .scalar, .log => 0,
-                    else => self.vectorRow(kind, src, dst, mask),
+                    .scalar => 0,
+                    // Out of line: inlined, these larger kernels slow the square loop on x86-64.
+                    .gamma, .log, .curve => @call(.never_inline, vectorRow, .{ self, kind, src, dst, mask, log_span }),
+                    else => self.vectorRow(kind, src, dst, mask, log_span),
                 };
                 for (start..src.len) |x| {
                     const d = src[x];
@@ -161,11 +163,11 @@ const Render = struct {
         }
     }
 
-    const Mode = enum { scalar, linear, square, inverse, log, cdf };
+    const Mode = enum { scalar, linear, square, gamma, inverse, log, curve, cdf };
 
     // Preserve the reference f64 division and rounding at lookup boundaries.
     // Replace invalid lanes before conversion to integer, then restore their RGBA.
-    fn vectorRow(self: *const Render, comptime mode: Mode, src: []const f32, dst: []Pixel, mask: ?[]const u8) usize {
+    fn vectorRow(self: *const Render, comptime mode: Mode, src: []const f32, dst: []Pixel, mask: ?[]const u8, log_span: f64) usize {
         const n = std.simd.suggestVectorLength(f64) orelse return 0;
         const V = @Vector(n, f64);
         const F = @Vector(n, f32);
@@ -173,12 +175,13 @@ const Render = struct {
         const a: V = @splat(m.near);
         const b: V = @splat(m.far);
         const one: V = @splat(1);
+        const finite_log_delta = mode != .log or std.math.isFinite((m.far - m.near) / m.near);
         const end = src.len - src.len % n;
         var i: usize = 0;
         while (i < end) : (i += n) {
             const z: F = src[i..][0..n].*;
             var valid = @abs(z) < @as(F, @splat(std.math.inf(f32)));
-            if (mode == .inverse) valid = valid & (z > @as(F, @splat(0)));
+            if (mode == .inverse or mode == .log) valid = valid & (z > @as(F, @splat(0)));
             if (mask) |flags| {
                 const bytes: @Vector(n, u8) = flags[i..][0..n].*;
                 valid = valid & (bytes != @as(@Vector(n, u8), @splat(0)));
@@ -188,7 +191,43 @@ const Render = struct {
             const t = switch (mode) {
                 .linear => u,
                 .square => u * u,
+                .gamma => @exp(@log(u) * @as(V, @splat(m.transfer.gamma))),
+                .log => blk: {
+                    const delta = (d - a) / a;
+                    const one_plus = one + delta;
+                    const numerator = if (finite_log_delta)
+                        @log(one_plus) - ((one_plus - one) - delta) / one_plus
+                    else
+                        @log(d) - @log(a);
+                    break :blk numerator / @as(V, @splat(log_span));
+                },
                 .inverse => @min(one, ((d - a) / d) / ((b - a) / b)),
+                .curve => blk: {
+                    // Every lane halves the same number of segments, so the search needs no branches.
+                    const points = m.transfer.custom;
+                    var left: @Vector(n, usize) = @splat(0);
+                    var segments = points.len - 1;
+                    while (segments > 1) {
+                        const half = segments / 2;
+                        var x: V = undefined;
+                        inline for (0..n) |lane| x[lane] = points[left[lane] + half].x;
+                        left = @select(usize, x <= u, left + @as(@Vector(n, usize), @splat(half)), left);
+                        segments -= half;
+                    }
+                    var x0: V = undefined;
+                    var y0: V = undefined;
+                    var x1: V = undefined;
+                    var y1: V = undefined;
+                    inline for (0..n) |lane| {
+                        const p = points[left[lane]];
+                        const q = points[left[lane] + 1];
+                        x0[lane] = p.x;
+                        y0[lane] = p.y;
+                        x1[lane] = q.x;
+                        y1[lane] = q.y;
+                    }
+                    break :blk y0 + (y1 - y0) * ((u - x0) / (x1 - x0));
+                },
                 .cdf => blk: {
                     const histogram = m.transfer.equalized;
                     const bins: @Vector(n, i32) = @intFromFloat(@min(u * @as(V, @splat(Cdf.size)), @as(V, @splat(Cdf.size - 1))));
@@ -198,13 +237,22 @@ const Render = struct {
                     }
                     break :blk ranks / @as(V, @splat(@floatFromInt(histogram.counts[Cdf.size - 1] - histogram.first)));
                 },
-                .scalar, .log => unreachable,
+                .scalar => unreachable,
             };
             const v = if (m.reverse) one - t else t;
             const indices: @Vector(n, i32) = @intFromFloat(v * @as(V, @splat(4095)) + @as(V, @splat(0.5)));
             inline for (0..n) |lane| {
                 const rgb = self.palette.table[@intCast(indices[lane])];
                 dst[i + lane] = if (valid[lane]) .{ rgb[0], rgb[1], rgb[2], 255 } else m.invalid;
+            }
+            // Vector exp and log can differ from the scalar reference by a few ulps.
+            // Re-evaluate only lanes close enough to affect palette rounding.
+            if (mode == .gamma or mode == .log) {
+                const shifted = v * @as(V, @splat(4095)) + @as(V, @splat(0.5));
+                const close = valid & (@abs(shifted - @round(shifted)) < @as(V, @splat(1e-8)));
+                if (@reduce(.Or, close)) inline for (0..n) |lane| {
+                    if (close[lane]) dst[i + lane] = self.palette.sample(m, z[lane]);
+                };
             }
         }
         return end;
@@ -320,7 +368,14 @@ test "optimized rows match independent scalar sampling across masks, padding and
     for (&palette.table, 0..) |*rgb, i| rgb.* = .{ @truncate(i), @truncate(i >> 8), 42 };
     var cdf: Cdf = undefined;
     const hist = try equalize(depth, mask, .{ .fixed = .{ .near = 1, .far = 9 } }, &cdf);
-    for ([_]Transfer{ .linear, .{ .gamma = 2 }, .inverse_depth, .log_depth, hist.mapping.transfer }) |curve| {
+    const points = [_]Point{
+        .{ .x = 0, .y = 0 },       .{ .x = 0.13, .y = 0.31 },
+        .{ .x = 0.71, .y = 0.77 }, .{ .x = 1, .y = 1 },
+    };
+    for ([_]Transfer{
+        .linear,        .{ .gamma = 2 }, .{ .gamma = 0.45 },     .{ .gamma = 2.2 },     .{ .gamma = 4.7 },
+        .inverse_depth, .log_depth,      .{ .custom = &points }, hist.mapping.transfer,
+    }) |curve| {
         for ([_]?Mask{ null, mask }) |selection| {
             for ([_]bool{ false, true }) |reverse| {
                 const m = Mapping{ .near = 1, .far = 9, .transfer = curve, .reverse = reverse, .invalid = .{ 1, 2, 3, 4 } };
@@ -332,6 +387,65 @@ test "optimized rows match independent scalar sampling across masks, padding and
             }
         }
     }
+}
+
+test "curve search matches scalar sampling at every length and control point" {
+    const t = std.testing;
+    var palette: Palette = undefined;
+    for (&palette.table, 0..) |*rgb, i| rgb.* = .{ @truncate(i), @truncate(i >> 8), 42 };
+    var rng = std.Random.DefaultPrng.init(77);
+    for ([_]usize{ 2, 3, 4, 5, 6, 7, 8, 9, 16, 17, 33, 64, 65, 128, 257 }) |count| {
+        var points: [257]Point = undefined;
+        const curve = points[0..count];
+        for (curve, 0..) |*point, i| {
+            const x = @as(f64, @floatFromInt(i)) / @as(f64, @floatFromInt(count - 1));
+            // Every fourth segment is flat.
+            const y = if (i % 4 == 2 and i + 1 < count) curve[i - 1].y else x * x;
+            point.* = .{ .x = x, .y = y };
+        }
+        // Each control point with its neighbors, then random samples and a scalar tail.
+        var input: [3 * 257 + 250]f32 = undefined;
+        for (curve, 0..) |point, i| {
+            const x: f32 = @floatCast(point.x);
+            input[3 * i ..][0..3].* = .{ std.math.nextAfter(f32, x, -1), x, std.math.nextAfter(f32, x, 2) };
+        }
+        for (input[3 * count ..]) |*v| v.* = rng.random().float(f32) * 1.2 - 0.1;
+        const depth = Depth{ .data = &input, .width = input.len, .height = 1, .stride = input.len };
+        var pixels: [input.len]Pixel = undefined;
+        const target = Target{ .data = &pixels, .width = pixels.len, .height = 1, .stride = pixels.len };
+        for ([_]bool{ false, true }) |reverse| {
+            const m = Mapping{ .near = 0, .far = 1, .transfer = .{ .custom = curve }, .reverse = reverse };
+            try renderInto(depth, null, target, m, &palette);
+            for (pixels, input) |actual, z| try t.expectEqual(palette.sample(m, z), actual);
+        }
+    }
+}
+
+test "vector log transfer matches scalar sampling for narrow and extreme ranges" {
+    const depth_values = [_]f32{
+        -1,                 0,                  1,                  1.0000001192092896, 1.000000238418579,
+        1.0000003576278687, 1.0000004768371582, 2,                  1e-30,              1e30,
+        3.4e38,             std.math.inf(f32),  -std.math.inf(f32), std.math.nan(f32),  0.5,
+    };
+    const flags = [_]u8{ 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1 };
+    const depth = Depth{ .data = &depth_values, .width = depth_values.len, .height = 1, .stride = depth_values.len };
+    const mask = Mask{ .data = &flags, .width = flags.len, .height = 1, .stride = flags.len };
+    var pixels: [depth_values.len]Pixel = undefined;
+    const target = Target{ .data = &pixels, .width = pixels.len, .height = 1, .stride = pixels.len };
+    const palette = Palette.init(.inlet);
+    const mappings = [_]Mapping{
+        .{ .near = 1, .far = 1 + 4 * @as(f64, std.math.floatEps(f32)), .transfer = .log_depth },
+        .{ .near = 1e-300, .far = 1e300, .transfer = .log_depth },
+    };
+    for (mappings) |base| for ([_]bool{ false, true }) |reverse| {
+        var m = base;
+        m.reverse = reverse;
+        try renderInto(depth, mask, target, m, &palette);
+        for (pixels, depth_values, flags) |actual, z, selected| {
+            const expected = if (selected == 0) m.invalid else palette.sample(m, z);
+            try std.testing.expectEqual(expected, actual);
+        }
+    };
 }
 
 test "parallel slices join before return and respect pitched rows" {
