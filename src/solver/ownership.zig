@@ -462,7 +462,7 @@ fn reassign(nodes: []const Node, ids: []u32, rgb: []const RGB, depth: []const f3
             if (!removable(ids, w, i)) continue;
             const v = basis(i, w, n / w);
             var labels = [_]u32{ a, none, none, none, none };
-            var costs = [_]f64{0} ** 5;
+            var costs: [5]f64 = @splat(0);
             var count: usize = 1;
             for (adjacent) |j| {
                 if (j == i) continue;
@@ -501,7 +501,7 @@ test "constant, sloped and curved maps select their lowest adequate model" {
     const t = std.testing;
     const w = 48;
     const n = w * w;
-    const rgb = [_]RGB{@splat(0.4)} ** n;
+    const rgb: [n]RGB = @splat(@splat(0.4));
     var z: [n]f32 = undefined;
     var ids: [n]u32 = undefined;
     var kinds: [n]u8 = undefined;
@@ -575,7 +575,7 @@ test "a full-frame copy of the scene prior falls back to constant patches" {
 }
 
 test "transport placement independently controls order and pruning" {
-    var nodes = [_]Node{.{}} ** 3;
+    var nodes: [3]Node = @splat(.{});
     for (&nodes) |*node| node.gram[0][0] = 1;
     for ([_]TransportStage{ .construction, .pruning, .both }) |stage| {
         var edges = [_]Edge{
@@ -607,25 +607,25 @@ test "local moves preserve bridges and singletons, including at the border" {
 test "boundary reassignment follows depth across a misplaced color boundary" {
     var nodes = [_]Node{ .{}, .{} };
     nodes[1].params[0] = 1;
-    const rgb = [_]RGB{@splat(0.5)} ** 12;
-    const depth = [_]f32{ 0, 1, 1, 1 } ** 3;
-    var ids = [_]u32{ 0, 0, 1, 1 } ** 3;
+    const rgb: [12]RGB = @splat(@splat(0.5));
+    const depth = [_]f32{ 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1 };
+    var ids = [_]u32{ 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1 };
     reassign(&nodes, &ids, &rgb, &depth, 4, .{ .reassign_passes = 4 });
-    try std.testing.expectEqualSlices(u32, &([_]u32{ 0, 1, 1, 1 } ** 3), &ids);
+    try std.testing.expectEqualSlices(u32, &[_]u32{ 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1 }, &ids);
 }
 
 test "perimeter guard ignores interior votes and protects both sides" {
     const t = std.testing;
-    const tie = [_]u32{ 0, 0, 1, 1 } ** 3;
+    const tie = [_]u32{ 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1 };
     try t.expectEqual(none, frameOwner(&tie, 4));
     var nodes = [_]Node{ .{}, .{} };
     nodes[1].params[0] = 1;
-    const rgb = [_]RGB{@splat(0.5)} ** 12;
+    const rgb: [12]RGB = @splat(@splat(0.5));
     const initial = [_]u32{ 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0 };
     try t.expectEqual(0, frameOwner(&initial, 4));
     for ([_]f32{ 0, 1 }) |z| {
         var ids = initial;
-        const depth = [_]f32{z} ** 12;
+        const depth: [12]f32 = @splat(z);
         reassign(&nodes, &ids, &rgb, &depth, 4, .{ .reassign_passes = 4 });
         try t.expectEqualSlices(u32, &initial, &ids);
     }

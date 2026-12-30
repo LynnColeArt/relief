@@ -63,7 +63,7 @@ pub fn solve(a: std.mem.Allocator, w: usize, h: usize, ids: []const u32, prior: 
 
 test "a surrounded island advances and a plain split abstains" {
     const t = std.testing;
-    const z = [_]f32{0.5} ** 9;
+    const z: [9]f32 = @splat(0.5);
     var out: [9]f32 = undefined;
     var s: [9]f32 = undefined;
     const r = try solve(t.allocator, 3, 3, &.{ 0, 0, 0, 0, 1, 0, 0, 0, 0 }, &z, &out, &s);

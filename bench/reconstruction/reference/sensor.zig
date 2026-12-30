@@ -69,7 +69,7 @@ pub const Sensor = enum { legacy, integrated, noisy };
 pub fn integrated(comptime s: usize, surface: geo.Surface, light: Light, sigma: f64) !Row {
     if (!(sigma >= 0 and sigma <= 1)) return error.InvalidBlur;
     const radius: usize = @intFromFloat(@ceil(4 * sigma * s));
-    var kernel = [_]f64{0} ** (9 * s);
+    var kernel: [9 * s]f64 = @splat(0);
     var mass: f64 = 0;
     for (0..2 * radius + 1) |k| {
         const x = (@as(f64, @floatFromInt(k)) - @as(f64, @floatFromInt(radius))) / s;

@@ -34,9 +34,9 @@ pub const Storage = struct {
 
     pub fn init(alloc: std.mem.Allocator, n: usize) !Storage {
         var result: Storage = undefined;
-        inline for (std.meta.fields(Storage)) |field| {
+        inline for (comptime std.meta.fieldNames(Storage)) |name| {
             const v = try alloc.alloc(f64, n);
-            @field(result, field.name) = v;
+            @field(result, name) = v;
             @memset(v, 0);
         }
         return result;

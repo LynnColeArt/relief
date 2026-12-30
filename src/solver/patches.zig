@@ -301,7 +301,7 @@ test "recover physical curvature, expose frontal twins, rank loss and cuts" {
     @memset(&pixel, 0.7);
     const flat = (try fitAt(cam, dom, im, center, .small, &w)).?;
     try std.testing.expect(flat.ambiguous());
-    var right = [_]u8{1} ** (33 * 33);
+    var right: [33 * 33]u8 = @splat(1);
     right[center] = 0;
     dom.right = .{ .width = 33, .height = 33, .stride = 33, .data = &right };
     try std.testing.expect(try fitAt(cam, dom, im, center, .small, &w) == null);
@@ -314,7 +314,7 @@ test "recover physical curvature, expose frontal twins, rank loss and cuts" {
 
 test "wrapped validation is independent, each site contributes at most once" {
     var w: Workspace = undefined;
-    var field = [_]f64{0.48} ** 1024;
+    var field: [1024]f64 = @splat(0.48);
     const dom = g.Domain{ .width = 32, .height = 32, .periodic = true };
     const cam = g.Camera{ .pitch_x = 1, .pitch_y = 1 };
     var im = Exposure{ .intensity = .{ .width = 32, .height = 32, .stride = 32, .data = &field }, .light = .{ 0.6, 0, -0.8 }, .albedo = 0.6, .penalty = 0.009 };

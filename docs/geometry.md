@@ -7,7 +7,7 @@ file I/O or synthetic generation. The benchmark estimators remain separate.
 
 ## Try the cut experiment
 
-Run `zig build geometry` with Zig 0.16.0 and open `zig-out/geometry.html`.
+Run `zig build geometry` with Zig 0.16 or 0.17 and open `zig-out/geometry.html`.
 The [example](../examples/geometry.zig) calls the public module twice and
 embeds both normal fields in an offline viewer. The browser uses 8-bit
 display copies for relighting. All geometry and topology calculations

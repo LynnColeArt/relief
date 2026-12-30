@@ -98,7 +98,7 @@ const Model = struct {
     }
     fn estimate(m: *Model, w: usize, next: []const u32, depth: []const f32) void {
         if (m.size < 64 or m.hi[0] - m.lo[0] < 5 or m.hi[1] - m.lo[1] < 5) return;
-        var train = [_]Moments{.{}} ** families.len;
+        var train: [families.len]Moments = @splat(.{});
         var valid: [512]u32 = undefined;
         var nt: usize = 0;
         var nv: usize = 0;
@@ -218,7 +218,7 @@ test "held-out blocks select distinct analytic profiles" {
 }
 
 test "a cross-gap prediction must agree in both directions" {
-    var models = [_]Model{.{ .lo = .{ 0, 0 }, .hi = .{ 1, 1 }, .trusted = true, .params = .{ 0.4, 0, 0, 0, 0, 0 } }} ** 2;
+    var models: [2]Model = @splat(.{ .lo = .{ 0, 0 }, .hi = .{ 1, 1 }, .trusted = true, .params = .{ 0.4, 0, 0, 0, 0, 0 } });
     const gate = Gate{ .models = &models, .w = 2, .ids = &.{ 0, 1 }, .depth = &.{ 0.4, 0.4 } };
     try std.testing.expect(gate.accept(0, 1));
     models[1].params[0] = 0.48;
@@ -231,8 +231,8 @@ test "a cross-gap prediction must agree in both directions" {
 
 test "feedback keeps a uniform prior and releases all scratch storage" {
     const n = 32 * 32;
-    const rgb = [_]RGB{@splat(0.2)} ** n;
-    const prior = [_]f32{0.4} ** n;
+    const rgb: [n]RGB = @splat(@splat(0.2));
+    const prior: [n]f32 = @splat(0.4);
     var ids: [n]u32 = undefined;
     var kinds: [n]u8 = undefined;
     var fit: [n]f32 = undefined;
@@ -247,7 +247,7 @@ test "feedback keeps a uniform prior and releases all scratch storage" {
 test "interrupted planes pass reciprocal prediction but a similar offset plane fails" {
     const w = 64;
     const n = w * w;
-    const rgb = [_]RGB{@splat(0.4)} ** n;
+    const rgb: [n]RGB = @splat(@splat(0.4));
     var ids: [n]u32 = undefined;
     var depth: [n]f32 = undefined;
     var out: [n]f32 = undefined;

@@ -167,7 +167,7 @@ fn detect(alloc: Allocator, w: usize, h: usize, rgb: []const RGB, mask: ?[]const
     var n: usize = 0;
     candidates: for (peaks.items[0..@min(160, peaks.items.len)]) |p| {
         for (lines[0..n]) |l| if (@abs(l.intercept * f(w) - p.b) < 4 and @abs(l.slope - p.m) < 0.05) continue :candidates;
-        var columns = std.StaticBitSet(1024).initEmpty();
+        var columns: std.StaticBitSet(1024) = .empty;
         var sx: f32 = 0;
         var sy: f32 = 0;
         var sxx: f32 = 0;
@@ -269,9 +269,9 @@ test "parallel rows abstain and signed convergence recovers the vanishing point"
 
 test "mask refinement preserves unselected pixels and abstains on flat color" {
     const t = std.testing;
-    const pixels = [_][3]f32{@splat(0.1)} ** 1024;
-    var mask = [_]f32{1} ** 1024;
-    var z = [_]f32{0.4} ** 1024;
+    const pixels: [1024][3]f32 = @splat(@splat(0.1));
+    var mask: [1024]f32 = @splat(1);
+    var z: [1024]f32 = @splat(0.4);
     const r = try refine(t.allocator, 32, 32, &pixels, &mask, &z);
     try t.expect(r.status == .insufficient);
     for (z) |v| try t.expectEqual(0.4, v);

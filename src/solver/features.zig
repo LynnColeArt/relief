@@ -30,7 +30,7 @@ pub fn solve(w: usize, h: usize, prior: []const f32, mask: []const f32, features
 }
 
 test "opposite projections preserve soft masks" {
-    const z = [_]f32{0.5} ** 9;
+    const z: [9]f32 = @splat(0.5);
     var out: [9]f32 = undefined;
     try solve(3, 3, &z, &.{ 0, 0, 0, 1, 0.5, 1, 0, 0, 0 }, &.{
         .{ .x = 0, .y = 1, .sigma_x = 1, .sigma_y = 1, .projection = 0.1 },

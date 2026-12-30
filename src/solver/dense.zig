@@ -74,7 +74,7 @@ fn robust(e: f64, sigma: f64, delta: f64) Loss {
 test "calibrated constant slope, inactive clamp and analytic derivatives" {
     const grid = Grid{ .domain = .{ .width = 3, .height = 3 }, .cam = .{ .pitch_x = 2, .pitch_y = 1 } };
     const m = Model{ .light = .{ 0.6, 0, -0.8 }, .albedo = 0.5, .ambient = 0.1 };
-    const z = [_]f64{ 0, 1, 2 } ** 3;
+    const z = [_]f64{ 0, 1, 2, 0, 1, 2, 0, 1, 2 };
     for (0..9) |i| try std.testing.expectApproxEqAbs(0.05 + 0.55 / @sqrt(1.25), grid.sample(m, &z, i).?.value, 1e-14);
     for ([_]f64{ -1, 0 }) |p| {
         const s = shade(.{ .light = .{ 1, 0, 0 } }, p, 0);
@@ -158,7 +158,7 @@ const Buffers = struct {
     residual: []f64,
 };
 pub fn workspaceBytes(n: usize) !usize {
-    return std.math.mul(usize, n, @sizeOf(g.Component) + @sizeOf(usize) + 2 + 8 * (std.meta.fields(Buffers).len + std.meta.fields(pcg.Storage).len));
+    return std.math.mul(usize, n, @sizeOf(g.Component) + @sizeOf(usize) + 2 + 8 * (std.meta.fieldNames(Buffers).len + std.meta.fieldNames(pcg.Storage).len));
 }
 /// All slices live in storage. Results are views until the next solve.
 /// Use distinct storage for inputs and starts. No allocations inside solve.
@@ -186,7 +186,7 @@ pub const Solver = struct {
         var f = std.heap.FixedBufferAllocator.init(storage);
         const a = f.allocator();
         var b: Buffers = undefined;
-        inline for (std.meta.fields(Buffers)) |field| @field(b, field.name) = try a.alloc(f64, n);
+        inline for (comptime std.meta.fieldNames(Buffers)) |name| @field(b, name) = try a.alloc(f64, n);
         return .{
             .storage = storage,
             .grid = grid,
@@ -515,9 +515,9 @@ test "masked asymmetric optics, gradient sweep, explicit frozen system and accep
     const t = std.testing;
     const n = 36;
     var mem: [try workspaceBytes(n)]u8 align(8) = undefined;
-    var support = [_]u8{1} ** n;
+    var support: [n]u8 = @splat(1);
     support[7] = 0;
-    var right = [_]u8{1} ** n;
+    var right: [n]u8 = @splat(1);
     for (0..6) |y| right[y * 6 + 2] = 0;
     const d = g.Domain{ .width = 6, .height = 6, .support = .{ .data = &support, .width = 6, .height = 6, .stride = 6 }, .right = .{ .data = &right, .width = 6, .height = 6, .stride = 6 } };
     var s = try Solver.init(.{ .domain = d, .cam = .{ .pitch_x = 1, .pitch_y = 1 } }, &mem);
@@ -530,9 +530,9 @@ test "masked asymmetric optics, gradient sweep, explicit frozen system and accep
         v[i] = @sin(a);
         z[i] = 0.1 * @sin(a * 0.3);
     }
-    var mask = [_]u8{1} ** n;
+    var mask: [n]u8 = @splat(1);
     mask[9] = 0;
-    var weights = [_]f64{0} ** n;
+    var weights: [n]f64 = @splat(0);
     weights[3] = 0.5;
     const im = Input{ .model = .{ .light = .{ 0.6, 0, -0.8 } }, .image = &v, .valid = &mask, .sigma = 0.5, .psf = &.{ .{ .x = 0, .y = 0, .weight = 0.75 }, .{ .x = 1, .y = 0, .weight = 0.25 } }, .anchors = .{ .precision = &weights, .height = &v } };
     var info = Report{};
@@ -545,7 +545,7 @@ test "masked asymmetric optics, gradient sweep, explicit frozen system and accep
     try gauge.project(&h);
     _ = s.evaluate(&z, true);
     var jh: [n]f64 = undefined;
-    var jt = [_]f64{0} ** n;
+    var jt: [n]f64 = @splat(0);
     s.jvp(&h, &jh);
     s.transpose(&v, &jt);
     try t.expectApproxEqAbs(dot(&v, &jh), dot(&h, &jt), 1e-11);
@@ -563,7 +563,7 @@ test "masked asymmetric optics, gradient sweep, explicit frozen system and accep
     s.multiply(&h, &product);
     // Explicit Jacobian columns and row inner products on the tiny grid.
     for (0..n) |i| {
-        var e = [_]f64{0} ** n;
+        var e: [n]f64 = @splat(0);
         e[i] = 1;
         var col: [n]f64 = undefined;
         s.jvp(&e, &col);
@@ -590,9 +590,9 @@ test "masked asymmetric optics, gradient sweep, explicit frozen system and accep
 test "pinhole log-depth Jacobian with varying albedo and off-axis rays" {
     const pin = g.perspective.Pinhole{ .fx = 10, .fy = 8, .cx = 1.5, .cy = 1.5 };
     const grid = Grid{ .cam = try pin.camera(), .domain = .{ .width = 4, .height = 4 } };
-    const rho = [_]f64{ 0.4, 0.5, 0.6, 0.7 } ** 4;
+    const rho = [_]f64{ 0.4, 0.5, 0.6, 0.7, 0.4, 0.5, 0.6, 0.7, 0.4, 0.5, 0.6, 0.7, 0.4, 0.5, 0.6, 0.7 };
     const m = Model{ .light = .{ 0.6, 0, -0.8 }, .pinhole = pin, .reflectance = &rho };
-    var z = [_]f64{ 0, 0.02, 0.04, 0.06 } ** 4;
+    var z = [_]f64{ 0, 0.02, 0.04, 0.06, 0, 0.02, 0.04, 0.06, 0, 0.02, 0.04, 0.06, 0, 0.02, 0.04, 0.06 };
     const a = grid.sample(m, &z, 0).?;
     const h = 1e-6;
     z[1] += h;
@@ -631,13 +631,13 @@ test "bounded workspace, inactive albedo, and rejected trials preserve accepted 
     const grid = Grid{ .cam = .{ .pitch_x = 1, .pitch_y = 1 }, .domain = .{ .width = 3, .height = 3 } };
     try t.expectError(error.ShortBuffer, Solver.init(grid, mem[0 .. mem.len - 1]));
     var s = try Solver.init(grid, &mem);
-    const image = [_]f64{0.5} ** n;
+    const image: [n]f64 = @splat(0.5);
     var input = Input{ .image = &image, .model = .{ .light = .{ 0, 0, -1 }, .albedo = 0 } };
     const blank = try s.solve(input, .{}, null);
     try t.expect(blank.status == .no_information and blank.covered == 0);
     input.model.albedo = 1;
     try t.expectError(error.OverlappingBuffers, s.solve(input, .{}, s.heights()));
-    const small = [_]f64{ 0, 0.01, 0 } ** 3;
+    const small = [_]f64{ 0, 0.01, 0, 0, 0.01, 0, 0, 0.01, 0 };
     const a = try s.solve(input, .{ .outer = 0 }, &small);
     const saved = s.heights()[0..9].*;
     const b = try s.solve(input, .{ .outer = 1, .halvings = 0, .eta = 1e-8, .damping = 1e-9 }, &small);

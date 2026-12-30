@@ -39,7 +39,7 @@ pub const Requirements = struct { bytes: usize, solver: usize, weights: usize, t
 
 pub fn workspaceRequirements(width: usize, height: usize) !Requirements {
     const n = try std.math.mul(usize, width, height);
-    const solver = @sizeOf(f64) * std.meta.fields(pcg.Storage).len;
+    const solver = @sizeOf(f64) * std.meta.fieldNames(pcg.Storage).len;
     const topology = @sizeOf(usize) + @sizeOf(g.Component);
     const weights = 2 * @sizeOf(f64);
     const bytes = try std.math.mul(usize, n, solver + topology + weights);

@@ -94,11 +94,11 @@ pub fn solve(a: std.mem.Allocator, w: usize, h: usize, rgb: []const RGB, z: []co
 
 test "neutral shading survives chromatic correction and weak fits abstain" {
     const t = std.testing;
-    var rgb = [_]RGB{.{ 0.4, 0.4, 0.4 }} ** 256;
+    var rgb: [256]RGB = @splat(.{ 0.4, 0.4, 0.4 });
     rgb[99] = .{ 0.1, 0.1, 0.1 };
     rgb[150] = .{ 0.5, 0.05, 0.03 };
-    const z = [_]f32{0.5} ** 256;
-    const m = [_]f32{1} ** 256;
+    const z: [256]f32 = @splat(0.5);
+    const m: [256]f32 = @splat(1);
     var maps: [4][256]f32 = undefined;
     var out: [256]RGB = undefined;
     const fit = try solve(t.allocator, 16, 16, &rgb, &z, &m, .{ .residual = &maps[0], .observability = &maps[1], .membership = &maps[2], .ambiguity = &maps[3] }, &out);
