@@ -68,6 +68,9 @@ single-photo controls with matched monochrome and spectral generations.
 [G26–G29](docs/channels.md) separate visible boundaries from depth stability
 and compare ways to preserve the skyline in diffusion controls.
 
+[G30–G33](docs/skyline.md) track the mountain outline across exposure changes
+and measure how closely diffusion preserves its placement.
+
 [Geometry experiments G1–G4](docs/geometry-lab.md) compare the shipped paths
 with experimental surface fits and multiscale ordering.
 
