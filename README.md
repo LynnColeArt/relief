@@ -78,6 +78,7 @@ and measure how closely diffusion preserves its placement.
 [G54–G57](docs/watersheds.md) test independent ridge and drainage traces against asymmetric mountain flanks.
 [G58–G61](docs/flanks.md) test which valley owns each mountainside and compare fixed-seed depth controls.
 [G62–G65](docs/coordinates.md) test continuous terrain coordinates, broken ridges and Natural Image detail transfer.
+[G66–G69](docs/observability.md) measure which scales of Natural Image detail survive fixed-seed generation in monochrome and spectral controls.
 
 [Geometry experiments G1–G4](docs/geometry-lab.md) compare the shipped paths
 with experimental surface fits and multiscale ordering.

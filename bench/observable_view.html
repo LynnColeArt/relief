@@ -1,0 +1,112 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relief · Detail transfer</title>
+<style>
+*{box-sizing:border-box}body{background:#0e1922;color:#e6edf2;margin:4vw auto;padding:0 3.5vw 3vw;font:16px/1.55 system-ui;max-width:1350px}
+small{letter-spacing:.18em;color:#92dfce;font-weight:600}h1{font-size:clamp(27px,4vw,52px);line-height:1.2;margin:.27em 0}
+h2{margin:1.6em 0 .25em}p{max-width:950px;color:#bfd0d8}select,button{background:#182c38;border:1px solid #41606f;color:inherit;font:inherit;padding:.45em .7em;border-radius:6px;cursor:pointer}nav{display:flex;gap:.7em;flex-wrap:wrap;align-items:center;margin:1em 0}
+article,section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+section{grid-template-columns:repeat(5,minmax(0,1fr))}
+button{display:grid;text-align:left;gap:.32em;font-size:.88rem}button[aria-pressed=true]{border-color:#88e5cf;background:#213d46}
+strong{font-size:1.35em}i{display:block;width:100%;height:7px;background:#0b171f}
+b{display:block;height:100%;background:#8bdec8}em{font-style:normal;font-size:.86em;color:#f4c283}
+img{width:100%;display:block;image-rendering:auto;margin:.5em 0}figure{margin:0}figcaption{font-size:.92em;color:#dfebf4}figure div{position:relative;overflow:hidden;cursor:crosshair}
+figure div img{margin:0}img+img{margin-top:1em}footer{margin-top:2em;color:#aec6d4}
+#material{max-width:700px;grid-template-columns:1fr 1fr}
+@media(max-width:700px){section{grid-template-columns:repeat(2,minmax(0,1fr))}article{grid-template-columns:1fr}figure{max-width:512px}}
+</style>
+<small>RELIEF &nbsp; / &nbsp; G66 – G69</small>
+<h1>Which details survive generation?</h1>
+<p>We added a single band of Natural Image detail to the depth map and generated the scene again with the same noise. Select a feature size to see what changed. Hold down on an image to magnify the same area across its row.</p>
+<nav>
+<select id="scene" aria-label="Photograph"><option value="library">Library</option><option value="apples">Basket</option><option value="bust">Sculpture</option><option value="field">Cornfield</option></select>
+<select id="enc" aria-label="Map"><option value="mono">Monochrome</option><option value="color">Spectral</option></select>
+<select id="seed" aria-label="Seed"><option>1701</option><option>6019</option></select>
+</nav>
+<section></section>
+<p id="legend">Bars show the share of the generated brightness change in this band explained by the added depth pattern and its two slopes. Each bar is relative to the highest score in this example. The orange value is the 95th percentile for shifted patterns.</p>
+<article id="pair"></article>
+<p id="interpret"></p>
+<article id="map"></article>
+<p>Every probe has a target RMS of 2.5% of the depth range before quantization. A large visual change may have little correspondence to the original markings. The score measures a linear relationship and can include inverted contrast.</p>
+<h2>Inside the selected band</h2>
+<article id="difference"></article>
+<p>Midgray is zero. The added signal is shown at six standard deviations across the grayscale range. The output change and its fitted component share one contrast scale. A nearly gray fit means little of the change lines up with the pattern or its slopes.</p>
+<h2>Does the mapping repeat?</h2>
+<p id="repeat"></p>
+<article id="seeds"></article>
+<h2>What if the pattern is reversed?</h2>
+<p id="reverse"></p>
+<article id="reversal"></article>
+<h2>One detail budget, two allocations</h2>
+<p>Uniform preserves the original relative strengths across the five bands. Adaptive favors larger, coherent features. Each adds the same target RMS to the same starting geometry. Scores beneath the outputs measure how well their edges match the source photograph.</p>
+<nav><select id="compare" aria-label="Comparison seed"><option>23887</option><option>1701</option><option>6019</option></select></nav>
+<article id="fusion"></article>
+<h2>Relief or ink?</h2>
+<p>Left is a simulated corrugated surface. Right is a flat print of its original shading. Move the light. In the first exposure these two images are pixel-identical.</p>
+<nav><select id="light" aria-label="Light direction"><option value="0">Original light</option><option value="1">Quarter turn</option><option value="2">Reversed</option></select>
+<label><input type="checkbox" id="pigment"> Colored markings</label></nav>
+<article id="material"></article>
+<footer>Four source photos · 184 generations · SD 1.5 · Depth ControlNet · 20 Euler steps · CFG 7. The generator received maps and text only. The downloadable bundle includes the exact controls, generations, workflows and scores.</footer>
+<script>
+const data=MEASUREMENTS;
+const $=id=>document.getElementById(id);
+const pct=v=>(100*v).toFixed(3)+'%';
+const map=id=>'run/'+id+'.png';
+let band=16;
+function panels(id,cells){
+ const root=$(id);root.replaceChildren();
+ for(const [title,files,note] of cells){
+  const f=document.createElement('figure'),cap=document.createElement('figcaption');
+  cap.textContent=title;f.append(cap);
+  for(const file of files){
+   const wrap=document.createElement('div'),img=new Image();img.src=file;img.alt=title;wrap.append(img);f.append(wrap);
+   const all=()=>root.querySelectorAll('img');
+   const zoom=e=>{
+    const r=wrap.getBoundingClientRect(),x=100*(e.clientX-r.left)/r.width,y=100*(e.clientY-r.top)/r.height;
+    all().forEach(i=>{i.style.transformOrigin=x+'% '+y+'%';i.style.transform='scale(3)'});
+   };
+   const reset=()=>all().forEach(i=>i.style.transform='');
+   wrap.onpointerdown=zoom;wrap.onpointermove=e=>{if(e.buttons)zoom(e)};
+   wrap.onpointerup=wrap.onpointerleave=wrap.onpointercancel=reset;
+  }
+  if(note){const p=document.createElement('p');p.textContent=note;f.append(p)}
+  root.append(f);
+ }
+}
+function plot(){
+ const s=$('scene').value,e=$('enc').value,seed=$('seed').value,c=e==='mono'?'':'color';
+ const subset=rows=>rows.filter(a=>a.scene===s&&a.encoding===e);
+ const rows=subset(data.octaves).filter(a=>a.seed===seed);
+ const max=Math.max(...rows.map(a=>+a.aligned),1e-12);
+ const root=document.querySelector('section');root.replaceChildren();
+ for(const a of rows){
+  const btn=document.createElement('button');btn.setAttribute('aria-pressed',+a.band===band);
+  btn.innerHTML=a.band+'–'+2*a.band+' px<strong>'+pct(a.aligned)+'</strong><i><b style="width:'+100*a.aligned/max+'%"></b></i><em>Shifted '+pct(a.p95)+'</em>';
+  btn.onclick=()=>{band=+a.band;plot()};root.append(btn);
+ }
+ const a=rows.find(r=>+r.band===band),base=s+'-base'+c,key=s+'-b'+band+c;
+ const orig='visuals/'+s+'.png';
+ panels('pair',[['Source photograph',[orig]],['Baseline output',[map(base+'-'+seed)]],['With '+band+'–'+2*band+' px detail',[map(key+'-'+seed)]]]);
+ $('interpret').textContent='The output changed by '+pct(a.change)+' RMS overall. Alignment '+(+a.above?'exceeds':'does not exceed')+' the shifted threshold for this case.';
+ panels('map',[['Broad control',[map(base)]],['Control with this band',[map(key)]],['Alternate encoding, same band',[map(s+'-b'+band+(c?'':'color'))]]]);
+ const delta='visuals/'+key+'-'+seed+'-';
+ panels('difference',[['Added depth pattern',['visuals/'+key+'.png']],['Generated change',[delta+'response.png']],['Aligned part of the change',[delta+'fit.png']]]);
+ const r=subset(data.repeat).find(t=>+t.band===band),other=seed==='1701'?'6019':'1701';
+ $('repeat').textContent='A response fitted on one seed and tested on the other scored '+pct(r.cross_seed)+' explained change, averaged in both directions. A negative score means that predicting no change did better. Here is seed '+other+'. The reference and intervention have the same seed.';
+ panels('seeds',[['Other seed · baseline',[map(base+'-'+other)]],['Other seed · same band',[map(key+'-'+other)]],['Input for both seeds',[map(key)]]]);
+ const paired=subset(data.paired).find(t=>+t.band===band),random=subset(data.random).find(t=>+t.band===band);
+ $('reverse').textContent='All five bands now have equal strength. We added them in the upper row and subtracted them in the lower row. At '+band+'–'+band*2+' px, the aligned share is '+pct(paired.aligned)+' for Natural Image detail and '+pct(random.aligned)+' for randomized detail. All four images use seed 23887.';
+ panels('reversal',[['Natural pattern · controls',[map(s+'-raise'+c),map(s+'-lower'+c)]],['Natural pattern · outputs',[map(s+'-raise'+c+'-23887'),map(s+'-lower'+c+'-23887')]],['Random pattern · outputs',[map(s+'-plus'+c+'-23887'),map(s+'-minus'+c+'-23887')]]]);
+ const test=$('compare').value;
+ panels('fusion',['base','uniform','adaptive'].map((k,i)=>{
+  const v=subset(data.fidelity).find(a=>a.arm===k&&a.seed===test),name=s+'-'+k+c;
+  return [['Baseline','Uniform','Adaptive'][i],[map(name),map(name+'-'+test)],'Broad '+(+v.layout).toFixed(3)+' · Fine '+(+v.fine).toFixed(3)];
+ }));
+}
+function material(){
+ const file=k=>'visuals/'+($('pigment').checked?'colored_':'')+k+'-'+$('light').value+'.png';
+ panels('material',[['Physical relief',[file('relief')]],['Flat print',[file('print')]]]);
+}
+for(const k of ['scene','seed','enc','compare'])$(k).onchange=plot;
+$('light').onchange=$('pigment').onchange=material;plot();material();
+</script>
