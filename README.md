@@ -81,6 +81,7 @@ and measure how closely diffusion preserves its placement.
 [G66–G69](docs/observability.md) measure which scales of Natural Image detail survive fixed-seed generation in monochrome and spectral controls.
 [G70–G73](docs/resolution.md) track the same surface detail across sampling grids, frequency omissions, surface gains and texture encoding.
 [G74–G77](docs/locking.md) compare anchored refinement and fine-detail transfer across three larger grids.
+[G78–G81](docs/registration.md) test surface registration, doubled edges, detail transport and depth-guided skyline correction.
 
 [Geometry experiments G1–G4](docs/geometry-lab.md) compare the shipped paths
 with experimental surface fits and multiscale ordering.

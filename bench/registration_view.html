@@ -1,0 +1,104 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Relief · Surface registration</title>
+<style>
+*{box-sizing:border-box}
+body{font:16px/1.5 system-ui;background:#101922;color:#eff3f5;max-width:1640px;margin:auto;padding:3vw}
+small{color:#85e3cd;letter-spacing:.18em}h1{font-size:clamp(28px,4.5vw,60px);line-height:1.12;margin:.25em 0}
+p{max-width:945px;color:#c3d1db}nav{display:flex;gap:.7em;flex-wrap:wrap;align-items:center;margin:1em 0}
+select{font:inherit;border-radius:6px;background:#203546;color:white;border:1px solid #4f7283;padding:.42em}
+article{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1em;margin:1em 0}
+figure{margin:0}figcaption{font-weight:600;padding-bottom:.4em}figure div{overflow:hidden;cursor:crosshair;touch-action:none}
+figure section{position:relative}img{display:block;width:100%}svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+em{font-style:normal;font-size:14px;color:#a6c7d2;font-variant-numeric:tabular-nums}
+aside{overflow:auto}table{width:100%;max-width:1040px;font-variant-numeric:tabular-nums;border-collapse:collapse;text-align:right}
+td,th{padding:.48em;border-bottom:1px solid #314151}td:first-child,th:first-child{text-align:left}
+tr.active{background:#21453f}tbody tr:hover{background:#2c4152}tbody tr{cursor:pointer}
+h2{margin-top:1.7em}b{color:#ff7995}strong{color:#66e6ff}
+@media(max-width:735px){article{grid-template-columns:1fr}body{font-size:14px}}
+</style>
+<small>RELIEF &nbsp; / &nbsp; G78 – G81</small>
+<h1>Did the edge survive?</h1>
+<p>Compare the enlarged 512 anchor with the old detail transfer and a selected method. Press and drag to magnify the same area across a row. The independent 1024 donor always uses seed 23887.</p>
+<nav>
+<select id="scene" aria-label="Scene"><option value="library">Library</option><option value="apples">Basket</option><option value="bust">Sculpture</option><option value="field">Landscape</option></select>
+<select id="enc" aria-label="Encoding"><option value="mono">Monochrome</option><option value="color">Spectral</option></select>
+<select id="seed" aria-label="Anchor seed"><option>23887</option><option>1701</option></select>
+<select id="method" aria-label="Method"></select>
+</nav>
+<label id="legend"><input type="checkbox" id="marks"> Show library profiles · <b>pink for doubled</b> · <strong>cyan for lost or weakened</strong></label>
+<article id="comparison"></article>
+<article id="reference"></article>
+<h2>Contour survival and detail</h2>
+<p id="info"></p>
+<p>Click a method to compare it above. Clean profiles retain the edge without a competing peak. Fine F1 compares edges against the source photograph. Correlation measures the signed pattern at 8–16 pixels. Adjacent samples often describe the same contour.</p>
+<aside><table><thead><tr><th>Method</th><th>Clean</th><th>Doubled</th><th>Lost</th><th>Fine F1</th><th>Correlation</th></tr></thead><tbody id="numbers"></tbody></table></aside>
+<h2>Skyline repair</h2>
+<p>This row follows the selected encoding and seed. The <strong>cyan</strong> line traces the generated skyline. The <b>pink</b> line marks the target inferred from the depth map. Errors are measured at eleven previously marked source locations on the 512 grid.</p>
+<nav><label><input id="traces" type="checkbox" checked> Show skyline traces</label><label><input id="texture" type="checkbox"> Transfer donor detail after repair</label></nav>
+<article id="sky"></article>
+<p>The source photo is a scoring reference. Registration and detail transport use the two generated images. The skyline warp also uses the existing depth map. No additional diffusion runs enter these comparisons.</p>
+<script>
+const data=MEASUREMENTS;
+const $=id=>document.getElementById(id),fmt=x=>(+x).toFixed(3);
+const labels={anchor:'512 anchor',direct:'Original transfer',warped:'Warp then filter',transport:'Transport detail',local:'Local warp',selective:'Confidence gating',guard:'Wide protection',reflected:'Reflected protection',constant:'Constant strength',narrow:'Narrow protection',matched:'Narrow with matches',misplaced:'Misplaced narrow mask',directional:'Directional filter'};
+$('method').innerHTML=Object.entries(labels).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('');
+$('method').value='narrow';
+function overlay(name){
+ const pink='#ff7995',cyan='#66e6ff';
+ let content='';
+ if($('marks').checked&&data.marks[name]){
+  data.marks[name].forEach((list,k)=>{
+   const d=list.map(([x,y])=>'M'+x+' '+y+'h2v2h-2z').join('');
+   content+='<path fill="'+(k?cyan:pink)+'" d="'+d+'"/>';
+  });
+ }
+ if($('traces').checked&&data.traces[name]){
+  data.traces[name].forEach((line,k)=>{
+   content+='<polyline fill="none" stroke-width="2" stroke="'+(k?pink:cyan)+'" points="'+line.map((y,x)=>[2*x,2*y].join(',')).join(' ')+'"/>';
+  });
+ }
+ return content?'<svg viewBox="0 0 1024 768">'+content+'</svg>':'';
+}
+function row(id,items){
+ const root=$(id);root.replaceChildren();
+ for(const [title,name,info] of items){
+  const f=document.createElement('figure'),caption=document.createElement('figcaption'),box=document.createElement('div'),layer=document.createElement('section'),img=new Image(),note=document.createElement('em');
+  img.src=(id==='sky'?'sky/':'run/')+name+'.png';img.alt=title;caption.textContent=title;note.textContent=info;
+  layer.innerHTML=overlay(name);layer.append(img);box.append(layer);f.append(caption,box,note);root.append(f);
+  const zoom=e=>{
+   const r=box.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+   for(const a of root.querySelectorAll('section')){a.style.transformOrigin=100*x+'% '+100*y+'%';a.style.transform='scale(4)'}
+  };
+  box.onpointerdown=e=>{box.setPointerCapture(e.pointerId);zoom(e)};
+  box.onpointermove=e=>{if(e.buttons)zoom(e)};
+  box.onlostpointercapture=()=>{for(const a of root.querySelectorAll('section'))a.style.transform=''};
+ }
+}
+function draw(){
+ const s=$('scene').value,c=$('enc').value,n=$('seed').value,key=$('method').value;
+ const match=r=>r.encoding===c&&r.seed===n&&r.scene===s,rows=data.series.filter(match);
+ const pct=(r,k)=>(100*r[k]/r.profiles).toFixed(1)+'%';
+ const panel=k=>{
+  const r=rows.find(t=>t.arm===k);
+  return [labels[k],s+'-'+c+'-'+n+'-'+k,'Clean '+pct(r,'clean')+' · Fine F1 '+fmt(r.fine1024)];
+ };
+ $('legend').hidden=s!=='library';
+ row('comparison',[panel('anchor'),panel('direct'),panel(key)]);
+ row('reference',[['Source photo',s+'-source','Scoring reference'],['1024 donor',s+'-'+c+'-donor','Independent generation'],panel(key)]);
+ const r=data.peaks.find(match);
+ $('info').textContent=rows[0].profiles+' isolated edge samples. Best global offset ('+r.dx+', '+r.dy+') px, score '+fmt(r.peak)+'. Alternative ('+r.alternate_x+', '+r.alternate_y+') px, score '+fmt(r.peak-r.margin)+'.';
+ $('numbers').innerHTML=Object.keys(labels).map(k=>{
+  const r=rows.find(t=>t.arm===k);
+  return '<tr class="'+(k===key?'active':'')+'" data-key="'+k+'"><td>'+labels[k]+'</td>'+['clean','doubled','lost'].map(t=>'<td>'+pct(r,t)+'</td>').join('')+'<td>'+fmt(r.fine1024)+'</td><td>'+fmt(r.corr8)+'</td></tr>';
+ }).join('');
+ row('sky',['original','repaired','placebo'].map((arm,i)=>{
+  const k=arm+($('texture').checked?'detail':'');
+  const t=data.sky.find(r=>r.arm===k&&r.seed===n&&r.encoding===c);
+  return [['Before','Depth correction','Shifted correction'][i],c+'-'+n+'-'+k,'Mean absolute error '+fmt(t.mae)+' px'];
+ }));
+}
+$('numbers').onclick=e=>{const r=e.target.closest('tr');if(r){$('method').value=r.dataset.key;draw()}};
+for(const id of ['scene','enc','seed','method','marks','traces','texture'])$(id).onchange=draw;
+draw();
+</script>
