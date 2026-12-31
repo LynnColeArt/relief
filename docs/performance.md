@@ -177,6 +177,34 @@ in 597,998 comparisons per transfer on each of the three CPUs. The unit tests
 cover curves of 2 to 257 points at and around every control point, gamma 0.45,
 2.2 and 4.7, and narrow and extreme log ranges.
 
+## Gamma in `f32`
+
+Gammas from 0.25 to 32 evaluate `exp(log(u) * gamma)` in `f32` vectors, with twice
+as many lanes. Lanes within 0.01 of a palette-index rounding boundary are
+recomputed with `Palette.sample`. The rest of the pipeline stays in `f64`.
+
+The `f32` error moves an index by at most 4095 × 2⁻²⁴ × (gamma + 3.5), which is
+0.0087 at gamma 32. Below 0.25, positions too small for a normal `f32` can still
+reach a nonzero index. Gammas outside these limits keep the `f64` vectors.
+
+Measured on 2026-12-31 against `fc278ff`, the two builds taking turns in one
+process: Intel Core i7-10850H, CPUs 0–5, Zig 0.16.0, ReleaseFast, 1080p dense,
+medians of 21 samples in ms. The output bytes are the same.
+
+| Transfer | `fc278ff` | `f32` |
+|---|---:|---:|
+| Gamma 2.2 | 54.41 | 45.56 (1.19×) |
+| Gamma 2.2, six tasks | 10.23 | 8.73 (1.17×) |
+| Gamma 0.45 | 50.45 | 43.24 (1.17×) |
+| Gamma 64, still `f64` | 54.64 | 55.02 (0.99×) |
+
+Other transfers changed by at most 1%. On WebAssembly with `simd128` (Node 24, one
+thread), gamma 2.2 went from 82.28 to 72.65 ms (1.13×).
+
+The unit test compares nine gammas from 0.01 to 1000 with `Palette.sample`, at five
+neighboring floats around every palette step, over three ranges, in both
+directions and at subnormal positions.
+
 ## Editor integration
 
 1. Validate and fit once. Keep the input, mask, palette, custom control points

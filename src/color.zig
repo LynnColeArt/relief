@@ -182,7 +182,7 @@ const Render = struct {
         if (self.depth.width == 0) return;
         const mode: Mode = if (self.mapping.constant) .scalar else switch (self.mapping.transfer) {
             .linear => .linear,
-            .gamma => |g| if (g == 2) .square else if (g == 1) .linear else .gamma,
+            .gamma => |g| if (g == 2) .square else if (g == 1) .linear else if (g >= 0.25 and g <= 32) .gamma_f32 else .gamma,
             .inverse_depth => .inverse,
             .log_depth => .log,
             .equalized => |cdf| if (cdf.first == cdf.counts[Cdf.size - 1]) .linear else .cdf,
@@ -198,7 +198,7 @@ const Render = struct {
                 const start = switch (kind) {
                     .scalar => 0,
                     // Out of line: inlined, these larger kernels slow the square loop on x86-64.
-                    .gamma, .log, .curve => @call(.never_inline, vectorRow, .{ self, kind, src, dst, mask, log_span }),
+                    .gamma, .gamma_f32, .log, .curve => @call(.never_inline, vectorRow, .{ self, kind, src, dst, mask, log_span }),
                     else => self.vectorRow(kind, src, dst, mask, log_span),
                 };
                 for (start..src.len) |x| {
@@ -216,12 +216,12 @@ const Render = struct {
         }
     }
 
-    const Mode = enum { scalar, linear, square, gamma, inverse, log, curve, cdf };
+    const Mode = enum { scalar, linear, square, gamma, gamma_f32, inverse, log, curve, cdf };
 
     // Preserve the reference f64 division and rounding at lookup boundaries.
     // Replace invalid lanes before conversion to integer, then restore their RGBA.
     fn vectorRow(self: *const Render, comptime mode: Mode, src: []const f32, dst: []Pixel, mask: ?[]const u8, log_span: f64) usize {
-        const n = std.simd.suggestVectorLength(f64) orelse return 0;
+        const n = std.simd.suggestVectorLength(if (mode == .gamma_f32) f32 else f64) orelse return 0;
         const V = @Vector(n, f64);
         const F = @Vector(n, f32);
         const m = self.mapping;
@@ -245,6 +245,18 @@ const Render = struct {
                 .linear => u,
                 .square => u * u,
                 .gamma => @exp(@log(u) * @as(V, @splat(m.transfer.gamma))),
+                // Let r = 2^-24, P = gamma * log(u) and t = exp(P). Rounding u
+                // moves P by gamma r. The logarithm (within one ulp), gamma and
+                // the product move it by 4 r |P|, and the exponential moves t
+                // by 2 r t. As t |P| <= 1/e and t <= 1, an index moves by at most
+                // 4095 r (gamma + 3.5), or 0.0087 at gamma 32. The tolerance
+                // below is 0.01. A u below the normal f32 range rounds worse,
+                // but from gamma 0.25 its index is 0 either way.
+                .gamma_f32 => blk: {
+                    const uf: F = @floatCast(u);
+                    const gamma: F = @splat(@floatCast(m.transfer.gamma));
+                    break :blk @as(V, @floatCast(@exp(@log(uf) * gamma)));
+                },
                 .log => blk: {
                     const delta = (d - a) / a;
                     const one_plus = one + delta;
@@ -300,9 +312,10 @@ const Render = struct {
             }
             // Vector exp and log can differ from the scalar reference by a few ulps.
             // Re-evaluate only lanes close enough to affect palette rounding.
-            if (mode == .gamma or mode == .log) {
+            if (mode == .gamma or mode == .gamma_f32 or mode == .log) {
+                const tolerance: V = @splat(if (mode == .gamma_f32) 0.01 else 1e-8);
                 const shifted = v * @as(V, @splat(4095)) + @as(V, @splat(0.5));
-                const close = valid & (@abs(shifted - @round(shifted)) < @as(V, @splat(1e-8)));
+                const close = valid & (@abs(shifted - @round(shifted)) < tolerance);
                 if (@reduce(.Or, close)) inline for (0..n) |lane| {
                     if (close[lane]) dst[i + lane] = self.palette.sample(m, z[lane]);
                 };
@@ -499,6 +512,40 @@ test "vector log transfer matches scalar sampling for narrow and extreme ranges"
             try std.testing.expectEqual(expected, actual);
         }
     };
+}
+
+test "gamma matches scalar sampling around every palette step, in f32 and f64" {
+    const t = std.testing;
+    var palette: Palette = undefined;
+    for (&palette.table, 0..) |*rgb, i| rgb.* = .{ @truncate(i), @truncate(i >> 8), 42 };
+    const offsets = 5;
+    const input = try t.allocator.alloc(f32, 4095 * offsets + 32);
+    defer t.allocator.free(input);
+    const pixels = try t.allocator.alloc(Pixel, input.len);
+    defer t.allocator.free(pixels);
+    const depth = Depth{ .data = input, .width = input.len, .height = 1, .stride = input.len };
+    const target = Target{ .data = pixels, .width = input.len, .height = 1, .stride = input.len };
+    // Spans that are not powers of two, so that positions are inexact in f32.
+    for ([_][2]f64{ .{ 0.3, 7.1 }, .{ 100.1, 103.7 }, .{ 0, 1000 } }) |range| {
+        for ([_]f64{ 0.01, 0.1, 0.24, 0.25, 2.2, 32, 33, 100, 1000 }) |gamma| {
+            for (0..4095) |i| {
+                const u = std.math.pow(f64, (@as(f64, @floatFromInt(i)) + 0.5) / 4095, 1 / gamma);
+                var z: f32 = @floatCast(range[0] + (range[1] - range[0]) * u);
+                for (0..offsets / 2) |_| z = std.math.nextAfter(f32, z, -std.math.inf(f32));
+                for (input[i * offsets ..][0..offsets]) |*v| {
+                    v.* = z;
+                    z = std.math.nextAfter(f32, z, std.math.inf(f32));
+                }
+            }
+            // From zero, these positions are subnormal in f32 or round to zero.
+            for (input[4095 * offsets ..], 0..) |*v, i| v.* = std.math.scalbn(@as(f32, 1), -@as(i32, @intCast(i)) - 118);
+            for ([_]bool{ false, true }) |reverse| {
+                const m = Mapping{ .near = range[0], .far = range[1], .transfer = .{ .gamma = gamma }, .reverse = reverse };
+                try renderInto(depth, null, target, m, &palette);
+                for (pixels, input) |actual, z| try t.expectEqual(palette.sample(m, z), actual);
+            }
+        }
+    }
 }
 
 test "parallel slices join before return and respect pitched rows" {
