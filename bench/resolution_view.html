@@ -1,0 +1,118 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Relief · Sampling and surface detail</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:1520px;padding:3vw;font:16px/1.5 system-ui;background:#111923;color:#f3f4f6}
+h1{font-size:clamp(26px,4vw,54px);line-height:1.1;margin:.3em 0}h2{margin:1.7em 0 .25em}p{max-width:950px;color:#c0ced8}
+small{letter-spacing:.16em;color:#72dcbe}nav{display:flex;flex-wrap:wrap;gap:1em;align-items:center;margin:1em 0}
+select{font:inherit;background:#192839;color:inherit;border:1px solid #536677;border-radius:6px;padding:.35em}
+article{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+figure{margin:0;min-width:0}figure div{overflow:hidden;cursor:crosshair;touch-action:none}
+img{display:block;width:100%}figcaption{font-size:.88rem;min-height:2em}em{font-style:normal;color:#a7becb;font-size:.86rem}
+section{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:1em 0}
+section div{background:#1a2939;padding:.65em;border-radius:6px;font-variant-numeric:tabular-nums}
+i{display:block;height:5px;background:#f1bb74;margin:.25em 0}i:last-child{background:#71dece}
+table{width:100%;max-width:840px;border-collapse:collapse;font-variant-numeric:tabular-nums;text-align:right}
+th,td{padding:.42em;border-bottom:1px solid #39495d}th:first-child,td:first-child{text-align:left}
+@media(max-width:800px){article,section{grid-template-columns:repeat(2,1fr)}body{font-size:14px}}
+</style>
+<small>RELIEF &nbsp; / &nbsp; G70–G73 &nbsp; / &nbsp; SEED 23887</small>
+<h1>What changes when we double resolution?</h1>
+<p>Compare the same composition across two sampling grids. Drag on an image to magnify its row. The reference photo is for scoring only. Each generation starts with noise, text and one depth control.</p>
+<nav>
+<select id="scene" aria-label="Scene"><option value="apples">Basket</option><option value="library">Library</option><option value="field">Landscape</option><option value="bust">Sculpture</option></select>
+<select id="encoding" aria-label="Control"><option value="color">Spectral</option><option value="mono">Monochrome</option></select>
+<label><input id="controls" type="checkbox"> Show depth controls</label>
+</nav>
+<article id="resolution"></article>
+<p>Both 1024 runs use the same broad geometry. The first resamples the 512 detail. The second extracts Natural Image detail again from the larger photograph. Broad and fine scores compare oriented edges at the same 512 grid. Higher is better.</p>
+<h2>G70 · Which wavelengths survive?</h2>
+<nav><select id="probe" aria-label="Probe"><option value="natural">Natural Image pattern</option><option value="random">Random pattern</option></select></nav>
+<p>Each card tracks one pattern at two sizes. Gold is the 512 render, teal is the 1024 render. The percentage measures the share of same-band brightness change explained by the pattern and its slopes when we reverse its sign. Bar lengths share a linear scale relative to the largest score shown.</p>
+<section id="chart"></section>
+<article id="pair"></article>
+<h3>At the same output wavelengths</h3>
+<p>Signed brightness correlation for the randomized probe, measured without fitting slopes. Gold shows 512 and teal shows 1024. Each point covers one pixel of wavelength, starting at the labeled value. The solid lines show medians across scenes for this encoding. Dots show the selected scene.</p>
+<svg id="curve" viewBox="0 0 750 245" style="width:100%;max-width:980px" role="img" aria-label="Signed response by output wavelength"></svg>
+<h2>G71 · Remove one band</h2>
+<nav><select id="omit" aria-label="Wavelength to remove"><option value="2">2–4 px</option><option value="4" selected>4–8 px</option><option value="8">8–16 px</option><option value="16">16–32 px</option><option value="32">32–64 px</option></select></nav>
+<article id="omission"></article>
+<h2>G72 · Local bandwidth</h2>
+<p>Light areas of the gain maps keep more detail below 8 pixels. Pooled assigns each inferred surface the mean of its local gains. The table compares fine edge scores in fixed interior patches, selected for evaluation only.</p>
+<article id="local"></article><article id="pooled"></article>
+<table><thead><tr><th>Patch</th><th>Gain</th><th>Full</th><th>Removed</th><th>Local</th><th>Pooled</th></tr></thead><tbody id="regions"></tbody></table>
+<h2>G73 · Represent texture density at larger wavelengths</h2>
+<p>The envelope encodes where sub-8 px detail is concentrated, losing its exact arrangement. The reflected control tests whether placing that information correctly matters.</p>
+<article id="carrier"></article>
+<p>One paired seed per resolution. Doubling both dimensions changes the initial noise field. Compare sign reversals within each grid. Scores are descriptive, and high edge agreement can coexist with invented objects.</p>
+<script>
+const data=MEASUREMENTS;
+const $=id=>document.getElementById(id);
+const fmt=n=>(+n).toFixed(3);
+function row(id,items){
+ const target=$(id);target.replaceChildren();
+ for(const [title,url,note] of items){
+  const f=document.createElement('figure'),caption=document.createElement('figcaption'),box=document.createElement('div'),img=new Image(),text=document.createElement('em');
+  caption.textContent=title;img.src=url;img.alt=title;text.textContent=note||'';
+  box.append(img);f.append(caption,box,text);target.append(f);
+  const zoom=e=>{
+   const r=box.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+   for(const im of target.querySelectorAll('img')){im.style.transformOrigin=x*100+'% '+y*100+'%';im.style.transform='scale(3)'}
+  };
+  box.onpointerdown=e=>{box.setPointerCapture(e.pointerId);zoom(e)};
+  box.onpointermove=e=>{if(e.buttons)zoom(e)};
+  box.onlostpointercapture=()=>{for(const im of target.querySelectorAll('img'))im.style.transform=''};
+ }
+}
+function draw(){
+ const s=$('scene').value,c=$('encoding').value,kind=$('probe').value,k=$('omit').value;
+ const select=r=>r.scene===s&&r.encoding===c;
+ const path=arm=>(['uniform','raise','lower','plus','minus'].includes(arm)?'reference/':'run/')+s+'-'+arm+(c==='mono'?'':'color')+($('controls').checked?'':'-23887')+'.png';
+ const src=['Photograph','reference/'+s+'.png'];
+ function item(title,arm){
+  const r=data.fidelity.find(t=>select(t)&&t.arm===arm);
+  return [title,path(arm),r?'Broad '+fmt(r.layout)+' · Fine '+fmt(r.fine):''];
+ }
+ const full=item('512 · All bands','uniform'),coarse=item('512 · Below 8 px removed','coarse');
+ row('resolution',[src,full,item('1024 · Same pattern','hiuniform'),item('1024 · New extraction','hinative')]);
+ const probes=data.scaling.filter(t=>select(t)&&t.kind===kind);
+ const peak=Math.max(...probes.map(r=>+r.aligned),1e-10);
+ $('chart').replaceChildren();
+ for(const band of [2,4,8,16,32]){
+  const cell=document.createElement('div');
+  for(const scale of [1,2]){
+   const r=probes.find(t=>+t.band===band&&+t.scale===scale),n=scale*band;
+   cell.innerHTML+=n+'–'+2*n+' px · '+fmt(100*r.aligned)+'%<i style="width:'+100*r.aligned/peak+'%"></i>';
+  }
+  $('chart').append(cell);
+ }
+ const X=k=>55+(k-4)*60,Y=r=>193-179*r;
+ let svg='';
+ for(const r of [0,0.25,0.5,0.75,1]){
+  svg+='<path stroke="#445566" d="M45 '+Y(r)+'h690"/><text fill="#bfd0d8" x="3" y="'+(Y(r)+5)+'">'+r+'</text>';
+ }
+ for(const scale of [1,2]){
+  const color=scale===1?'#f1bb74':'#71dece',points=[];
+  for(let k=4;k<16;k++){
+   const rows=data.curve.filter(r=>r.encoding===c&&+r.scale===scale&&+r.pixels===k);
+   const vals=rows.map(r=>+r.signed).sort((a,b)=>a-b);
+   points.push(X(k)+','+Y((vals[1]+vals[2])/2));
+   svg+='<circle cx="'+X(k)+'" cy="'+Y(rows.find(r=>r.scene===s).signed)+'" r="3" fill="'+color+'"/>';
+   if(scale===1)svg+='<text fill="#bfd0d8" text-anchor="middle" x="'+X(k)+'" y="234">'+k+'</text>';
+  }
+  svg+='<polyline points="'+points.join(' ')+'" fill="none" stroke="'+color+'" stroke-width="2.5"/>';
+ }
+ $('curve').innerHTML=svg;
+ const [pos,neg]=kind==='natural'?['raise','lower']:['plus','minus'];
+ row('pair',[item('512 · Added',pos),item('512 · Subtracted',neg),item('1024 · Added','hi'+pos),item('1024 · Subtracted','hi'+neg)]);
+ row('omission',[src,full,item(k+'–'+2*k+' px removed','drop'+k),coarse]);
+ row('local',[['Gain','run/'+s+'-gain.png'],full,coarse,item('Local attenuation','local')]);
+ row('pooled',[['Pooled gain','run/'+s+'-pooled.png'],full,item('Local attenuation','local'),item('Pooled attenuation','owned')]);
+ const regions=data.regions.filter(select);
+ $('regions').innerHTML=regions.filter(t=>t.arm==='local').map(t=>'<tr><td>'+t.region+'</td><td>'+fmt(t.gain)+'</td>'+['uniform','coarse','local','owned'].map(arm=>'<td>'+fmt(regions.find(r=>r.region===t.region&&r.arm===arm).fine)+'</td>').join('')+'</tr>').join('');
+ row('carrier',[full,coarse,item('Aligned envelope','envelope'),item('Reflected envelope','shifted')]);
+}
+for(const id of ['scene','encoding','probe','controls','omit'])$(id).onchange=draw;
+draw();
+</script>

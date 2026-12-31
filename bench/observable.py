@@ -20,12 +20,12 @@ BANDS = (2, 4, 8, 16, 32)
 ARMS = ("base", *(f"b{k}" for k in BANDS))
 
 
-def octaves(a):
+def octaves(a, bands=BANDS):
     h, w = a.shape
     f = np.hypot(np.arange(h)[:, None] / (2 * h), np.arange(w)[None, :] / (2 * w))
     c = dctn(a, norm="ortho")
     return {
-        k: idctn(c * ((f > 1 / (2 * k)) & (f <= 1 / k)), norm="ortho") for k in BANDS
+        k: idctn(c * ((f > 1 / (2 * k)) & (f <= 1 / k)), norm="ortho") for k in bands
     }
 
 
