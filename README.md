@@ -75,6 +75,7 @@ and measure how closely diffusion preserves its placement.
 [G42–G45](docs/volume.md) measure mountain volume, saddle relief and duplicate peaks.
 [G46–G49](docs/ridges.md) use internal shading and drainage paths to test asymmetric mountain fronts.
 [G50–G53](docs/basins.md) test how much terrain shape survives in drainage networks inferred from one aerial photograph.
+[G54–G57](docs/watersheds.md) test independent ridge and drainage traces against asymmetric mountain flanks.
 
 [Geometry experiments G1–G4](docs/geometry-lab.md) compare the shipped paths
 with experimental surface fits and multiscale ordering.

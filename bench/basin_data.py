@@ -30,12 +30,20 @@ def reference(folder, key):
     return a[:, :, 2] * 256 + a[:, :, 1] + a[:, :, 0] / 256 - 32768
 
 
+def dual_tiles():
+    for name, (x, y) in SITES.items():
+        for suffix, dx, dy in [("e", 1, 8), ("f", -8, 1), ("g", 8, -1), ("h", -1, -8)]:
+            yield name + suffix, x + dx, y + dy
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("folder", type=Path)
-    folder = p.parse_args().folder
+    p.add_argument("--dual", action="store_true")
+    args = p.parse_args()
+    folder = args.folder
     folder.mkdir(parents=True, exist_ok=True)
-    for name, x, y in tiles(extra=True):
+    for name, x, y in dual_tiles() if args.dual else tiles(extra=True):
         for ext, url in [
             (
                 "jpg",

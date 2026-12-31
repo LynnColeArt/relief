@@ -1,0 +1,96 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Relief | Across the watershed</title>
+<style>
+body{max-width:1220px;margin:3vw auto;padding:0 3vw;color:#e8eff3;background:#101c24;font:16px/1.5 system-ui}
+small{letter-spacing:.17em;color:#98decf}h1{font-size:clamp(24px,4vw,51px);margin:.15em 0}
+nav{display:flex;align-items:center;gap:1em;flex-wrap:wrap}
+select{padding:.5em;color:inherit;background:#21333c;border:1px solid #5b727b;font:inherit;border-radius:6px}
+main{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+canvas{width:100%;display:block;background:#182830}
+main canvas{cursor:crosshair;touch-action:pan-y}h3{font-size:.93rem}
+#plot{height:clamp(140px,17vw,225px)}a{color:#8ad6eb}footer{font-size:.85rem;color:#b2c4cc;margin-top:1.7em}
+</style>
+<small>RELIEF &nbsp; / &nbsp; G54 – G57</small>
+<h1>Across the watershed</h1>
+<p>Move or tap on a panel to compare the same cross-section. White is higher. Each curve shows relative elevation normalized separately for its tile.</p>
+<nav><select id="site" aria-label="Tile"></select>
+<select id="method" aria-label="Estimate">
+<option value="fusion">Shading + both traces</option><option value="base">Shading alone</option>
+<option value="base_stream">Shading + drainage</option><option value="dual">Both traces alone</option>
+<option value="split">Split frequencies</option></select>
+<label style="color:#ffd16a"><input type="checkbox" id="ridge" checked>Ridges</label>
+<label style="color:#5ae4f1"><input type="checkbox" id="stream" checked>Drainage</label>
+<label style="color:#ff88aa"><input type="checkbox" id="fork">Y candidates</label>
+<label><input type="checkbox" id="vertical">Vertical cut</label></nav>
+<main>
+<section><h3>USGS photograph</h3><canvas id="photo"></canvas></section>
+<section><h3 style="color:#60dfed">Photo estimate</h3><canvas id="estimate"></canvas></section>
+<section><h3 style="color:#ffce78">Reference terrain</h3><canvas id="reference"></canvas></section>
+</main>
+<p id="cut"></p><canvas width="1200" height="220" id="plot"></canvas>
+<footer>The lines on the photograph are independently detected hypotheses. A drainage candidate may be dry, a shadow or a material marking. Try San Juan G and Panamint G to see a strong and a weak result. The references measure terrain elevation, not camera depth.
+<p><a href="https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer">USDA and USGS imagery</a> ·
+<a href="https://registry.opendata.aws/terrain-tiles/">Mapzen Terrain Tiles</a> ·
+<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain attribution</a></p></footer>
+<script>
+const data=RECORDS;
+const $=id=>document.getElementById(id);
+const names={panamint:'Panamint',zion:'Zion',sanjuan:'San Juan',henry:'Henry Mountains',badlands:'Badlands',bighorn:'Bighorn'};
+for(const k of Object.keys(data))$('site').add(new Option(names[k.slice(0,-1)]+' · '+k.slice(-1).toUpperCase(),k));
+$('site').value='sanjuang';
+const unpack=v=>Uint8Array.from(atob(v),c=>c.charCodeAt(0));
+let row=128,col=128,layers=[],curves=[],version=0;
+function draw(){
+ const vertical=$('vertical').checked,offset=vertical?col:row;
+ $('cut').textContent=(vertical?'North → south · column ':'West → east · row ')+offset;
+ for(const [id,layer] of layers){
+  const ctx=$(id).getContext('2d');ctx.drawImage(layer,0,0);
+  ctx.save();if(vertical)ctx.transform(0,1,1,0,0,0);
+  ctx.fillStyle='#101c24';ctx.fillRect(0,3*offset,768,4);
+  ctx.fillStyle='white';ctx.fillRect(0,3*offset+1,768,2);ctx.restore();
+ }
+ const p=$('plot').getContext('2d');p.clearRect(0,0,1200,220);
+ p.fillStyle='#35505c';for(let j=10;j<=210;j+=50)p.fillRect(0,j,1200,1);
+ for(const [index,v] of curves.entries()){
+  p.strokeStyle=index?'#ffce78':'#60dfed';p.lineWidth=3;p.beginPath();
+  for(let i=0;i<256;i++){
+   const y=210-200*v[vertical?i*256+col:row*256+i]/255;
+   if(!i)p.moveTo(0,y);else p.lineTo(1200*i/255,y);
+  }
+  p.stroke();
+ }
+}
+async function refresh(){
+ const n=++version,d=data[$('site').value],im=new Image();
+ im.src='data:image/jpeg;base64,'+d.photo;await im.decode();if(n!==version)return;
+ curves=[unpack(d[$('method').value]),unpack(d.target)];
+ layers=['photo','estimate','reference'].map((id,j)=>{
+  const layer=document.createElement('canvas');layer.width=layer.height=$(id).width=$(id).height=768;
+  const c=layer.getContext('2d');
+  if(!j){
+   c.drawImage(im,0,0,768,768);
+   const trace=unpack(d.trace);
+   for(const [bit,key,color] of [[1,'ridge','#ffd16a'],[2,'stream','#5ae4f1']]){
+    if(!$(key).checked)continue;c.fillStyle=color;
+    trace.forEach((v,i)=>{if(v&bit)c.fillRect(3*(i%256),3*(i>>8),3,3)});
+   }
+   if($('fork').checked)for(const [y,x] of d.forks){
+    c.beginPath();c.arc(x*3+1,y*3+1,10,0,2*Math.PI);c.lineWidth=4;c.strokeStyle='#ff88aa';c.stroke();
+   }
+  }else{
+   const raw=document.createElement('canvas');raw.width=raw.height=256;
+   const g=raw.getContext('2d'),a=g.createImageData(256,256);
+   curves[j-1].forEach((v,i)=>a.data.set([v,v,v,255],i*4));
+   g.putImageData(a,0,0);c.drawImage(raw,0,0,768,768);
+  }
+  return [id,layer];
+ });draw();
+}
+for(const el of document.querySelectorAll('select,input'))el.onchange=refresh;
+for(const el of document.querySelectorAll('main canvas'))el.onpointerdown=el.onpointermove=e=>{
+ const r=el.getBoundingClientRect(),pixel=x=>Math.max(0,Math.min(255,Math.floor(x*256)));
+ row=pixel((e.clientY-r.top)/r.height);col=pixel((e.clientX-r.left)/r.width);draw();
+};
+refresh();
+</script>
