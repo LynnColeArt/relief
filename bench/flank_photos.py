@@ -19,17 +19,17 @@ from volume_lab import axis, read, spectral
 ARMS = ("axis", "near", "owned", "axiscolor", "nearcolor", "ownedcolor")
 
 
-def workflow(scene, h, seed):
+def workflow(scene, h, seed, arms=ARMS):
     w = {}
     refs = {}
-    for i, key in enumerate(ARMS, 1):
+    for i, key in enumerate(arms, 1):
         w[str(i)] = {
             "class_type": "LoadImage",
             "inputs": {"image": f"{scene}-{key}.png"},
         }
         refs[key] = [str(i), 0]
-    sample_graph(w, scene, seed, ARMS, refs, PROMPTS[scene], 512, h)
-    check_graph(w, {f"{scene}-{k}.png" for k in ARMS})
+    sample_graph(w, scene, seed, arms, refs, PROMPTS[scene], 512, h)
+    check_graph(w, {f"{scene}-{k}.png" for k in arms})
     return w
 
 

@@ -77,6 +77,7 @@ and measure how closely diffusion preserves its placement.
 [G50–G53](docs/basins.md) test how much terrain shape survives in drainage networks inferred from one aerial photograph.
 [G54–G57](docs/watersheds.md) test independent ridge and drainage traces against asymmetric mountain flanks.
 [G58–G61](docs/flanks.md) test which valley owns each mountainside and compare fixed-seed depth controls.
+[G62–G65](docs/coordinates.md) test continuous terrain coordinates, broken ridges and Natural Image detail transfer.
 
 [Geometry experiments G1–G4](docs/geometry-lab.md) compare the shipped paths
 with experimental surface fits and multiscale ordering.

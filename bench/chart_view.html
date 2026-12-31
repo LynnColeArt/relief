@@ -1,0 +1,68 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relief · Surface coordinates</title>
+<style>
+body{max-width:1190px;margin:3vw auto;padding:0 3vw 4vw;background:#0d1922;color:#e5edf2;font:16px/1.5 system-ui}
+small{letter-spacing:.18em;color:#90dfc0}h1{font-size:clamp(28px,4vw,48px);margin:.2em 0}h2{margin:1.6em 0 .2em}
+p{max-width:940px;color:#c3d1d9}nav{display:flex;gap:1em;align-items:center;flex-wrap:wrap;margin:1em 0}
+select{background:#203440;border:1px solid #607889;border-radius:6px;padding:.45em;color:inherit;font:inherit}
+main,article{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+article{max-width:920px}canvas,img{width:100%;display:block;margin:.6em 0}
+h3{margin:.5em 0;font-size:1rem}figure{margin:0}
+@media(max-width:670px){main{grid-template-columns:1fr}article{gap:4px}h3{font-size:.8rem}}
+</style>
+<small>RELIEF &nbsp; / &nbsp; G62 – G65</small>
+<h1>Following the mountain surface</h1>
+<p>Remove a strip from the crest to see how each method fills the gap. Straight sections require a ridge and a valley along one row or column. The continuous field also draws on neighboring slopes. Brighter pixels are higher.</p>
+<nav><select id="shape" aria-label="Terrain"><option value="bend">Curved ridge</option><option value="branch">Branching ridge</option><option value="wave">Winding ridge</option></select>
+<select id="gap" aria-label="Missing strip"><option value="14">28 px gap</option><option value="6">12 px gap</option><option value="0">Intact crest</option></select>
+<label><input type="checkbox" id="grid" checked>Coordinate grid</label>
+<span style="color:#ffc163">Crest</span><span style="color:#6ce7ff">Drainage</span></nav>
+<article>
+<figure><h3>Reference</h3><canvas></canvas></figure>
+<figure><h3>Straight sections</h3><canvas></canvas></figure>
+<figure><h3>Continuous field</h3><canvas></canvas></figure>
+</article>
+<p>All three views are clipped to the scoring region. The grid shows two local coordinates on the continuous reconstruction. Interruptions can occur at anchors, saddles and branches.</p>
+<h2>What reaches the generator?</h2>
+<p>Each column pairs a depth control with its generated image. Compare the two treatments on the right with a reference of your choice on the left. The original photograph never enters the generator.</p>
+<nav><select id="scene" aria-label="Scene"><option value="cime">Tre Cime</option><option value="field">Cornfield</option><option value="fuji">Fuji</option><option value="horn">Matterhorn</option><option value="sisters">Three Sisters</option></select>
+<select id="seed" aria-label="Seed"><option>1701</option><option>6019</option><option>23887</option></select>
+<select id="color" aria-label="Map"><option value="">Monochrome</option><option value="color">Spectral</option></select>
+<select id="compare" aria-label="Reference"><option value="chart">Surface only</option><option value="detail">Natural detail on baseline</option><option value="axis">Skyline baseline</option></select></nav>
+<main></main>
+<p>Direct addition compresses the fine signal with tanh. The separated version smooths the broad term and retains larger fine variations before clipping. Both use the same skyline. The skyline-only outputs are from G61. The maps encode relative depth, with white nearer in monochrome.</p>
+<script>
+const controls=CONTROLS,photos=GALLERY;
+const $=s=>document.getElementById(s);
+function draw(){
+ const fields=controls[$('shape').value+$('gap').value].map(s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)));
+ const [,,,grid,mask]=fields;
+ document.querySelectorAll('canvas').forEach((el,j)=>{
+  el.width=el.height=161;
+  const c=el.getContext('2d'),v=c.createImageData(161,161);
+  fields[j].forEach((n,i)=>{
+   let color=[n,n,n,255];
+   if(j===2&&$('grid').checked&&grid[i]===1)color=[60,188,150,255];
+   if(j&&grid[i]===2)color=[255,193,99,255];
+   if(j&&grid[i]===3)color=[108,231,255,255];
+   v.data.set(mask[i]?color:[23,42,53,255],i*4);
+  });c.putImageData(v,0,0);
+ });
+}
+function gallery(){
+ const main=document.querySelector('main');main.replaceChildren();
+ for(const [key,title] of [[$('compare').value,$('compare').selectedOptions[0].text],['both','Direct addition'],['split','Separated scales']]){
+  const f=document.createElement('figure'),h=document.createElement('h3');
+  h.textContent=title;f.append(h);
+  const base=$('scene').value+'-'+key+$('color').value;
+  for(const id of [base,base+'-'+$('seed').value]){
+   const im=new Image();im.alt=id;im.src='data:image/png;base64,'+photos[id];f.append(im);
+  }
+  main.append(f);
+ }
+}
+for(const k of ['grid','gap','shape'])$(k).onchange=draw;
+for(const k of ['seed','scene','color','compare'])$(k).onchange=gallery;
+draw();gallery();
+</script>

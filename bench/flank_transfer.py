@@ -16,9 +16,9 @@ from volume_score import sample
 from volume_shape import extrema
 
 
-def audit(run):
-    allowed = {f"{s}-{k}.png" for s in PROMPTS for k in ARMS}
-    expected = {f"{s}-{k}-{seed}" for s in PROMPTS for k in ARMS for seed in SEEDS}
+def audit(run, arms=ARMS):
+    allowed = {f"{s}-{k}.png" for s in PROMPTS for k in arms}
+    expected = {f"{s}-{k}-{seed}" for s in PROMPTS for k in arms for seed in SEEDS}
     found = set()
     for f in run.glob("*.json"):
         record = json.loads(f.read_text())
@@ -39,8 +39,8 @@ def audit(run):
             raise ValueError(f"Unexpected map transformation: {name}")
 
 
-def score(run):
-    audit(run)
+def score(run, arms=ARMS):
+    audit(run, arms)
     rows = []
     for scene in PROMPTS:
         meta = np.load(run / f"{scene}.npz")
@@ -48,7 +48,7 @@ def score(run):
         top = meta["top"]
         peaks, saddles = extrema(y)
         for seed in SEEDS:
-            for arm in ARMS:
+            for arm in arms:
                 path = run / f"{scene}-{arm}-{seed}.png"
                 a = rgb(path)
                 e = edges(a)
