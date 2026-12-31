@@ -1,0 +1,59 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relief · Mountainsides</title>
+<style>
+body{max-width:1280px;margin:3vw auto;padding:0 3vw 3vw;background:#0e1820;color:#e4eef1;font:16px/1.5 system-ui}
+small{letter-spacing:.15em;color:#91dfc7}h1{font-size:clamp(26px,4vw,48px);line-height:1.2;margin:.3em 0}
+p{max-width:920px;color:#beccd6}canvas{display:block;width:100%;height:clamp(140px,17vw,230px);background:#162631}
+nav{display:flex;gap:1em;flex-wrap:wrap;align-items:center;margin:16px 0}input{width:clamp(100px,24vw,400px);vertical-align:middle}
+select{padding:.48em;background:#1f3542;color:inherit;font:inherit;border:1px solid #527280;border-radius:6px}
+main{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}img{width:100%;display:block;margin:8px 0}
+h3{font-size:1rem;margin:0}section{min-width:0}h2{margin:1.5em 0 .4em}
+@media(max-width:640px){main{grid-template-columns:1fr}}
+</style>
+<small>RELIEF &nbsp; / &nbsp; G58 – G61</small>
+<h1>Which valley owns this slope?</h1>
+<p>Move the cut along a synthetic, winding crest. The two valley floors stay fixed at either end. The nearest valley switches at the midpoint, even when the actual ridge lies elsewhere.</p>
+<nav><label>Cut <input type="range" id="row" min="0" max="127" value="0"></label>
+<span style="color:#ffffff">Reference</span><span style="color:#fa9277">Nearest</span><span style="color:#ffc358">Strict routing</span><span style="color:#46e6c9">Paired section</span></nav>
+<canvas id="plot" width="1280" height="245"></canvas>
+<p id="widths"></p>
+<p>Strict routing gets the valley right here. The amber curve still misses the shape because the nearest crest point can be on a different section. Pairing both ends along the same cut recovers this controlled example. It fails more often on broken photographic traces.</p>
+<h2>Depth-only generation</h2>
+<p>Compare the same prompt and noise across three controls. Each upper panel is an input map. Below it is the resulting generation. Only the ordinary routing experiment was tested in ComfyUI. Strict routing and paired sections were later diagnostics.</p>
+<nav>
+<select id="scene" aria-label="Scene"><option value="field">Cornfield</option><option value="cime">Tre Cime</option><option value="fuji">Fuji</option><option value="horn">Matterhorn</option><option value="sisters">Three Sisters</option></select>
+<select id="seed" aria-label="Seed"><option>1701</option><option>6019</option><option>23887</option></select>
+<select id="encoding" aria-label="Encoding"><option value="">Monochrome</option><option value="color">Spectral</option></select>
+</nav>
+<main></main>
+<p>SD 1.5 · Depth ControlNet · 20 Euler steps · CFG 7 · strength 1.0. The source photograph was withheld from generation. A strong skyline edge can also belong to a tree line or a cloud.</p>
+<script>
+const curves=PROFILES, images=IMAGES;
+const $=id=>document.getElementById(id);
+function draw(){
+ const k=+$('row').value,c=$('plot').getContext('2d'),z=curves[0][k],peak=z.indexOf(Math.max(...z));
+ c.clearRect(0,0,1280,245);c.fillStyle='#2c4351';
+ for(let i=0;i<=128;i+=16)c.fillRect(10*i,0,1,245);
+ c.fillStyle='#f5a88726';c.fillRect(640,0,10*(peak-64),245);
+ c.fillStyle='#e4eef1';c.fillRect(peak*10,0,1,245);
+ for(const [j,series] of curves.entries()){
+  c.lineWidth=j===0?7:3;c.strokeStyle=['#ffffff','#fa9277','#ffc358','#46e6c9'][j];
+  c.setLineDash(j===3?[10,5]:[]);c.beginPath();
+  series[k].forEach((v,x)=>c.lineTo(x*10,225-v*205));c.stroke();
+ }
+ $('widths').textContent='Left flank '+peak+' px · Right flank '+(128-peak)+' px · Shaded interval shows where proximity picks the wrong side.';
+}
+function panels(){
+ const main=document.querySelector('main');main.replaceChildren();
+ for(const [arm,title] of [['axis','Skyline baseline'],['near','Nearest channel'],['owned','Routed channel']]){
+  const section=document.createElement('section'),heading=document.createElement('h3');heading.textContent=title;section.append(heading);
+  const name=$('scene').value+'-'+arm+$('encoding').value;
+  for(const key of [name,name+'-'+$('seed').value]){
+   const img=new Image();img.src='data:image/png;base64,'+images[key];img.alt=key;section.append(img);
+  }
+  main.append(section);
+ }
+}
+$('row').oninput=draw;document.querySelectorAll('select').forEach(s=>s.onchange=panels);draw();panels();
+</script>

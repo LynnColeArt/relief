@@ -36,14 +36,23 @@ def dual_tiles():
             yield name + suffix, x + dx, y + dy
 
 
+def ownership_tiles():
+    for name, (x, y) in SITES.items():
+        yield name + "i", x + 7, y + 7
+        yield name + "j", x - 7, y - 7
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("folder", type=Path)
-    p.add_argument("--dual", action="store_true")
+    group = p.add_mutually_exclusive_group()
+    group.add_argument("--dual", action="store_true")
+    group.add_argument("--ownership", action="store_true")
     args = p.parse_args()
     folder = args.folder
     folder.mkdir(parents=True, exist_ok=True)
-    for name, x, y in dual_tiles() if args.dual else tiles(extra=True):
+    jobs = dual_tiles() if args.dual else tiles(extra=True)
+    for name, x, y in ownership_tiles() if args.ownership else jobs:
         for ext, url in [
             (
                 "jpg",
