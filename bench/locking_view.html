@@ -1,0 +1,98 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Relief · Composition locking</title>
+<style>
+*{box-sizing:border-box}body{background:#10181e;color:#edf2f3;font:16px/1.5 system-ui;max-width:1680px;padding:3vw;margin:auto}
+h1{font-size:clamp(32px,4vw,54px);line-height:1.12;margin:.4em 0}h2{font-size:1.55rem;margin:1.6em 0 .3em}p{max-width:920px;color:#becbd0}
+small{letter-spacing:.14em;color:#86decf}nav{display:flex;align-items:center;gap:.8em;flex-wrap:wrap;padding:.6em 0}
+select,button{background:#203440;color:white;border:1px solid #527180;padding:.42em;border-radius:6px;font:inherit}
+select:focus,button:focus{outline:2px solid #83e0bf}
+article{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:.7em auto}
+figure{margin:0}figure div{overflow:hidden;cursor:crosshair;touch-action:none}img{width:100%;display:block}figcaption{font-size:.92rem;margin:.25em 0}
+em{display:block;color:#a6ccd4;font: .82rem/1.5 system-ui;margin-top:.4em;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;max-width:920px;text-align:right;font-variant-numeric:tabular-nums}
+td,th{padding:.4em .55em;border-bottom:1px solid #354450}td:first-child,th:first-child{text-align:left}
+section{overflow:auto}i{display:block;background:#69d3c1;height:4px;margin:4px 0 0 auto}td:last-child i{background:#e4ac69}
+@media(max-width:850px){article{grid-template-columns:repeat(2,minmax(0,1fr))}body{font-size:14px}}
+</style>
+<small>RELIEF &nbsp; / &nbsp; G74 – G77</small>
+<h1>Hold the scene. Recover the detail.</h1>
+<p>Each second pass starts from a generated 512 image and a depth map. The source photo is shown for comparison only. Press and drag on any image to inspect the same area across its row.</p>
+<nav><select id="scene" aria-label="Photograph"><option value="library">Library</option><option value="apples">Basket</option><option value="bust">Sculpture</option><option value="field">Landscape</option></select>
+<select id="enc" aria-label="Depth encoding"><option value="mono">Monochrome</option><option value="color">Spectral</option></select></nav>
+<article id="main"></article>
+<p>Retention measures how well the broad edges match the generated 512 anchor. Fine measures oriented edge agreement with the photograph on a common 1024 grid. Check for invented objects and doubled edges even when both scores are high.</p>
+<h2>G74 · How hard should we lock the composition?</h2>
+<p>These comparisons use seed 23887. Longer refinement starts earlier on the same 20-step noise schedule and allows more of the image to change.</p>
+<article id="steps"></article>
+<section><table><thead><tr><th>1024 method</th><th>Anchor retention</th><th>Source layout</th><th>Source fine</th><th>8–16 px correlation</th></tr></thead><tbody id="metrics"></tbody></table></section>
+<h2>G75 · When should the finer bands enter?</h2>
+<p>For the staged pass, the first four steps use the broad map. The last four use the complete map without adding fresh noise. The standard pass gets the complete map throughout.</p>
+<article id="progressive"></article>
+<h2>G76 · Transfer only fine brightness changes</h2>
+<nav><select id="donor" aria-label="Detail donor"><option value="direct">Independent 1024 donor</option><option value="refine">Eight-step donor</option></select></nav>
+<p>Global filtering allows nearby pixels to interact. Surface filtering restricts that interaction to one inferred surface at a time. Reflecting the regions tests whether the boundaries matter.</p>
+<article id="transfer"></article>
+<p>The support map favors locations where the independent render follows the depth pattern or its slopes. Compare the selective transfer against applying its mean strength everywhere.</p>
+<article id="guard"></article>
+<h2>G77 · How far does eight-step refinement scale?</h2>
+<nav><select id="seed" aria-label="Resolution series seed"><option>23887</option><option>1701</option></select></nav>
+<article id="sizes"></article>
+<p>Signed correlation measures whether the brightness pattern actually follows the original photograph. All four images are sampled onto the same 1536 grid. The original uploads have a long side of 1280 pixels. Larger outputs cannot establish new ground truth.</p>
+<section><table><thead><tr><th>Size</th><th>6–9 px</th><th>9–12 px</th><th>12–24 px</th><th>24–48 px</th></tr></thead><tbody id="grid"></tbody></table></section>
+<p>Fixed SD 1.5 and depth ControlNet, CFG 7, Euler. A repeated seed across dimensions does not give an identical spatial noise field. These results cover four photographs.</p>
+<script>
+const data=MEASUREMENTS;
+const $=id=>document.getElementById(id);
+const fmt=n=>(+n).toFixed(3);
+function row(id,items){
+ const target=$(id);target.replaceChildren();
+ for(const [name,file,label] of items){
+  const f=document.createElement('figure'),cap=document.createElement('figcaption'),box=document.createElement('div'),img=new Image(),note=document.createElement('em');
+  img.src=file;img.alt=name;cap.textContent=name;note.textContent=label||'';
+  box.append(img);f.append(cap,box,note);target.append(f);
+  const zoom=e=>{
+   const r=box.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+   for(const a of target.querySelectorAll('img')){a.style.transformOrigin=100*x+'% '+100*y+'%';a.style.transform='scale(4)'}
+  };
+  box.onpointerdown=e=>{box.setPointerCapture(e.pointerId);zoom(e)};
+  box.onpointermove=e=>{if(e.buttons)zoom(e)};
+  box.onlostpointercapture=()=>{for(const a of target.querySelectorAll('img'))a.style.transform=''};
+ }
+}
+function draw(){
+ const s=$('scene').value,c=$('enc').value,seed=$('seed').value,donor=$('donor').value;
+ const match=r=>r.scene===s&&r.encoding===c,rows=data.scores.concat(data.guided).filter(match);
+ const path='run/'+s+'-',base=path+c+'-',suffix=c==='mono'?'':'color';
+ function stats(arm,n='23887',w=1024){
+  return rows.find(r=>r.seed===n&&+r.size===w&&r.arm===arm);
+ }
+ function item(name,arm,n='23887',w=1024){
+  const r=stats(arm,n,w);
+  let file=base+w+'-'+arm+'-'+n+'.png';
+  if(arm==='anchor')file=path+'anchor'+suffix+'-'+n+'.png';
+  if(arm==='free')file='reference/'+s+'-hiuniform'+suffix+'-'+n+'.png';
+  return [name,file,'Retention '+fmt(r.retention)+' · Fine '+fmt(r.fine1024)];
+ }
+ const anchor=item('512 anchor','anchor'),lock=item('8 steps','lock'),staged=item('Staged · 4 + 4','staged');
+ row('main',[['Source photograph','reference/'+s+'.png'],anchor,item('Independent 1024','free'),item('1024 refinement','lock')]);
+ row('steps',[anchor,item('4 steps','light'),lock,item('12 steps','strong')]);
+ row('progressive',[['Broad map',path+'wide'+suffix+'.png'],['Complete map',path+'d1024'+suffix+'.png'],lock,staged]);
+ row('transfer',[anchor,item('Global',donor+'global'),item('Surface boundaries',donor+'owned'),item('Reflected boundaries',donor+'mirror')]);
+ row('guard',[anchor,['Depth support',base+'support.png'],item('Selective transfer','guided'),item('Constant strength','equal')]);
+ const table=[['Anchor','anchor'],['Independent','free'],['4 steps','light'],['8 steps','lock'],['12 steps','strong'],['Staged','staged'],['Global transfer',donor+'global'],['Surface transfer',donor+'owned'],['Selective transfer','guided']];
+ $('metrics').innerHTML=table.map(([name,arm])=>{
+   const r=stats(arm);
+   return '<tr><td>'+name+'</td>'+['retention','layout','fine1024','corr8'].map(k=>'<td>'+fmt(r[k])+'<i style="width:'+Math.max(0,100*r[k])+'%"></i></td>').join('')+'</tr>';
+ }).join('');
+ const sizes=[512,768,1024,1536];
+ row('sizes',sizes.map(w=>w===512?item('512 anchor','anchor',seed):item(w+' refinement','lock',seed,w)));
+ $('grid').innerHTML=sizes.map(w=>{
+   const r=data.grid.find(t=>match(t)&&t.seed===seed&&+t.size===w);
+   return '<tr><td>'+w+'</td>'+[6,9,12,24].map(k=>'<td>'+fmt(r['corr'+k])+'</td>').join('')+'</tr>';
+ }).join('');
+}
+for(const id of ['scene','enc','seed','donor'])$(id).onchange=draw;
+draw();
+</script>
